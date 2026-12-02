@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue';
-import { Link, router } from '@inertiajs/vue3';
+import { Link, router, useForm } from '@inertiajs/vue3';
 import ClinicLayout from '@/Layouts/ClinicLayout.vue';
 
 const props = defineProps({
@@ -12,6 +12,10 @@ const props = defineProps({
         type: Object,
         default: () => null,
     },
+    canEditBatches: {
+        type: Boolean,
+        default: false,
+    },
     filters: {
         type: Object,
         default: () => ({ search: '' }),
@@ -20,6 +24,45 @@ const props = defineProps({
 
 const search = ref(props.filters.search || '');
 const selectedFilter = ref('all');
+const expandedProductIds = ref({});
+
+const toggleProductBatches = (productId) => {
+    expandedProductIds.value[productId] = !expandedProductIds.value[productId];
+};
+
+const editingBatch = ref(null);
+const editingProductName = ref('');
+const batchForm = useForm({
+    batch_number: '',
+    expiration_date: '',
+    reason: '',
+});
+
+const openBatchEdit = (product, batch) => {
+    editingBatch.value = batch;
+    editingProductName.value = product.name;
+    batchForm.batch_number = batch.batch_number || '';
+    batchForm.expiration_date = batch.expiration_date || '';
+    batchForm.reason = '';
+    batchForm.clearErrors();
+};
+
+const closeBatchEdit = () => {
+    if (batchForm.processing) return;
+    editingBatch.value = null;
+    batchForm.reset();
+    batchForm.clearErrors();
+};
+
+const submitBatchEdit = () => {
+    if (!editingBatch.value) return;
+    batchForm.put(`/portal/inventory/batches/${editingBatch.value.id}`, {
+        preserveScroll: true,
+        onSuccess: () => {
+            closeBatchEdit();
+        },
+    });
+};
 
 const handleSearch = () => {
     router.get('/portal/inventory', { search: search.value }, { preserveState: true, replace: true });
@@ -205,7 +248,8 @@ const filteredProducts = computed(() => {
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-stone-100">
-                            <tr v-for="p in filteredProducts" :key="p.id" class="hover:bg-stone-50/70 transition">
+                            <template v-for="p in filteredProducts" :key="p.id">
+                            <tr class="hover:bg-stone-50/70 transition">
                                 <td class="py-3.5 px-4 font-bold text-stone-900">
                                     <div class="flex items-center space-x-2.5 rtl:space-x-reverse">
                                         <div class="w-8 h-8 rounded-lg bg-stone-100 text-stone-700 font-bold flex items-center justify-center text-xs shrink-0 border border-stone-200">
@@ -237,9 +281,16 @@ const filteredProducts = computed(() => {
                                     {{ p.reorder_threshold || '—' }} {{ p.base_unit }}
                                 </td>
                                 <td class="py-3.5 px-4 text-stone-600">
-                                    <span class="px-2 py-0.5 rounded-md bg-stone-100 text-stone-700 text-xs font-bold">
-                                        {{ p.batches_count || (p.batches ? p.batches.length : 0) }} {{ $t('batch(es)') }}
-                                    </span>
+                                    <button
+                                        type="button"
+                                        @click="toggleProductBatches(p.id)"
+                                        class="px-2 py-0.5 rounded-md bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold inline-flex items-center gap-1 transition"
+                                    >
+                                        <span>{{ p.batches_count || (p.batches ? p.batches.length : 0) }} {{ $t('batch(es)') }}</span>
+                                        <svg v-if="(p.batches || []).length > 0" class="w-3 h-3 transition-transform" :class="{ 'rotate-180': expandedProductIds[p.id] }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                        </svg>
+                                    </button>
                                 </td>
                                 <td class="py-3.5 px-4 text-end space-x-1.5 rtl:space-x-reverse">
                                     <Link
@@ -250,9 +301,115 @@ const filteredProducts = computed(() => {
                                     </Link>
                                 </td>
                             </tr>
+                            <tr v-if="expandedProductIds[p.id] && (p.batches || []).length > 0" class="bg-stone-50/80">
+                                <td colspan="6" class="px-6 py-3">
+                                    <div class="rounded-xl border border-stone-200 bg-white overflow-hidden">
+                                        <table class="w-full text-start text-xs">
+                                            <thead class="bg-stone-50 text-stone-500 text-[11px] font-bold uppercase border-b border-stone-200">
+                                                <tr>
+                                                    <th class="px-3.5 py-2 text-start">{{ $t('Lot / Batch Number') }}</th>
+                                                    <th class="px-3.5 py-2 text-start">{{ $t('Expiration Date') }}</th>
+                                                    <th class="px-3.5 py-2 text-start">{{ $t('Current Balance') }}</th>
+                                                    <th v-if="canEditBatches" class="px-3.5 py-2 text-end">{{ $t('Actions') }}</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody class="divide-y divide-stone-100">
+                                                <tr v-for="b in p.batches" :key="b.id">
+                                                    <td class="px-3.5 py-2 font-mono font-bold text-stone-800">{{ b.batch_number }}</td>
+                                                    <td class="px-3.5 py-2 font-mono text-stone-600">{{ b.expiration_date }}</td>
+                                                    <td class="px-3.5 py-2 font-mono text-emerald-700 font-semibold">{{ b.current_base_balance }} {{ p.base_unit }}</td>
+                                                    <td v-if="canEditBatches" class="px-3.5 py-2 text-end">
+                                                        <button
+                                                            type="button"
+                                                            @click="openBatchEdit(p, b)"
+                                                            class="text-xs font-bold text-stone-700 hover:text-emerald-700 hover:underline"
+                                                        >
+                                                            {{ $t('Edit') }}
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </td>
+                            </tr>
+                            </template>
                         </tbody>
                     </table>
                 </div>
+            </div>
+        </div>
+
+        <!-- Edit Batch Metadata Modal -->
+        <div v-if="editingBatch" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+            <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl border border-stone-200 space-y-4">
+                <div class="flex items-center justify-between pb-2 border-b border-stone-100">
+                    <div>
+                        <h3 class="text-sm font-extrabold text-stone-900">{{ $t('Edit Batch Metadata') }}</h3>
+                        <p class="text-xs text-stone-500">{{ editingProductName }}</p>
+                    </div>
+                    <button type="button" @click="closeBatchEdit" class="text-stone-400 hover:text-stone-700 text-lg font-bold">&times;</button>
+                </div>
+
+                <form @submit.prevent="submitBatchEdit" class="space-y-4">
+                    <div>
+                        <label for="edit_batch_number" class="block text-xs font-bold text-stone-700 uppercase tracking-wider">
+                            {{ $t('Lot / Batch Number') }} <span class="text-rose-500">*</span>
+                        </label>
+                        <input
+                            id="edit_batch_number"
+                            v-model="batchForm.batch_number"
+                            type="text"
+                            required
+                            class="mt-1.5 w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-xs sm:text-sm text-stone-900 font-mono focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                        />
+                        <p v-if="batchForm.errors.batch_number" class="mt-1 text-xs text-rose-600 font-medium">
+                            {{ batchForm.errors.batch_number }}
+                        </p>
+                    </div>
+
+                    <div>
+                        <label for="edit_expiration_date" class="block text-xs font-bold text-stone-700 uppercase tracking-wider">
+                            {{ $t('Expiration Date') }} <span class="text-rose-500">*</span>
+                        </label>
+                        <input
+                            id="edit_expiration_date"
+                            v-model="batchForm.expiration_date"
+                            type="date"
+                            required
+                            class="mt-1.5 w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-xs sm:text-sm text-stone-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                        />
+                        <p v-if="batchForm.errors.expiration_date" class="mt-1 text-xs text-rose-600 font-medium">
+                            {{ batchForm.errors.expiration_date }}
+                        </p>
+                    </div>
+
+                    <div>
+                        <label for="edit_batch_reason" class="block text-xs font-bold text-stone-700 uppercase tracking-wider">
+                            {{ $t('Correction Reason (Optional)') }}
+                        </label>
+                        <input
+                            id="edit_batch_reason"
+                            v-model="batchForm.reason"
+                            type="text"
+                            :placeholder="$t('e.g., Fixed typo from supplier invoice')"
+                            class="mt-1.5 w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-xs sm:text-sm text-stone-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                        />
+                    </div>
+
+                    <div class="pt-3 border-t border-stone-100 flex items-center justify-end gap-2">
+                        <button type="button" @click="closeBatchEdit" class="px-4 py-2 rounded-xl text-xs font-semibold text-stone-600 hover:bg-stone-100 transition">
+                            {{ $t('Cancel') }}
+                        </button>
+                        <button
+                            type="submit"
+                            :disabled="batchForm.processing"
+                            class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition disabled:opacity-50"
+                        >
+                            {{ batchForm.processing ? $t('Saving...') : $t('Save Changes') }}
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
     </ClinicLayout>

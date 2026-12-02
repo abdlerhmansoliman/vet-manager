@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
+import { trans } from 'laravel-vue-i18n';
 import ClinicLayout from '@/Layouts/ClinicLayout.vue';
 import TriageBadge from '@/Components/TriageBadge.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
@@ -31,17 +32,45 @@ const props = defineProps({
 });
 
 const cCase = computed(() => props.clinicalCase || props.case || {});
+
+const CASE_TYPE_MAP = {
+    outpatient: 'Outpatient',
+    inpatient: 'Inpatient / Hospitalized',
+    field_farm_visit: 'Field / Farm Visit',
+};
+
+const formatCaseType = (type) => {
+    if (!type) return trans('Outpatient');
+    const normalized = String(type).toLowerCase();
+    return CASE_TYPE_MAP[normalized] ? trans(CASE_TYPE_MAP[normalized]) : trans(type);
+};
+
+const DIAGNOSIS_STATUS_MAP = {
+    active: 'Active',
+    provisional: 'Provisional',
+    confirmed: 'Confirmed',
+    differential: 'Differential',
+    resolved: 'Resolved',
+    rule_out: 'Rule Out',
+    chronic: 'Chronic',
+};
+
+const getDiagnosisStatusLabel = (status) => {
+    const val = typeof status === 'object' ? (status?.value ?? 'active') : (status || 'active');
+    const normalized = String(val).toLowerCase();
+    return DIAGNOSIS_STATUS_MAP[normalized] ? trans(DIAGNOSIS_STATUS_MAP[normalized]) : trans('Active');
+};
 </script>
 
 <template>
-    <ClinicLayout :title="`Case: ${cCase.case_number || ''}`">
+    <ClinicLayout :title="$t('Case: :number', { number: cCase.case_number || '' })">
         <div class="space-y-6">
             <!-- LEVEL 2 HEADER & PRIMARY CTA -->
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div>
                     <div class="flex items-center space-x-2.5 rtl:space-x-reverse">
                         <Link :href="`/portal/patients/${patient.id}`" class="text-xs font-semibold text-emerald-700 hover:underline">
-                            &larr; {{ patient.name_or_tag }}
+                            <span class="inline-block rtl:rotate-180">&larr;</span> {{ patient.name_or_tag }}
                         </Link>
                         <span class="text-stone-300">/</span>
                         <h1 class="text-xl sm:text-2xl font-extrabold text-stone-900 tracking-tight font-mono">
@@ -50,22 +79,34 @@ const cCase = computed(() => props.clinicalCase || props.case || {});
                         <TriageBadge :priority="cCase.priority || 'routine'" />
                         <StatusBadge :status="cCase.status || 'open'" />
                         <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-teal-50 text-teal-700 border border-teal-200">
-                            Level 2 Case
+                            {{ $t('Level 2 Case') }}
                         </span>
                     </div>
 
                     <p class="text-xs sm:text-sm text-stone-500 mt-1">
-                        Problem umbrella for <strong>{{ patient.name_or_tag }}</strong> ({{ patient.species }}) &bull;
-                        Attending: <strong>{{ cCase.primary_veterinarian?.name || 'Unassigned' }}</strong>
+                        {{ $t('Problem umbrella for') }} <strong>{{ patient.name_or_tag }}</strong> ({{ $t(patient.species || 'Unknown') }}) &bull;
+                        {{ $t('Attending:') }} <strong>{{ cCase.primary_veterinarian?.name || $t('Unassigned') }}</strong>
                     </p>
                 </div>
 
                 <div class="flex items-center space-x-2.5 rtl:space-x-reverse self-start sm:self-auto">
+                    <a
+                        :href="`/portal/cases/${cCase.id}/pdf`"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="inline-flex items-center space-x-1.5 rtl:space-x-reverse px-3.5 py-2 rounded-xl text-xs font-bold text-stone-700 bg-white hover:bg-stone-50 border border-stone-200 shadow-2xs transition active:scale-95"
+                    >
+                        <svg class="w-4 h-4 text-stone-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        <span>{{ $t('Export PDF') }}</span>
+                    </a>
+
                     <Link
                         :href="`/portal/cases/${cCase.id}/edit`"
                         class="px-3.5 py-2 rounded-xl text-xs font-bold text-stone-700 bg-white hover:bg-stone-50 border border-stone-200 shadow-2xs transition active:scale-95"
                     >
-                        Edit Case & Diagnoses
+                        {{ $t('Edit Case & Diagnoses') }}
                     </Link>
 
                     <!-- PRIMARY CTA FOR LEVEL 2: START NEW VISIT -->
@@ -76,7 +117,7 @@ const cCase = computed(() => props.clinicalCase || props.case || {});
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
                         </svg>
-                        <span>Start New Visit</span>
+                        <span>{{ $t('Start New Visit') }}</span>
                     </Link>
                 </div>
             </div>
@@ -88,15 +129,15 @@ const cCase = computed(() => props.clinicalCase || props.case || {});
             <div class="p-6 rounded-2xl bg-white border border-stone-200 shadow-2xs space-y-4">
                 <div class="flex items-center justify-between pb-3 border-b border-stone-100">
                     <h3 class="text-xs font-bold uppercase tracking-wider text-stone-400">
-                        Case Medical Summary & Diagnostic Findings
+                        {{ $t('Case Medical Summary & Diagnostic Findings') }}
                     </h3>
                     <span class="text-xs text-stone-500">
-                        Encounter Type: <strong class="uppercase text-stone-700">{{ cCase.case_type || 'Outpatient' }}</strong>
+                        {{ $t('Encounter Type:') }} <strong class="uppercase text-stone-700">{{ formatCaseType(cCase.case_type) }}</strong>
                     </span>
                 </div>
 
                 <div class="space-y-2">
-                    <span class="text-xs font-bold text-stone-700 block">Chief Complaint:</span>
+                    <span class="text-xs font-bold text-stone-700 block">{{ $t('Chief Complaint:') }}</span>
                     <p class="text-xs sm:text-sm text-stone-800 bg-stone-50/70 p-3 rounded-xl border border-stone-200/60">
                         {{ cCase.chief_complaint }}
                     </p>
@@ -104,23 +145,23 @@ const cCase = computed(() => props.clinicalCase || props.case || {});
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                     <div class="p-3.5 rounded-xl bg-amber-50/50 border border-amber-200/80">
-                        <span class="text-[11px] font-bold uppercase text-amber-800 block">Provisional Diagnosis</span>
+                        <span class="text-[11px] font-bold uppercase text-amber-800 block">{{ $t('Provisional Diagnosis') }}</span>
                         <p class="text-xs sm:text-sm font-semibold text-stone-900 mt-1">
-                            {{ cCase.provisional_diagnosis || 'Differential diagnosis pending diagnostic workup.' }}
+                            {{ cCase.provisional_diagnosis || $t('Differential diagnosis pending diagnostic workup.') }}
                         </p>
                     </div>
 
                     <div class="p-3.5 rounded-xl bg-emerald-50/50 border border-emerald-200/80">
-                        <span class="text-[11px] font-bold uppercase text-emerald-800 block">Final Confirmed Diagnosis</span>
+                        <span class="text-[11px] font-bold uppercase text-emerald-800 block">{{ $t('Final Confirmed Diagnosis') }}</span>
                         <p class="text-xs sm:text-sm font-semibold text-stone-900 mt-1">
-                            {{ cCase.final_diagnosis || 'Not yet finalized by attending clinician.' }}
+                            {{ cCase.final_diagnosis || $t('Not yet finalized by attending clinician.') }}
                         </p>
                     </div>
                 </div>
 
                 <!-- Structured Diagnoses Log -->
                 <div v-if="diagnoses.length > 0" class="pt-3 border-t border-stone-100">
-                    <span class="text-xs font-bold text-stone-700 block mb-2">Diagnostic Problem List:</span>
+                    <span class="text-xs font-bold text-stone-700 block mb-2">{{ $t('Diagnostic Problem List:') }}</span>
                     <div class="flex flex-wrap gap-2">
                         <span
                             v-for="d in diagnoses"
@@ -128,7 +169,7 @@ const cCase = computed(() => props.clinicalCase || props.case || {});
                             class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-stone-100 text-stone-800 border border-stone-200 flex items-center space-x-1.5 rtl:space-x-reverse"
                         >
                             <span>{{ d.diagnosis || d.diagnosis_name }}</span>
-                            <span class="text-[10px] text-stone-500 font-normal">({{ d.status || 'Active' }})</span>
+                            <span class="text-[10px] text-stone-500 font-normal">({{ getDiagnosisStatusLabel(d.status) }})</span>
                         </span>
                     </div>
                 </div>
@@ -140,10 +181,10 @@ const cCase = computed(() => props.clinicalCase || props.case || {});
                 <div class="flex items-center justify-between pb-3 border-b border-stone-100">
                     <div>
                         <h2 class="text-base font-bold text-stone-900">
-                            Encounters Timeline ({{ visits.length }})
+                            {{ $t('Encounters Timeline') }} ({{ visits.length }})
                         </h2>
                         <p class="text-xs text-stone-500">
-                            Chronological visits belonging to this case. Open a visit for SOAP exam, medication dosing, and diagnostic media.
+                            {{ $t('Chronological visits belonging to this case. Open a visit for SOAP exam, medication dosing, and diagnostic media.') }}
                         </p>
                     </div>
 
@@ -154,7 +195,7 @@ const cCase = computed(() => props.clinicalCase || props.case || {});
                         <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
                         </svg>
-                        <span>New Visit</span>
+                        <span>{{ $t('New Visit') }}</span>
                     </Link>
                 </div>
 
@@ -162,12 +203,12 @@ const cCase = computed(() => props.clinicalCase || props.case || {});
                     <svg class="w-10 h-10 mx-auto text-stone-300 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                     </svg>
-                    <p class="text-xs font-semibold">No visits recorded for this case yet.</p>
+                    <p class="text-xs font-semibold">{{ $t('No visits recorded for this case yet.') }}</p>
                     <Link
                         :href="`/portal/visits/create?case_id=${cCase.id}`"
                         class="mt-3 inline-block px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition"
                     >
-                        Start First Visit (Level 3)
+                        {{ $t('Start First Visit (Level 3)') }}
                     </Link>
                 </div>
 

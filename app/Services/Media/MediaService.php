@@ -242,12 +242,8 @@ class MediaService
      */
     public function deleteImage(Image $image): void
     {
-        $path = parse_url($image->url, PHP_URL_PATH);
-        if ($path) {
-            $path = ltrim($path, '/');
-            if (str_starts_with($path, 'vet-media/')) {
-                $path = substr($path, strlen('vet-media/'));
-            }
+        $path = $this->resolveStoragePath($image->url);
+        if ($path !== null) {
             Storage::disk('s3')->delete($path);
         }
 
@@ -257,5 +253,51 @@ class MediaService
         }
 
         $image->delete();
+    }
+
+    /**
+     * Load image bytes from S3 and encode as a base64 data URI for secure offline PDF rendering.
+     */
+    public function toDataUri(Image $image): ?string
+    {
+        $mime = $image->mime_type ?: 'image/jpeg';
+        if (! str_starts_with($mime, 'image/')) {
+            return null;
+        }
+
+        $path = $this->resolveStoragePath((string) $image->url);
+        if ($path === null) {
+            return null;
+        }
+
+        try {
+            $bytes = Storage::disk('s3')->get($path);
+            if ($bytes === null || $bytes === '') {
+                return null;
+            }
+
+            return "data:{$mime};base64,".base64_encode($bytes);
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    private function resolveStoragePath(string $url): ?string
+    {
+        $path = parse_url($url, PHP_URL_PATH);
+        if (! is_string($path) || $path === '') {
+            return null;
+        }
+
+        $path = ltrim($path, '/');
+        $bucket = (string) config('filesystems.disks.s3.bucket', 'vet-media');
+
+        if ($bucket !== '' && str_starts_with($path, "{$bucket}/")) {
+            $path = substr($path, strlen("{$bucket}/"));
+        } elseif (str_starts_with($path, 'vet-media/')) {
+            $path = substr($path, strlen('vet-media/'));
+        }
+
+        return $path !== '' ? $path : null;
     }
 }

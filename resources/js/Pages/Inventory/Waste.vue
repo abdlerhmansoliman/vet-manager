@@ -1,6 +1,7 @@
 <script setup>
 import { useForm, Link } from '@inertiajs/vue3';
 import ClinicLayout from '@/Layouts/ClinicLayout.vue';
+import ProductSelect from '@/Components/ProductSelect.vue';
 
 const props = defineProps({
     products: {
@@ -40,17 +41,15 @@ const submit = () => {
                         <label for="product_id" class="block text-xs font-bold text-stone-700 uppercase tracking-wider">
                             Select Pharmaceutical Product <span class="text-rose-500">*</span>
                         </label>
-                        <select
-                            id="product_id"
+                        <ProductSelect
+                            input-id="product_id"
                             v-model="form.product_id"
-                            required
-                            class="mt-1.5 w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-xs sm:text-sm text-stone-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                        >
-                            <option value="" disabled>Choose wasted medication...</option>
-                            <option v-for="p in products" :key="p.id" :value="p.id">
-                                {{ p.name }} (Current: {{ p.current_stock || '0' }} {{ p.base_unit }})
-                            </option>
-                        </select>
+                            :products="products"
+                            placeholder="Choose wasted medication..."
+                            :required="true"
+                            :show-stock="true"
+                            :error="form.errors.product_id"
+                        />
                         <p v-if="form.errors.product_id" class="mt-1 text-xs text-rose-600 font-medium">
                             {{ form.errors.product_id }}
                         </p>

@@ -6,6 +6,7 @@ import ClinicLayout from '@/Layouts/ClinicLayout.vue';
 import TriageBadge from '@/Components/TriageBadge.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
 import MedicalAlertBanner from '@/Components/MedicalAlertBanner.vue';
+import ProductSelect from '@/Components/ProductSelect.vue';
 
 const props = defineProps({
     visit: {
@@ -121,6 +122,8 @@ const mediaForm = useForm({
     image: null,
     title: '',
 });
+
+const getMediaUrl = (img) => img?.url || '';
 
 const handleFileSelect = (e) => {
     if (e.target.files.length > 0) {
@@ -700,7 +703,7 @@ onUnmounted(() => {
                                 class="group relative rounded-xl overflow-hidden bg-black aspect-video cursor-pointer border border-stone-200 shadow-xs text-left w-full focus:outline-none focus:ring-2 focus:ring-[#00685f]"
                             >
                                 <img
-                                    :src="img.file_url || (img.file_path ? `/storage/${img.file_path}` : '')"
+                                    :src="getMediaUrl(img)"
                                     :alt="img.title || $t('Diagnostic Media')"
                                     class="w-full h-full object-cover opacity-85 group-hover:opacity-100 group-hover:scale-105 transition-all duration-300"
                                     loading="lazy"
@@ -724,13 +727,25 @@ onUnmounted(() => {
                                 <h3 class="text-sm font-extrabold text-stone-900">{{ $t('Encounter Workspace') }}</h3>
                             </div>
 
-                            <Link
-                                v-if="!visit.is_signed"
-                                :href="`/portal/visits/${visit.id}/edit`"
-                                class="px-2.5 py-1 rounded-lg text-xs font-bold text-stone-700 bg-stone-100 hover:bg-stone-200 transition"
-                            >
-                                {{ $t('Edit Metadata') }}
-                            </Link>
+                            <div class="flex items-center gap-2">
+                                <a
+                                    :href="`/portal/visits/${visit.id}/pdf`"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold text-stone-700 bg-white border border-stone-200 hover:bg-stone-50 transition"
+                                >
+                                    <span class="material-symbols-outlined text-[16px] text-stone-500" aria-hidden="true">picture_as_pdf</span>
+                                    <span>{{ $t('Export PDF') }}</span>
+                                </a>
+
+                                <Link
+                                    v-if="!visit.is_signed"
+                                    :href="`/portal/visits/${visit.id}/edit`"
+                                    class="px-2.5 py-1 rounded-lg text-xs font-bold text-stone-700 bg-stone-100 hover:bg-stone-200 transition"
+                                >
+                                    {{ $t('Edit Metadata') }}
+                                </Link>
+                            </div>
                         </div>
 
                         <!-- ACTIVE VISIT with Interactive SOAP Note -->
@@ -1122,22 +1137,16 @@ onUnmounted(() => {
                 <form @submit.prevent="administerDose" class="space-y-4">
                     <div>
                         <label for="modal_product_id" class="block text-xs font-bold text-stone-700">{{ $t('Select Pharmaceutical Product *') }}</label>
-                        <select
-                            id="modal_product_id"
+                        <ProductSelect
+                            input-id="modal_product_id"
                             v-model="doseForm.product_id"
-                            required
-                            class="mt-1 w-full rounded-xl border border-stone-300 p-2.5 text-xs text-stone-900 focus:border-[#00685f] focus:outline-none"
-                        >
-                            <option value="" disabled>{{ $t('Select medication from pharmacy...') }}</option>
-                            <option
-                                v-for="p in products"
-                                :key="p.id"
-                                :value="p.id"
-                                :disabled="(p.total_stock ?? p.current_stock ?? 0) <= 0"
-                            >
-                                {{ p.name }} ({{ $t(':qty :unit available', { qty: p.total_stock ?? p.current_stock ?? 0, unit: p.base_unit }) }}){{ (p.total_stock ?? p.current_stock ?? 0) <= 0 ? ' - ' + $t('Out of Stock') : '' }}
-                            </option>
-                        </select>
+                            :products="products"
+                            :placeholder="$t('Select medication from pharmacy...')"
+                            :required="true"
+                            :show-stock="true"
+                            :disable-out-of-stock="true"
+                            :error="doseForm.errors.product_id"
+                        />
                         <p v-if="doseForm.errors.product_id" class="text-xs text-rose-600 mt-1 font-semibold">
                             {{ doseForm.errors.product_id }}
                         </p>
@@ -1322,7 +1331,7 @@ onUnmounted(() => {
 
             <div class="flex-1 flex items-center justify-center p-4 min-h-0">
                 <img
-                    :src="activePreviewImage.file_url || (activePreviewImage.file_path ? `/storage/${activePreviewImage.file_path}` : '')"
+                    :src="getMediaUrl(activePreviewImage)"
                     :alt="activePreviewImage.title || $t('Diagnostic Image')"
                     class="max-h-full max-w-full object-contain rounded-lg shadow-2xl"
                 />
@@ -1331,7 +1340,7 @@ onUnmounted(() => {
             <div class="flex items-center justify-between text-stone-400 text-xs pt-2 border-t border-stone-800">
                 <span>{{ formatDate(activePreviewImage.created_at) }}</span>
                 <a
-                    :href="activePreviewImage.file_url || (activePreviewImage.file_path ? `/storage/${activePreviewImage.file_path}` : '')"
+                    :href="getMediaUrl(activePreviewImage)"
                     download
                     target="_blank"
                     rel="noopener noreferrer"

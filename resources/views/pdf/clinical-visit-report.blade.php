@@ -530,14 +530,22 @@
         <table class="data-table">
             <thead>
                 <tr>
-                    <th style="width: 40%;">Image / Scan Title</th>
-                    <th style="width: 30%;">Modality / Type</th>
-                    <th style="width: 30%;">Upload Date</th>
+                    <th style="width: 24%;">Preview</th>
+                    <th style="width: 34%;">Image / Scan Title</th>
+                    <th style="width: 22%;">Modality / Type</th>
+                    <th style="width: 20%;">Upload Date</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach($visit->images as $img)
                 <tr>
+                    <td style="text-align: center; vertical-align: middle;">
+                        @if($img->pdf_data_uri)
+                            <img src="{{ $img->pdf_data_uri }}" alt="{{ $fmt->text($img->title, 'Diagnostic Media') }}" style="max-width: 110px; max-height: 75px; border: 1px solid #cbd5e1; border-radius: 3px;" />
+                        @else
+                            <span style="color: #94a3b8; font-size: 7.5pt;">N/A</span>
+                        @endif
+                    </td>
                     <td><strong>{{ $fmt->text($img->title, 'Diagnostic Media') }}</strong></td>
                     <td>{{ $fmt->enum($img->image_type, 'Diagnostic Scan') }}</td>
                     <td>{{ $fmt->date($img->created_at) }}</td>

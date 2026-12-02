@@ -47,20 +47,38 @@ class ReceiveStockAction
 
             $totalReceived = bcmul((string) $dto->containersCount, $baseQuantityPerContainer, 4);
 
-            $batch = InventoryBatch::query()->create([
-                'product_id' => $product->id,
-                'batch_number' => $dto->batchNumber,
-                'expiration_date' => $dto->expirationDate,
-                'cost_per_base_unit' => $costPerBaseUnit,
-                'initial_base_quantity' => $totalReceived,
-                'current_base_balance' => $totalReceived,
-            ]);
+            $batch = InventoryBatch::query()
+                ->where('product_id', $product->id)
+                ->where('batch_number', $dto->batchNumber)
+                ->lockForUpdate()
+                ->first();
 
-            for ($i = 1; $i <= $dto->containersCount; $i++) {
+            if ($batch instanceof InventoryBatch) {
+                $batch->initial_base_quantity = bcadd((string) $batch->initial_base_quantity, $totalReceived, 4);
+                $batch->current_base_balance = bcadd((string) $batch->current_base_balance, $totalReceived, 4);
+                if ($costPerBaseUnit !== null) {
+                    $batch->cost_per_base_unit = $costPerBaseUnit;
+                }
+                $batch->save();
+                $startingIndex = $batch->containers()->count() + 1;
+            } else {
+                $batch = InventoryBatch::query()->create([
+                    'product_id' => $product->id,
+                    'batch_number' => $dto->batchNumber,
+                    'expiration_date' => $dto->expirationDate,
+                    'cost_per_base_unit' => $costPerBaseUnit,
+                    'initial_base_quantity' => $totalReceived,
+                    'current_base_balance' => $totalReceived,
+                ]);
+                $startingIndex = 1;
+            }
+
+            for ($i = 0; $i < $dto->containersCount; $i++) {
+                $containerSeq = $startingIndex + $i;
                 $container = InventoryContainer::query()->create([
                     'product_id' => $product->id,
                     'batch_id' => $batch->id,
-                    'container_identifier' => "{$dto->batchNumber} #{$i}",
+                    'container_identifier' => "{$dto->batchNumber} #{$containerSeq}",
                     'initial_base_quantity' => $baseQuantityPerContainer,
                     'current_base_balance' => $baseQuantityPerContainer,
                     'status' => ContainerStatus::Sealed,
@@ -73,7 +91,7 @@ class ReceiveStockAction
                     'movement_type' => StockMovementType::Receive,
                     'quantity' => $baseQuantityPerContainer,
                     'balance_after' => $baseQuantityPerContainer,
-                    'reason' => "Initial receipt of Batch {$dto->batchNumber} Container #{$i}",
+                    'reason' => "Initial receipt of Batch {$dto->batchNumber} Container #{$containerSeq}",
                     'recorded_by_user_id' => $actor->id,
                     'created_at' => now(),
                 ]);
