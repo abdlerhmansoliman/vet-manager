@@ -7,14 +7,20 @@ namespace App\Http\Controllers\Portal;
 use App\Actions\Inventory\CreateProductAction;
 use App\Actions\Inventory\ReceiveStockAction;
 use App\Actions\Inventory\WasteStockAction;
+use App\Enums\StaffRole;
+use App\Enums\StockMovementType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Inventory\CreateProductRequest;
 use App\Http\Requests\Inventory\ReceiveStockRequest;
+use App\Http\Requests\Inventory\UpdateBatchRequest;
 use App\Http\Requests\Inventory\WasteStockRequest;
+use App\Models\InventoryBatch;
+use App\Models\InventoryMovementLedger;
 use App\Models\InventoryProduct;
 use App\Services\Tenancy\TenantManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -51,6 +57,12 @@ class InventoryController extends Controller
             'current_stock' => $p->calculateTotalStock(),
             'reorder_threshold' => $p->reorder_threshold,
             'batches_count' => $p->batches->count(),
+            'batches' => $p->batches->sortBy('expiration_date')->values()->map(fn (InventoryBatch $b): array => [
+                'id' => $b->id,
+                'batch_number' => $b->batch_number,
+                'expiration_date' => $b->expiration_date?->format('Y-m-d'),
+                'current_base_balance' => $b->current_base_balance,
+            ])->all(),
         ])->all();
 
         $stats = InventoryProduct::query()
@@ -71,6 +83,7 @@ class InventoryController extends Controller
         return Inertia::render('Inventory/Index', [
             'products' => $formattedProducts,
             'stats' => $inventoryStats,
+            'canEditBatches' => in_array($request->user()?->role, [StaffRole::Owner, StaffRole::HeadVet], true),
             'filters' => [
                 'search' => (string) $request->input('search', ''),
             ],
@@ -103,7 +116,9 @@ class InventoryController extends Controller
      */
     public function receive(Request $request): Response
     {
-        $products = InventoryProduct::query()->orderBy('name')->get(['id', 'name', 'sku', 'base_unit']);
+        $products = InventoryProduct::query()
+            ->orderBy('name')
+            ->get(['id', 'name', 'sku', 'base_unit', 'packaging_factor', 'package_description']);
         $preselectedId = (string) $request->input('product_id', '');
 
         return Inertia::render('Inventory/Receive', [
@@ -117,11 +132,21 @@ class InventoryController extends Controller
      */
     public function storeReceive(ReceiveStockRequest $request, ReceiveStockAction $action): RedirectResponse
     {
-        $action->execute($request->toDTO(), $request->user());
+        $dtos = $request->toDTOs();
+
+        DB::connection('tenant')->transaction(function () use ($dtos, $action, $request): void {
+            foreach ($dtos as $dto) {
+                $action->execute($dto, $request->user());
+            }
+        });
+
+        $count = count($dtos);
 
         return redirect()->route('portal.inventory.index')->with(
             'success',
-            __('Stock intake recorded successfully.')
+            $count > 1
+                ? __(':count stock items recorded successfully.', ['count' => $count])
+                : __('Stock intake recorded successfully.')
         );
     }
 
@@ -162,6 +187,65 @@ class InventoryController extends Controller
                 'amount' => $result['total_deducted'],
                 'unit' => is_object($result['product']->base_unit) ? $result['product']->base_unit->value : $result['product']->base_unit,
             ])
+        );
+    }
+
+    /**
+     * Correct batch metadata (lot number / expiration date) with audit ledger entry.
+     */
+    public function updateBatch(UpdateBatchRequest $request, InventoryBatch $batch): RedirectResponse
+    {
+        $validated = $request->validated();
+        $oldBatchNumber = $batch->batch_number;
+        $oldExpiration = $batch->expiration_date?->format('Y-m-d') ?? 'N/A';
+        $newBatchNumber = (string) $validated['batch_number'];
+        $newExpiration = (string) $validated['expiration_date'];
+
+        DB::connection('tenant')->transaction(function () use (
+            $batch,
+            $oldBatchNumber,
+            $oldExpiration,
+            $newBatchNumber,
+            $newExpiration,
+            $validated,
+            $request
+        ): void {
+            $batch->update([
+                'batch_number' => $newBatchNumber,
+                'expiration_date' => $newExpiration,
+            ]);
+
+            if ($oldBatchNumber !== $newBatchNumber) {
+                foreach ($batch->containers()->get() as $container) {
+                    $suffix = str_contains((string) $container->container_identifier, '#')
+                        ? '#'.explode('#', (string) $container->container_identifier, 2)[1]
+                        : (string) $container->id;
+
+                    $container->update([
+                        'container_identifier' => "{$newBatchNumber} {$suffix}",
+                    ]);
+                }
+            }
+
+            $note = trim((string) ($validated['reason'] ?? ''));
+            $auditReason = "Batch metadata corrected ({$oldBatchNumber} / {$oldExpiration} -> {$newBatchNumber} / {$newExpiration})"
+                .($note !== '' ? " — {$note}" : '');
+
+            InventoryMovementLedger::query()->create([
+                'product_id' => $batch->product_id,
+                'batch_id' => $batch->id,
+                'movement_type' => StockMovementType::AuditAdjustment,
+                'quantity' => '0.0000',
+                'balance_after' => $batch->current_base_balance,
+                'reason' => $auditReason,
+                'recorded_by_user_id' => $request->user()?->id,
+                'created_at' => now(),
+            ]);
+        });
+
+        return redirect()->route('portal.inventory.index')->with(
+            'success',
+            __('Batch :number updated successfully.', ['number' => $newBatchNumber])
         );
     }
 }

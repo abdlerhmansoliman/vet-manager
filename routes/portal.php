@@ -8,6 +8,7 @@ use App\Http\Controllers\Portal\ClinicalCaseController;
 use App\Http\Controllers\Portal\DashboardController;
 use App\Http\Controllers\Portal\InventoryController;
 use App\Http\Controllers\Portal\PatientController;
+use App\Http\Controllers\Portal\PdfController;
 use App\Http\Controllers\Portal\StaffController;
 use App\Http\Controllers\Portal\VisitController;
 use Illuminate\Support\Facades\Route;
@@ -56,6 +57,7 @@ Route::middleware(['auth:web', 'tenant'])->group(function (): void {
     Route::get('/cases/{case}', [ClinicalCaseController::class, 'show'])->name('portal.cases.show');
     Route::get('/cases/{case}/edit', [ClinicalCaseController::class, 'edit'])->name('portal.cases.edit');
     Route::put('/cases/{case}', [ClinicalCaseController::class, 'update'])->name('portal.cases.update');
+    Route::get('/cases/{case}/pdf', [PdfController::class, 'case'])->name('portal.cases.pdf');
 
     // Level 3: Clinical Visits (Exclusive Workspace for SOAP, eMAR Dosing & MinIO S3 Media)
     Route::get('/visits/create', [VisitController::class, 'create'])->name('portal.visits.create');
@@ -67,6 +69,7 @@ Route::middleware(['auth:web', 'tenant'])->group(function (): void {
     Route::post('/visits/{visit}/sign', [VisitController::class, 'sign'])->name('portal.visits.sign');
     Route::get('/visits/{visit}/edit', [VisitController::class, 'edit'])->name('portal.visits.edit');
     Route::put('/visits/{visit}', [VisitController::class, 'update'])->name('portal.visits.update');
+    Route::get('/visits/{visit}/pdf', [PdfController::class, 'visit'])->name('portal.visits.pdf');
 
     // Client Directory
     Route::get('/clients', [ClientController::class, 'index'])->name('portal.clients.index');
@@ -84,6 +87,7 @@ Route::middleware(['auth:web', 'tenant'])->group(function (): void {
     Route::post('/inventory/receive', [InventoryController::class, 'storeReceive'])->name('portal.inventory.store-receive');
     Route::get('/inventory/waste', [InventoryController::class, 'waste'])->name('portal.inventory.waste');
     Route::post('/inventory/waste', [InventoryController::class, 'storeWaste'])->name('portal.inventory.store-waste');
+    Route::put('/inventory/batches/{batch}', [InventoryController::class, 'updateBatch'])->name('portal.inventory.batches.update');
 
     // Staff Management
     Route::get('/staff', [StaffController::class, 'index'])->name('portal.staff.index');

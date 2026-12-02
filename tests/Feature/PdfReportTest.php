@@ -280,4 +280,65 @@ class PdfReportTest extends TestCase
         // Must fail with 404 under tenant isolation
         $response->assertStatus(404);
     }
+
+    public function test_portal_can_generate_pdf_report_for_single_visit(): void
+    {
+        $tenantManager = app(TenantManager::class);
+        $tenantManager->switch($this->tenant);
+
+        $visit = Visit::create([
+            'case_id' => $this->case->id,
+            'title' => 'Portal Visit PDF Check',
+            'visit_type' => 'outpatient',
+            'status' => 'completed',
+            'visit_date' => now(),
+        ]);
+
+        $tenantManager->reset();
+
+        $response = $this->actingAs($this->veterinarian, 'web')
+            ->withSession(['tenant_id' => $this->tenant->id])
+            ->get("/portal/visits/{$visit->id}/pdf");
+
+        $response->assertStatus(200);
+        $this->assertEquals('application/pdf', $response->headers->get('Content-Type'));
+        $this->assertStringStartsWith('%PDF', $response->getContent());
+        $this->assertStringContainsString('inline;', (string) $response->headers->get('Content-Disposition'));
+        $this->assertStringContainsString("clinical-visit-{$visit->id}-", (string) $response->headers->get('Content-Disposition'));
+    }
+
+    public function test_portal_can_generate_and_download_pdf_report_for_case(): void
+    {
+        $response = $this->actingAs($this->veterinarian, 'web')
+            ->withSession(['tenant_id' => $this->tenant->id])
+            ->get("/portal/cases/{$this->case->id}/pdf?download=1");
+
+        $response->assertStatus(200);
+        $this->assertEquals('application/pdf', $response->headers->get('Content-Type'));
+        $this->assertStringStartsWith('%PDF', $response->getContent());
+        $this->assertStringContainsString('attachment;', (string) $response->headers->get('Content-Disposition'));
+        $this->assertStringContainsString('clinical-case-', (string) $response->headers->get('Content-Disposition'));
+    }
+
+    public function test_portal_pdf_endpoints_require_authentication(): void
+    {
+        $tenantManager = app(TenantManager::class);
+        $tenantManager->switch($this->tenant);
+
+        $visit = Visit::create([
+            'case_id' => $this->case->id,
+            'title' => 'Portal Guest Visit',
+            'visit_type' => 'outpatient',
+            'status' => 'open',
+            'visit_date' => now(),
+        ]);
+
+        $tenantManager->reset();
+
+        $this->get("/portal/cases/{$this->case->id}/pdf")
+            ->assertRedirect('/portal/login');
+
+        $this->get("/portal/visits/{$visit->id}/pdf")
+            ->assertRedirect('/portal/login');
+    }
 }

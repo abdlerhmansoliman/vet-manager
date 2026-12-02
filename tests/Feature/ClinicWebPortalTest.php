@@ -468,6 +468,150 @@ class ClinicWebPortalTest extends TestCase
         $this->assertEquals('97.5000', $product->calculateTotalStock());
     }
 
+    public function test_pharmacy_multi_item_shipment_intake(): void
+    {
+        $this->withSession(['active_tenant_id' => $this->alphaTenant->id])
+            ->actingAs($this->doctor, 'web');
+
+        $skuA = 'MED-SHIP-A-'.strtoupper(bin2hex(random_bytes(3)));
+        $skuB = 'MED-SHIP-B-'.strtoupper(bin2hex(random_bytes(3)));
+
+        $this->post('/portal/inventory', [
+            'name' => 'Shipment Med A',
+            'sku' => $skuA,
+            'base_unit' => 'ml',
+            'controlled_schedule' => 'uncontrolled',
+            'reorder_threshold' => '5.0000',
+        ])->assertRedirect(route('portal.inventory.index'));
+
+        $this->post('/portal/inventory', [
+            'name' => 'Shipment Med B',
+            'sku' => $skuB,
+            'base_unit' => 'tablet',
+            'controlled_schedule' => 'uncontrolled',
+            'reorder_threshold' => '10.0000',
+        ])->assertRedirect(route('portal.inventory.index'));
+
+        $productA = InventoryProduct::query()->where('sku', $skuA)->firstOrFail();
+        $productB = InventoryProduct::query()->where('sku', $skuB)->firstOrFail();
+
+        $this->post('/portal/inventory/receive', [
+            'items' => [
+                [
+                    'product_id' => $productA->id,
+                    'batch_number' => 'SHIP-A-01',
+                    'expiration_date' => now()->addMonths(8)->format('Y-m-d'),
+                    'containers_count' => 5,
+                    'base_quantity_per_container' => '10.0000',
+                    'package_buy_price' => '25.00',
+                ],
+                [
+                    'product_id' => $productB->id,
+                    'batch_number' => 'SHIP-B-01',
+                    'expiration_date' => now()->addMonths(12)->format('Y-m-d'),
+                    'containers_count' => 3,
+                    'base_quantity_per_container' => '20.0000',
+                    'package_buy_price' => '40.00',
+                ],
+            ],
+        ])->assertRedirect(route('portal.inventory.index'));
+
+        $this->assertEquals('50.0000', $productA->calculateTotalStock());
+        $this->assertEquals('60.0000', $productB->calculateTotalStock());
+    }
+
+    public function test_pharmacy_receive_tops_up_existing_batch(): void
+    {
+        $this->withSession(['active_tenant_id' => $this->alphaTenant->id])
+            ->actingAs($this->doctor, 'web');
+
+        $sku = 'MED-TOPUP-'.strtoupper(bin2hex(random_bytes(3)));
+        $this->post('/portal/inventory', [
+            'name' => 'Topup Med',
+            'sku' => $sku,
+            'base_unit' => 'ml',
+            'controlled_schedule' => 'uncontrolled',
+            'reorder_threshold' => '5.0000',
+        ])->assertRedirect(route('portal.inventory.index'));
+
+        $product = InventoryProduct::query()->where('sku', $sku)->firstOrFail();
+        $expDate = now()->addMonths(6)->format('Y-m-d');
+
+        // First intake: 2 containers x 10 ml = 20 ml
+        $this->post('/portal/inventory/receive', [
+            'product_id' => $product->id,
+            'batch_number' => 'LOT-SAME-01',
+            'expiration_date' => $expDate,
+            'containers_count' => 2,
+            'base_quantity_per_container' => '10.0000',
+        ])->assertRedirect(route('portal.inventory.index'));
+
+        // Second intake with the SAME batch_number: 3 containers x 10 ml = 30 ml
+        $this->post('/portal/inventory/receive', [
+            'product_id' => $product->id,
+            'batch_number' => 'LOT-SAME-01',
+            'expiration_date' => $expDate,
+            'containers_count' => 3,
+            'base_quantity_per_container' => '10.0000',
+        ])->assertRedirect(route('portal.inventory.index'));
+
+        $this->assertEquals('50.0000', $product->calculateTotalStock());
+        $this->assertEquals(1, $product->batches()->count());
+        $this->assertEquals(5, $product->containers()->count());
+    }
+
+    public function test_owner_can_correct_batch_metadata_and_non_admin_is_forbidden(): void
+    {
+        $this->withSession(['active_tenant_id' => $this->alphaTenant->id])
+            ->actingAs($this->doctor, 'web');
+
+        $sku = 'MED-EDITB-'.strtoupper(bin2hex(random_bytes(3)));
+        $this->post('/portal/inventory', [
+            'name' => 'Editable Batch Med',
+            'sku' => $sku,
+            'base_unit' => 'ml',
+            'controlled_schedule' => 'uncontrolled',
+            'reorder_threshold' => '5.0000',
+        ])->assertRedirect(route('portal.inventory.index'));
+
+        $product = InventoryProduct::query()->where('sku', $sku)->firstOrFail();
+
+        $this->post('/portal/inventory/receive', [
+            'product_id' => $product->id,
+            'batch_number' => 'LOT-TYPO-01',
+            'expiration_date' => now()->addMonths(6)->format('Y-m-d'),
+            'containers_count' => 2,
+            'base_quantity_per_container' => '10.0000',
+        ])->assertRedirect(route('portal.inventory.index'));
+
+        $batch = $product->batches()->firstOrFail();
+        $newExp = now()->addMonths(12)->format('Y-m-d');
+
+        // Non-admin (FieldDoctor) cannot edit batch metadata
+        $fieldDoctor = User::query()->where('email', 'sarah.connor@vetservices.com')->firstOrFail();
+        $this->withSession(['active_tenant_id' => $this->alphaTenant->id])
+            ->actingAs($fieldDoctor, 'web')
+            ->put("/portal/inventory/batches/{$batch->id}", [
+                'batch_number' => 'LOT-FIXED-01',
+                'expiration_date' => $newExp,
+            ])->assertStatus(403);
+
+        // Owner ($this->doctor) can correct batch metadata
+        $this->withSession(['active_tenant_id' => $this->alphaTenant->id])
+            ->actingAs($this->doctor, 'web')
+            ->put("/portal/inventory/batches/{$batch->id}", [
+                'batch_number' => 'LOT-FIXED-01',
+                'expiration_date' => $newExp,
+                'reason' => 'Corrected typo from invoice',
+            ])->assertRedirect(route('portal.inventory.index'));
+
+        $batch->refresh();
+        $this->assertEquals('LOT-FIXED-01', $batch->batch_number);
+        $this->assertEquals($newExp, $batch->expiration_date?->format('Y-m-d'));
+        $this->assertEquals('20.0000', $batch->current_base_balance);
+        $this->assertStringStartsWith('LOT-FIXED-01 #', (string) $batch->containers()->firstOrFail()->container_identifier);
+    }
+
     public function test_bilingual_locale_switch(): void
     {
         $this->withSession(['active_tenant_id' => $this->alphaTenant->id])

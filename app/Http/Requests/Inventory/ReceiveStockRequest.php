@@ -30,6 +30,19 @@ class ReceiveStockRequest extends FormRequest
      */
     public function rules(): array
     {
+        if ($this->has('items') && is_array($this->input('items'))) {
+            return [
+                'items' => ['required', 'array', 'min:1', 'max:50'],
+                'items.*.product_id' => ['required', 'string', 'uuid', 'exists:tenant.inventory_products,id'],
+                'items.*.batch_number' => ['required', 'string', 'max:100'],
+                'items.*.expiration_date' => ['required', 'date', 'after:today'],
+                'items.*.cost_per_base_unit' => ['nullable', 'numeric', 'min:0'],
+                'items.*.package_buy_price' => ['nullable', 'numeric', 'min:0'],
+                'items.*.containers_count' => ['required', 'integer', 'min:1', 'max:1000'],
+                'items.*.base_quantity_per_container' => ['nullable', 'numeric', 'min:0.0001'],
+            ];
+        }
+
         return [
             'product_id' => ['required', 'string', 'uuid', 'exists:tenant.inventory_products,id'],
             'batch_number' => ['required', 'string', 'max:100'],
@@ -44,5 +57,22 @@ class ReceiveStockRequest extends FormRequest
     public function toDTO(): ReceiveStockDTO
     {
         return ReceiveStockDTO::fromArray($this->validated());
+    }
+
+    /**
+     * @return array<int, ReceiveStockDTO>
+     */
+    public function toDTOs(): array
+    {
+        $validated = $this->validated();
+
+        if (isset($validated['items']) && is_array($validated['items'])) {
+            return array_map(
+                fn (array $item): ReceiveStockDTO => ReceiveStockDTO::fromArray($item),
+                $validated['items']
+            );
+        }
+
+        return [ReceiveStockDTO::fromArray($validated)];
     }
 }
