@@ -20,7 +20,7 @@ class TenantDiscoveryTransformer extends Transformer
             'slug' => $item->slug,
             'logo_url' => null,
             'status' => $item->status->value,
-            'plan' => $item->plan->value,
+            'plan' => $item->planSlug() ?? 'clinic',
         ];
     }
 }

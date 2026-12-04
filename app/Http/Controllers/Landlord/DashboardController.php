@@ -10,11 +10,11 @@ use App\Actions\Landlord\MigrateTenantAction;
 use App\Actions\Landlord\ProvisionTenantAction;
 use App\Actions\Landlord\ToggleTenantStatusAction;
 use App\Actions\Landlord\UpdateTenantAction;
-use App\Enums\TenantPlan;
 use App\Enums\TenantStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Landlord\ProvisionTenantRequest;
 use App\Http\Requests\Landlord\UpdateTenantRequest;
+use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\TenantStaffLookup;
 use App\Services\Tenancy\TenantManager;
@@ -57,13 +57,13 @@ class DashboardController extends Controller
         }
 
         if ($request->filled('plan') && $request->input('plan') !== 'all') {
-            $plan = TenantPlan::tryFrom((string) $request->input('plan'));
-            if ($plan !== null) {
-                $query->where('plan', $plan);
+            $planSlug = (string) $request->input('plan');
+            if (Plan::query()->where('slug', $planSlug)->exists()) {
+                $query->whereHas('activeSubscription.plan', fn ($q) => $q->where('slug', $planSlug));
             }
         }
 
-        $tenants = $query->latest()->paginate(10)->withQueryString();
+        $tenants = $query->with('activeSubscription.plan')->latest()->paginate(10)->withQueryString();
 
         // Global staff lookups count and recent directory entries
         $globalStaffCount = TenantStaffLookup::query()->distinct('email')->count('email');
@@ -75,7 +75,7 @@ class DashboardController extends Controller
             'currentStatus' => (string) $request->input('status', 'all'),
             'searchQuery' => (string) $request->input('search', ''),
             'globalStaffCount' => $globalStaffCount,
-            'availablePlans' => TenantPlan::cases(),
+            'availablePlans' => Plan::query()->where('is_active', true)->orderBy('sort_order')->get(),
             'availableStatuses' => TenantStatus::cases(),
         ]);
     }
@@ -86,7 +86,7 @@ class DashboardController extends Controller
     public function create(): View
     {
         return view('landlord.create', [
-            'availablePlans' => TenantPlan::cases(),
+            'availablePlans' => Plan::query()->where('is_active', true)->orderBy('sort_order')->get(),
         ]);
     }
 
@@ -109,7 +109,7 @@ class DashboardController extends Controller
      */
     public function show(Tenant $tenant, Request $request): JsonResponse|View
     {
-        $tenant->load('staffLookups');
+        $tenant->load(['staffLookups', 'activeSubscription.plan', 'subscriptions' => fn ($q) => $q->with('plan')->latest('starts_at')]);
 
         $clinicalMetrics = [
             'database_connected' => false,
@@ -182,7 +182,7 @@ class DashboardController extends Controller
                 'name' => $tenant->name,
                 'slug' => $tenant->slug,
                 'database_name' => $tenant->database_name,
-                'plan' => $tenant->plan->value,
+                'plan' => $tenant->planSlug(),
                 'status' => $tenant->status->value,
                 'storage_limit_bytes' => $tenant->storage_limit_bytes,
                 'storage_used_bytes' => $tenant->storage_used_bytes,
@@ -200,6 +200,7 @@ class DashboardController extends Controller
         return view('landlord.show', [
             'tenant' => $tenant,
             'clinicalMetrics' => $clinicalMetrics,
+            'availablePlans' => Plan::query()->where('is_active', true)->orderBy('sort_order')->get(),
         ]);
     }
 
@@ -210,7 +211,7 @@ class DashboardController extends Controller
     {
         return view('landlord.edit', [
             'tenant' => $tenant,
-            'availablePlans' => TenantPlan::cases(),
+            'availablePlans' => Plan::query()->orderBy('sort_order')->get(),
         ]);
     }
 

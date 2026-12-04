@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Actions\Landlord;
 
-use App\Enums\TenantPlan;
 use App\Enums\TenantStatus;
+use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\TenantStaffLookup;
 use App\Services\Tenancy\TenantManager;
@@ -34,12 +34,12 @@ class GetLandlordMetricsAction
 
         $totalStaff = TenantStaffLookup::query()->distinct('email')->count('email');
 
-        $planCounts = [
-            TenantPlan::Solo->value => Tenant::query()->where('plan', TenantPlan::Solo)->count(),
-            TenantPlan::Clinic->value => Tenant::query()->where('plan', TenantPlan::Clinic)->count(),
-            TenantPlan::Hospital->value => Tenant::query()->where('plan', TenantPlan::Hospital)->count(),
-            TenantPlan::Enterprise->value => Tenant::query()->where('plan', TenantPlan::Enterprise)->count(),
-        ];
+        $planCounts = [];
+        foreach (Plan::query()->orderBy('sort_order')->get(['id', 'slug']) as $plan) {
+            $planCounts[$plan->slug] = Tenant::query()
+                ->whereHas('activeSubscription', fn ($q) => $q->where('plan_id', $plan->id))
+                ->count();
+        }
 
         // Platform clinical telemetry aggregated across active practice databases
         $totalPatients = 0;

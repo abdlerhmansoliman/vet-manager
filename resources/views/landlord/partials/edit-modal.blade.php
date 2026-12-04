@@ -36,7 +36,7 @@
                     <label for="edit-plan" class="block text-xs font-medium text-slate-300 mb-1">Subscription Tier</label>
                     <select name="plan" id="edit-plan" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition">
                         @foreach ($availablePlans as $plan)
-                            <option value="{{ $plan->value }}">{{ ucfirst($plan->value) }} ({{ round($plan->defaultStorageBytes() / 1073741824) }} GB default)</option>
+                            <option value="{{ $plan->slug }}">{{ $plan->name }} ({{ round($plan->storage_limit_bytes / 1073741824) }} GB default)</option>
                         @endforeach
                     </select>
                 </div>

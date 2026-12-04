@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Enums\TenantPlan;
 use App\Enums\TenantStatus;
 use App\Jobs\Landlord\ProvisionTenantJob;
 use App\Models\LandlordUser;
 use App\Models\Tenant;
 use App\Services\Tenancy\TenantManager;
 use Database\Seeders\LandlordUserSeeder;
+use Database\Seeders\PlanSeeder;
 use Database\Seeders\TenantSeeder;
 use Database\Seeders\TenantStaffSeeder;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +25,7 @@ class LandlordDashboardTest extends TestCase
     {
         parent::setUp();
 
+        $this->seed(PlanSeeder::class);
         $this->seed(TenantSeeder::class);
         $this->seed(TenantStaffSeeder::class);
         $this->seed(LandlordUserSeeder::class);
@@ -36,7 +37,6 @@ class LandlordDashboardTest extends TestCase
         // Ensure base tenants are reset to known clean states
         Tenant::query()->where('slug', 'alphavet')->update([
             'name' => 'Alpha Pet Hospital',
-            'plan' => TenantPlan::Hospital,
             'status' => TenantStatus::Active,
             'storage_limit_bytes' => 100 * 1024 * 1024 * 1024,
         ]);
@@ -230,7 +230,7 @@ class LandlordDashboardTest extends TestCase
             'storage_limit_bytes' => 10 * 1024 * 1024 * 1024,
             'storage_used_bytes' => 0,
             'status' => TenantStatus::Active,
-            'plan' => TenantPlan::Clinic,
+            'plan' => 'clinic',
         ]);
 
         // Toggle to Suspended
@@ -264,7 +264,7 @@ class LandlordDashboardTest extends TestCase
             'storage_limit_bytes' => 10 * 1024 * 1024 * 1024,
             'storage_used_bytes' => 0,
             'status' => TenantStatus::Active,
-            'plan' => TenantPlan::Solo,
+            'plan' => 'solo',
         ]);
 
         $response = $this->actingAs($this->admin, 'landlord')->put("/central/tenants/{$tenant->id}", [
@@ -278,7 +278,7 @@ class LandlordDashboardTest extends TestCase
 
         $tenant->refresh();
         $this->assertEquals('Updated Clinic Name', $tenant->name);
-        $this->assertEquals(TenantPlan::Enterprise, $tenant->plan);
+        $this->assertEquals('enterprise', $tenant->planSlug());
         $this->assertEquals(350 * 1024 * 1024 * 1024, $tenant->storage_limit_bytes);
 
         $tenant->delete();
@@ -308,7 +308,7 @@ class LandlordDashboardTest extends TestCase
         $this->assertNotNull($tenant);
         $this->assertEquals('Provisioned Test Clinic', $tenant->name);
         $this->assertEquals("vet_tenant_{$slug}", $tenant->database_name);
-        $this->assertEquals(TenantPlan::Clinic, $tenant->plan);
+        $this->assertEquals('clinic', $tenant->planSlug());
         $this->assertEquals(25 * 1024 * 1024 * 1024, $tenant->storage_limit_bytes);
 
         // Verify owner synced to central discovery lookup
@@ -336,7 +336,7 @@ class LandlordDashboardTest extends TestCase
             'storage_limit_bytes' => 10 * 1024 * 1024 * 1024,
             'storage_used_bytes' => 0,
             'status' => TenantStatus::Active,
-            'plan' => TenantPlan::Solo,
+            'plan' => 'solo',
         ]);
 
         app(TenantManager::class)->createDatabase($tenant);
@@ -373,7 +373,7 @@ class LandlordDashboardTest extends TestCase
             'storage_limit_bytes' => 10 * 1024 * 1024 * 1024,
             'storage_used_bytes' => 0,
             'status' => TenantStatus::Provisioning,
-            'plan' => TenantPlan::Clinic,
+            'plan' => 'clinic',
         ]);
 
         $mockTenantManager = \Mockery::mock(TenantManager::class);

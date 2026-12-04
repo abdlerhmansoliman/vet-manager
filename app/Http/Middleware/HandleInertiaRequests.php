@@ -78,7 +78,7 @@ class HandleInertiaRequests extends Middleware
                     'name' => $tenant->name,
                     'slug' => $tenant->slug,
                     'status' => is_object($tenant->status) ? $tenant->status->value : (string) $tenant->status,
-                    'plan' => is_object($tenant->plan) ? $tenant->plan->value : (string) $tenant->plan,
+                    'plan' => $tenant->planName(),
                 ];
             },
             'userClinics' => function () use ($request) {
@@ -99,9 +99,16 @@ class HandleInertiaRequests extends Middleware
                 $tenantIds = TenantStaffLookup::query()->where('email', $user->email)->pluck('tenant_id');
 
                 return Tenant::query()
+                    ->with('activeSubscription.plan')
                     ->whereIn('id', $tenantIds)
                     ->where('status', 'active')
-                    ->get(['id', 'name', 'slug', 'plan'])
+                    ->get(['id', 'name', 'slug'])
+                    ->map(fn (Tenant $t): array => [
+                        'id' => $t->id,
+                        'name' => $t->name,
+                        'slug' => $t->slug,
+                        'plan' => $t->planName(),
+                    ])
                     ->toArray();
             },
             'flash' => [

@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Enums\TenantPlan;
+use App\Enums\SubscriptionStatus;
 use App\Enums\TenantStatus;
 use App\Services\Tenancy\TenantManager;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Tenant extends Model
 {
@@ -31,7 +32,6 @@ class Tenant extends Model
         'storage_limit_bytes',
         'storage_used_bytes',
         'status',
-        'plan',
     ];
 
     /**
@@ -61,7 +61,6 @@ class Tenant extends Model
     {
         return [
             'status' => TenantStatus::class,
-            'plan' => TenantPlan::class,
             'storage_limit_bytes' => 'integer',
             'storage_used_bytes' => 'integer',
         ];
@@ -73,6 +72,35 @@ class Tenant extends Model
     public function staffLookups(): HasMany
     {
         return $this->hasMany(TenantStaffLookup::class, 'tenant_id');
+    }
+
+    /**
+     * All subscription records for this clinic.
+     */
+    public function subscriptions(): HasMany
+    {
+        return $this->hasMany(Subscription::class, 'tenant_id');
+    }
+
+    /**
+     * Most recent active or trialing subscription for this clinic.
+     */
+    public function activeSubscription(): HasOne
+    {
+        return $this->hasOne(Subscription::class, 'tenant_id')
+            ->whereIn('status', SubscriptionStatus::usableValues())
+            ->orderByDesc('starts_at')
+            ->orderByDesc('created_at');
+    }
+
+    public function planSlug(): ?string
+    {
+        return $this->activeSubscription?->plan?->slug;
+    }
+
+    public function planName(): string
+    {
+        return $this->activeSubscription?->plan?->name ?? 'Standard';
     }
 
     public function isActive(): bool

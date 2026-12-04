@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full bg-slate-950 text-slate-100 antialiased">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="ltr" class="h-full antialiased">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,136 +8,117 @@
     <title>Sign In &mdash; VetManager Landlord Console</title>
     <meta name="description" content="Central superadmin portal authentication for VetManager SaaS platform.">
 
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     <style>
-        .glass-panel {
-            background: rgba(15, 23, 42, 0.75);
-            backdrop-filter: blur(16px);
-            border: 1px solid rgba(51, 65, 85, 0.5);
+        body { font-family: 'Plus Jakarta Sans', 'IBM Plex Sans Arabic', sans-serif; }
+        .material-symbols-outlined {
+            display: inline-block;
+            width: 1em;
+            height: 1em;
+            line-height: 1 !important;
+            box-sizing: content-box;
+            overflow: hidden;
+            white-space: nowrap;
+            direction: ltr;
+            vertical-align: middle;
         }
     </style>
 </head>
-<body class="min-h-full flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans selection:bg-emerald-500 selection:text-white bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-slate-900 via-slate-950 to-black">
-
-    <div class="sm:mx-auto sm:w-full sm:max-w-md text-center">
-        <!-- Brand Logo -->
-        <div class="inline-flex w-14 h-14 rounded-2xl bg-gradient-to-tr from-emerald-600 via-teal-500 to-cyan-400 p-0.5 shadow-xl shadow-emerald-500/25 mb-4">
-            <div class="w-full h-full bg-slate-950 rounded-[14px] flex items-center justify-center">
-                <svg class="w-7 h-7 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
-                </svg>
-            </div>
-        </div>
-
-        <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-            Vet<span class="text-emerald-400">Manager</span>
-        </h2>
-        <div class="mt-1 flex items-center justify-center space-x-2">
-            <span class="px-2.5 py-0.5 text-xs font-semibold tracking-wider uppercase rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
-                Landlord Operations Console
+<body class="bg-[#fbf9f6] text-[#0f172a] antialiased">
+    <main class="min-h-screen flex flex-col justify-between p-6 sm:p-8">
+        <div class="flex items-center justify-end">
+            <span class="px-3 py-1 rounded-xl bg-white border border-[#e2e8f0] text-[#475569] text-xs font-semibold flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-[#0d9488] text-base">shield_lock</span>
+                <span>Central Control Plane</span>
             </span>
         </div>
-        <p class="mt-2 text-xs text-slate-400">
-            Platform-wide tenancy orchestration, database instances, and quota monitoring.
-        </p>
-    </div>
 
-    <div class="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4">
-        <div class="glass-panel py-8 px-6 shadow-2xl rounded-2xl sm:px-10 border border-slate-800">
+        <div class="w-full max-w-md mx-auto bg-white border border-[#e2e8f0] rounded-xl p-8 shadow-md flex flex-col gap-6">
+            <div class="flex flex-col items-center text-center gap-2">
+                <div class="w-12 h-12 rounded-xl bg-[#0d9488]/10 text-[#0d9488] flex items-center justify-center">
+                    <span class="material-symbols-outlined text-[26px]">science</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-[28px] font-semibold text-[#0d9488] tracking-tight">VetManager</span>
+                    <span class="px-2.5 py-0.5 rounded-full bg-[#0d9488]/10 text-[#0d9488] text-xs font-semibold">LANDLORD</span>
+                </div>
+                <p class="text-sm text-[#475569]">Central Operations &amp; Tenancy Controller</p>
+            </div>
 
-            <!-- Flash Success Message -->
             @if (session('success'))
-                <div class="mb-5 p-3.5 rounded-xl bg-emerald-950/70 border border-emerald-500/30 text-emerald-200 text-xs flex items-center space-x-2">
-                    <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                    </svg>
+                <div class="p-3.5 rounded-xl bg-[#ecfdf5] border border-[#a7f3d0] text-[#065f46] text-xs flex items-center gap-2">
+                    <span class="material-symbols-outlined text-[#10b981] text-base">check_circle</span>
                     <span>{{ session('success') }}</span>
                 </div>
             @endif
 
-            <!-- Errors Summary -->
             @if ($errors->any())
-                <div class="mb-5 p-3.5 rounded-xl bg-rose-950/70 border border-rose-500/30 text-rose-200 text-xs space-y-1">
+                <div class="p-3.5 rounded-xl bg-[#fef2f2] border border-[#fecaca] text-[#991b1b] text-xs space-y-1">
                     @foreach ($errors->all() as $error)
-                        <div class="flex items-center space-x-1.5">
-                            <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#ef4444]"></span>
                             <span>{{ $error }}</span>
                         </div>
                     @endforeach
                 </div>
             @endif
 
-            <form method="POST" action="{{ route('landlord.login.store') }}" class="space-y-5" id="form-landlord-login">
+            <form method="POST" action="{{ route('landlord.login.store') }}" class="flex flex-col gap-4" id="form-landlord-login">
                 @csrf
 
-                <!-- Email Input -->
-                <div>
-                    <label for="login-email" class="block text-xs font-medium text-slate-300 mb-1">
-                        Superadmin Email
-                    </label>
-                    <div class="relative">
-                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
-                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207" />
-                            </svg>
-                        </div>
-                        <input type="email" name="email" id="login-email" required autofocus
-                               value="{{ old('email', 'admin@vetmanager.io') }}"
-                               placeholder="admin@vetmanager.io"
-                               class="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition">
-                    </div>
+                <div class="flex flex-col gap-1.5">
+                    <label for="login-email" class="text-xs font-medium text-[#475569]">Superadmin Email</label>
+                    <input type="email" name="email" id="login-email" required autofocus
+                           value="{{ old('email', 'admin@vetmanager.io') }}"
+                           placeholder="admin@vetmanager.io"
+                           class="rounded-xl bg-[#f8fafc] border border-[#e2e8f0] text-[#0f172a] text-sm px-4 py-2.5 focus:border-[#0d9488] focus:ring-0">
                 </div>
 
-                <!-- Password Input -->
-                <div>
-                    <label for="login-password" class="block text-xs font-medium text-slate-300 mb-1">
-                        Console Password
-                    </label>
-                    <div class="relative">
-                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
-                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                            </svg>
-                        </div>
+                <div class="flex flex-col gap-1.5">
+                    <label for="login-password" class="text-xs font-medium text-[#475569]">Console Password</label>
+                    <div class="relative flex items-center">
                         <input type="password" name="password" id="login-password" required
-                               value="Password123!"
                                placeholder="••••••••••••"
-                               class="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent font-mono transition">
+                               class="w-full rounded-xl bg-[#f8fafc] border border-[#e2e8f0] text-[#0f172a] text-sm ps-4 pe-10 py-2.5 focus:border-[#0d9488] focus:ring-0">
+                        <button id="togglePass" type="button" class="absolute end-3 text-[#475569] hover:text-[#0f172a]">
+                            <span class="material-symbols-outlined text-base">visibility</span>
+                        </button>
                     </div>
                 </div>
 
-                <!-- Remember Me & Security Notice -->
-                <div class="flex items-center justify-between text-xs">
-                    <label class="flex items-center space-x-2 text-slate-300 cursor-pointer select-none">
-                        <input type="checkbox" name="remember" value="1" checked
-                               class="rounded bg-slate-950 border-slate-700 text-emerald-500 focus:ring-emerald-500 focus:ring-offset-slate-900">
-                        <span>Remember device</span>
+                <div class="flex items-center justify-between text-xs text-[#475569]">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" name="remember" checked class="rounded border-[#e2e8f0] text-[#0d9488] focus:ring-0">
+                        <span>Remember me</span>
                     </label>
-                    <span class="text-slate-500 font-mono text-[11px]">Strict Auth Guard</span>
+                    <span class="font-mono text-[11px] text-[#94a3b8]">TLS 1.3</span>
                 </div>
 
-                <!-- Submit Button -->
-                <div>
-                    <button type="submit" id="btn-landlord-login-submit"
-                            class="w-full py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 hover:from-emerald-500 hover:via-teal-500 hover:to-cyan-500 shadow-lg shadow-emerald-600/30 hover:shadow-emerald-500/50 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2 focus:ring-offset-slate-900 transition-all duration-200 cursor-pointer active:scale-[0.98]">
-                        Sign In to Operations Console &rarr;
-                    </button>
-                </div>
+                <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-[#0d9488] hover:bg-[#0faa9c] text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-xs transition-colors mt-1 cursor-pointer">
+                    <span class="material-symbols-outlined text-[18px]">login</span>
+                    <span>Sign In to Control Plane</span>
+                </button>
             </form>
-
-            <!-- Default Credentials Notice -->
-            <div class="mt-6 pt-5 border-t border-slate-800 text-center">
-                <p class="text-[11px] text-slate-500">
-                    Default Superadmin: <span class="font-mono text-emerald-400">admin@vetmanager.io</span> &bull; <span class="font-mono text-slate-300">Password123!</span>
-                </p>
-            </div>
         </div>
 
-        <div class="mt-6 text-center text-xs text-slate-600">
-            <span>VetManager Cloud Operations &bull; Port 8080 &bull; Database-Per-Tenant Engine</span>
+        <div class="text-center text-xs text-[#475569]">
+            VetManager Central Platform Engine &copy; {{ date('Y') }} &bull; Database-Per-Tenant
         </div>
-    </div>
+    </main>
 
+    <script>
+        const passInput = document.getElementById('login-password');
+        document.getElementById('togglePass').addEventListener('click', (e) => {
+            const isPass = passInput.type === 'password';
+            passInput.type = isPass ? 'text' : 'password';
+            e.currentTarget.querySelector('span').textContent = isPass ? 'visibility_off' : 'visibility';
+        });
+    </script>
 </body>
 </html>

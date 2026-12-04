@@ -62,37 +62,16 @@
                     </h4>
 
                     <div class="grid grid-cols-2 gap-3">
-                        <label class="cursor-pointer border border-slate-700 rounded-xl p-3 bg-slate-950/50 hover:border-emerald-500/60 transition flex items-center space-x-3">
-                            <input type="radio" name="plan" value="clinic" checked onchange="updateDefaultStorage(20)" class="text-emerald-500 focus:ring-emerald-500 bg-slate-900">
-                            <div>
-                                <span class="block text-xs font-bold text-white">Clinic (Pro)</span>
-                                <span class="block text-[11px] text-slate-400">20 GB Cloud Storage</span>
-                            </div>
-                        </label>
-
-                        <label class="cursor-pointer border border-slate-700 rounded-xl p-3 bg-slate-950/50 hover:border-emerald-500/60 transition flex items-center space-x-3">
-                            <input type="radio" name="plan" value="hospital" onchange="updateDefaultStorage(100)" class="text-emerald-500 focus:ring-emerald-500 bg-slate-900">
-                            <div>
-                                <span class="block text-xs font-bold text-white">Hospital</span>
-                                <span class="block text-[11px] text-slate-400">100 GB Cloud Storage</span>
-                            </div>
-                        </label>
-
-                        <label class="cursor-pointer border border-slate-700 rounded-xl p-3 bg-slate-950/50 hover:border-emerald-500/60 transition flex items-center space-x-3">
-                            <input type="radio" name="plan" value="solo" onchange="updateDefaultStorage(5)" class="text-emerald-500 focus:ring-emerald-500 bg-slate-900">
-                            <div>
-                                <span class="block text-xs font-bold text-white">Solo Practice</span>
-                                <span class="block text-[11px] text-slate-400">5 GB Cloud Storage</span>
-                            </div>
-                        </label>
-
-                        <label class="cursor-pointer border border-slate-700 rounded-xl p-3 bg-slate-950/50 hover:border-emerald-500/60 transition flex items-center space-x-3">
-                            <input type="radio" name="plan" value="enterprise" onchange="updateDefaultStorage(500)" class="text-emerald-500 focus:ring-emerald-500 bg-slate-900">
-                            <div>
-                                <span class="block text-xs font-bold text-white">Enterprise</span>
-                                <span class="block text-[11px] text-slate-400">500 GB Cloud Storage</span>
-                            </div>
-                        </label>
+                        @foreach ($availablePlans as $plan)
+                            @php $gb = round($plan->storage_limit_bytes / 1073741824); @endphp
+                            <label class="cursor-pointer border border-slate-700 rounded-xl p-3 bg-slate-950/50 hover:border-emerald-500/60 transition flex items-center space-x-3">
+                                <input type="radio" name="plan" value="{{ $plan->slug }}" {{ $plan->slug === 'clinic' ? 'checked' : '' }} onchange="updateDefaultStorage({{ $gb }})" class="text-emerald-500 focus:ring-emerald-500 bg-slate-900">
+                                <div>
+                                    <span class="block text-xs font-bold text-white">{{ $plan->name }}</span>
+                                    <span class="block text-[11px] text-slate-400">{{ $gb }} GB Cloud Storage</span>
+                                </div>
+                            </label>
+                        @endforeach
                     </div>
 
                     <div>

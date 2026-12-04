@@ -1,235 +1,156 @@
 @extends('layouts.landlord')
 
 @section('content')
-<div class="space-y-8">
+<div class="space-y-6">
 
-    <!-- Hero Title & Quick Stats Section -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-            <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight flex items-center space-x-3">
-                <span>Multi-Clinic Operations Console</span>
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                    {{ $metrics['total_clinics'] }} Registered
+    <!-- Page Title Banner -->
+    <section class="bg-white border border-[#e2e8f0] rounded-xl p-6 shadow-2xs flex flex-wrap items-center justify-between gap-4">
+        <div class="flex flex-col gap-1 max-w-2xl">
+            <div class="flex items-center gap-2 flex-wrap">
+                <span class="px-2.5 py-0.5 rounded-full bg-[#0d9488]/10 text-[#0d9488] text-xs font-semibold">
+                    {{ $metrics['total_clinics'] }} Registered Clinics
                 </span>
+                <span class="text-xs text-[#475569]">&bull; PHP 8.3 &bull; Database-Per-Tenant</span>
+            </div>
+            <h1 class="text-2xl sm:text-[30px] font-bold text-[#0f172a] tracking-tight">
+                Multi-Clinic Operations Console
             </h1>
-            <p class="text-sm text-slate-400 mt-1 max-w-2xl">
-                Superadmin control plane orchestrating isolated MySQL tenant databases, Cloudflare R2 / MinIO storage boundaries, dynamic species taxonomies, and global staff routing discovery.
+            <p class="text-sm text-[#475569]">
+                Superadmin control plane orchestrating isolated MySQL tenant databases, MinIO S3 / R2 storage boundaries, subscription plans, and global staff routing.
             </p>
         </div>
-        <div class="flex items-center space-x-3">
-            <!-- Batch Migrate All Tenant DBs -->
+        <div class="flex items-center gap-3">
+            <a href="{{ route('landlord.plans.index') }}" class="h-10 px-4 rounded-xl bg-[#f1f5f9] hover:bg-[#e2e8f0] border border-[#e2e8f0] text-[#0f172a] text-sm font-semibold flex items-center gap-2 transition-colors">
+                <span class="material-symbols-outlined text-[#0d9488] text-[18px]">payments</span>
+                <span>Manage Plans</span>
+            </a>
             <form action="{{ route('landlord.tenants.migrate-all') }}" method="POST" class="inline" onsubmit="return confirm('Execute latest database migrations across ALL active tenant databases?');">
                 @csrf
-                <button type="submit" id="btn-migrate-all" class="inline-flex items-center space-x-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-200 bg-slate-900/90 hover:bg-slate-800 border border-slate-700 hover:border-cyan-500/50 shadow-md transition cursor-pointer">
-                    <svg class="w-4 h-4 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                    </svg>
+                <button type="submit" id="btn-migrate-all" class="h-10 px-4 rounded-xl bg-[#f1f5f9] hover:bg-[#e2e8f0] border border-[#e2e8f0] text-[#0f172a] text-sm font-semibold flex items-center gap-2 transition-colors cursor-pointer">
+                    <span class="material-symbols-outlined text-[#0d9488] text-[18px]">sync</span>
                     <span>Migrate All DBs</span>
                 </button>
             </form>
-
-            <a href="{{ route('landlord.tenants.create') }}" class="inline-flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 hover:from-emerald-500 hover:to-cyan-500 shadow-lg shadow-emerald-500/20 transition cursor-pointer">
-                <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                <span>Provision Clinic</span>
-            </a>
         </div>
-    </div>
+    </section>
 
-    <!-- 5 KPI Metrics Grid -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
-        
-        <!-- Card 1: Total Practice Count -->
-        <div class="glass-card rounded-2xl p-5 relative overflow-hidden transition-all duration-300">
+    <!-- 5-Card KPI Strip -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4 items-stretch">
+        <div class="bg-white border border-[#e2e8f0] rounded-xl p-4 shadow-2xs flex flex-col justify-between gap-2">
             <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Clinics</span>
-                <div class="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+                <span class="text-xs font-semibold text-[#475569] uppercase tracking-wider">Total Clinics</span>
+                <div class="w-9 h-9 rounded-lg bg-[#0d9488]/10 text-[#0d9488] flex items-center justify-center">
+                    <span class="material-symbols-outlined text-[18px]">apartment</span>
                 </div>
             </div>
-            <div class="mt-4 flex items-baseline space-x-2">
-                <span class="text-3xl font-extrabold text-white">{{ $metrics['total_clinics'] }}</span>
-                <span class="text-xs text-slate-400">Practices</span>
+            <div class="flex items-baseline gap-2">
+                <span class="text-3xl font-bold text-[#0f172a] tabular-nums">{{ $metrics['total_clinics'] }}</span>
+                <span class="text-xs text-[#475569]">Practices</span>
             </div>
-            <div class="mt-3 flex items-center space-x-3 text-xs">
-                <span class="inline-flex items-center text-emerald-400 font-medium">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1.5"></span>
-                    {{ $metrics['active_clinics'] }} Active
-                </span>
-                <span class="text-slate-600">&bull;</span>
-                <span class="inline-flex items-center text-amber-400 font-medium">
-                    <span class="w-1.5 h-1.5 rounded-full bg-amber-400 mr-1.5"></span>
-                    {{ $metrics['suspended_clinics'] }} Suspended
-                </span>
+            <div class="flex items-center gap-3 text-xs font-medium tabular-nums">
+                <span class="text-[#0d9488]">{{ $metrics['active_clinics'] }} Active</span>
+                <span class="text-[#a53b29]">{{ $metrics['suspended_clinics'] }} Suspended</span>
             </div>
         </div>
 
-        <!-- Card 2: Global Staff Accounts -->
-        <div class="glass-card rounded-2xl p-5 relative overflow-hidden transition-all duration-300">
+        <div class="bg-white border border-[#e2e8f0] rounded-xl p-4 shadow-2xs flex flex-col justify-between gap-2">
             <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Global Staff</span>
-                <div class="p-2.5 rounded-xl bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
-                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                <span class="text-xs font-semibold text-[#475569] uppercase tracking-wider">Global Staff</span>
+                <div class="w-9 h-9 rounded-lg bg-[#f1f5f9] text-[#0d9488] flex items-center justify-center">
+                    <span class="material-symbols-outlined text-[18px]">group</span>
                 </div>
             </div>
-            <div class="mt-4 flex items-baseline space-x-2">
-                <span class="text-3xl font-extrabold text-white">{{ $metrics['total_staff'] }}</span>
-                <span class="text-xs text-slate-400">Indexed Users</span>
+            <div class="flex items-baseline gap-2">
+                <span class="text-3xl font-bold text-[#0f172a] tabular-nums">{{ $globalStaffCount }}</span>
+                <span class="text-xs text-[#475569]">Indexed Users</span>
             </div>
-            <div class="mt-3 text-xs text-slate-400 flex items-center space-x-1.5">
-                <span class="text-cyan-400 font-mono">tenant_staff_lookup</span>
-                <span>discovery index</span>
-            </div>
+            <span class="text-xs text-[#475569] font-mono">tenant_staff_lookup</span>
         </div>
 
-        <!-- Card 3: Storage Allocation -->
-        <div class="glass-card rounded-2xl p-5 relative overflow-hidden transition-all duration-300">
+        <div class="bg-white border border-[#e2e8f0] rounded-xl p-4 shadow-2xs flex flex-col justify-between gap-2">
             <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Allocated Storage</span>
-                <div class="p-2.5 rounded-xl bg-teal-500/10 text-teal-400 border border-teal-500/20">
-                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2 1.5 3 3.5 3h9c2 0 3.5-1 3.5-3V7c0-2-1.5-3-3.5-3h-9C5.5 4 4 5 4 7zm0 5h16M4 12c0 2 1.5 3 3.5 3h9c2 0 3.5-1 3.5-3"/></svg>
+                <span class="text-xs font-semibold text-[#475569] uppercase tracking-wider">Cloud Storage</span>
+                <div class="w-9 h-9 rounded-lg bg-[#f1f5f9] text-[#0d9488] flex items-center justify-center">
+                    <span class="material-symbols-outlined text-[18px]">cloud_done</span>
                 </div>
             </div>
-            <div class="mt-4 flex items-baseline space-x-2">
-                <span class="text-3xl font-extrabold text-white">{{ round($metrics['total_storage_limit_bytes'] / 1073741824) }}</span>
-                <span class="text-xs text-slate-400">GB Cloud Cap</span>
+            @php
+                $usedGb = round(($metrics['total_storage_used_bytes'] ?? 0) / 1073741824, 2);
+                $limitGb = round(($metrics['total_storage_limit_bytes'] ?? 0) / 1073741824, 0);
+            @endphp
+            <div class="flex items-baseline gap-1.5">
+                <span class="text-2xl font-bold text-[#0f172a] tabular-nums">{{ $usedGb }} GB</span>
+                <span class="text-xs text-[#475569] font-mono">/ {{ $limitGb }} GB</span>
             </div>
-            <div class="mt-3">
-                @php
-                    $storagePercent = $metrics['total_storage_limit_bytes'] > 0 
-                        ? round(($metrics['total_storage_used_bytes'] / $metrics['total_storage_limit_bytes']) * 100, 1) 
-                        : 0;
-                @endphp
-                <div class="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden">
-                    <div class="bg-gradient-to-r from-teal-400 to-emerald-400 h-1.5 rounded-full" style="width: {{ max($storagePercent, 2) }}%"></div>
-                </div>
-                <div class="flex justify-between items-center text-[11px] text-slate-400 mt-1.5">
-                    <span>{{ round($metrics['total_storage_used_bytes'] / 1048576, 1) }} MB Used</span>
-                    <span>{{ $storagePercent }}%</span>
-                </div>
-            </div>
+            <span class="text-xs text-[#475569]">MinIO S3 Quota</span>
         </div>
 
-        <!-- Card 4: Clinical Footprint -->
-        <div class="glass-card rounded-2xl p-5 relative overflow-hidden transition-all duration-300">
+        <div class="bg-white border border-[#e2e8f0] rounded-xl p-4 shadow-2xs flex flex-col justify-between gap-2">
             <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Clinical Volume</span>
-                <div class="p-2.5 rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/20">
-                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
-                    </svg>
+                <span class="text-xs font-semibold text-[#475569] uppercase tracking-wider">Clinical Records</span>
+                <div class="w-9 h-9 rounded-lg bg-[#f1f5f9] text-[#0d9488] flex items-center justify-center">
+                    <span class="material-symbols-outlined text-[18px]">pets</span>
                 </div>
             </div>
-            <div class="mt-4 flex items-baseline space-x-2">
-                <span class="text-3xl font-extrabold text-white">{{ $metrics['total_patients'] ?? 0 }}</span>
-                <span class="text-xs text-slate-400">Patients</span>
+            <div class="flex items-baseline gap-2">
+                <span class="text-3xl font-bold text-[#0f172a] tabular-nums">{{ $metrics['total_patients'] }}</span>
+                <span class="text-xs text-[#475569]">Patients</span>
             </div>
-            <div class="mt-3 flex items-center space-x-3 text-xs">
-                <span class="inline-flex items-center text-cyan-400 font-medium">
-                    <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 mr-1.5"></span>
-                    {{ $metrics['total_visits'] ?? 0 }} Visits
-                </span>
-                <span class="text-slate-600">&bull;</span>
-                <span class="inline-flex items-center text-purple-400 font-medium">
-                    <span class="w-1.5 h-1.5 rounded-full bg-purple-400 mr-1.5"></span>
-                    {{ $metrics['total_species'] ?? 0 }} Species
-                </span>
-            </div>
+            <span class="text-xs text-[#475569]">{{ $metrics['total_cases'] }} Cases &bull; {{ $metrics['total_visits'] }} Visits</span>
         </div>
 
-        <!-- Card 5: Tier Plan Distribution -->
-        <div class="glass-card rounded-2xl p-5 relative overflow-hidden transition-all duration-300">
+        <div class="bg-white border border-[#e2e8f0] rounded-xl p-4 shadow-2xs flex flex-col justify-between gap-2">
             <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Subscription Tiers</span>
-                <div class="p-2.5 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/></svg>
+                <span class="text-xs font-semibold text-[#475569] uppercase tracking-wider">Plan Distribution</span>
+                <div class="w-9 h-9 rounded-lg bg-[#0d9488]/10 text-[#0d9488] flex items-center justify-center">
+                    <span class="material-symbols-outlined text-[18px]">workspace_premium</span>
                 </div>
             </div>
-            <div class="mt-4 grid grid-cols-2 gap-2 text-xs">
-                <div class="p-2 rounded-lg bg-slate-950/60 border border-slate-800 flex items-center justify-between">
-                    <span class="text-slate-400">Hospital</span>
-                    <span class="font-bold text-indigo-400 font-mono">{{ $metrics['plan_counts']['hospital'] ?? 0 }}</span>
-                </div>
-                <div class="p-2 rounded-lg bg-slate-950/60 border border-slate-800 flex items-center justify-between">
-                    <span class="text-slate-400">Clinic</span>
-                    <span class="font-bold text-emerald-400 font-mono">{{ $metrics['plan_counts']['clinic'] ?? 0 }}</span>
-                </div>
-                <div class="p-2 rounded-lg bg-slate-950/60 border border-slate-800 flex items-center justify-between">
-                    <span class="text-slate-400">Solo</span>
-                    <span class="font-bold text-cyan-400 font-mono">{{ $metrics['plan_counts']['solo'] ?? 0 }}</span>
-                </div>
-                <div class="p-2 rounded-lg bg-slate-950/60 border border-slate-800 flex items-center justify-between">
-                    <span class="text-slate-400">Enterprise</span>
-                    <span class="font-bold text-purple-400 font-mono">{{ $metrics['plan_counts']['enterprise'] ?? 0 }}</span>
-                </div>
+            <div class="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+                @foreach ($availablePlans->take(4) as $p)
+                    <div class="flex items-center justify-between">
+                        <span class="text-[#475569] truncate">{{ $p->name }}</span>
+                        <span class="font-bold text-[#0f172a] font-mono">{{ $metrics['plan_counts'][$p->slug] ?? 0 }}</span>
+                    </div>
+                @endforeach
             </div>
         </div>
+    </section>
 
-    </div>
-
-    <!-- Tenant Registry & Search Section -->
-    <div class="glass-panel rounded-2xl overflow-hidden shadow-2xl border border-slate-800">
-        
-        <!-- Filter Bar -->
-        <div class="p-4 sm:p-6 border-b border-slate-800/80 bg-slate-900/60 flex flex-col md:flex-row md:items-center justify-between gap-4">
-            
-            <!-- Status Navigation Tabs -->
-            <div class="flex items-center space-x-1.5 p-1 rounded-xl bg-slate-950/80 border border-slate-800 self-start">
-                <a href="{{ route('landlord.dashboard', array_merge(request()->query(), ['status' => 'all'])) }}"
-                   class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition {{ $currentStatus === 'all' ? 'bg-emerald-500 text-white shadow-sm' : 'text-slate-400 hover:text-white' }}">
-                    All Clinics ({{ $metrics['total_clinics'] }})
-                </a>
-                <a href="{{ route('landlord.dashboard', array_merge(request()->query(), ['status' => 'active'])) }}"
-                   class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition {{ $currentStatus === 'active' ? 'bg-emerald-500 text-white shadow-sm' : 'text-slate-400 hover:text-white' }}">
-                    Active ({{ $metrics['active_clinics'] }})
-                </a>
-                <a href="{{ route('landlord.dashboard', array_merge(request()->query(), ['status' => 'suspended'])) }}"
-                   class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition {{ $currentStatus === 'suspended' ? 'bg-amber-500 text-white shadow-sm' : 'text-slate-400 hover:text-white' }}">
-                    Suspended ({{ $metrics['suspended_clinics'] }})
-                </a>
-                @if (($metrics['provisioning_clinics'] ?? 0) > 0)
-                    <a href="{{ route('landlord.dashboard', array_merge(request()->query(), ['status' => 'provisioning'])) }}"
-                       class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition {{ $currentStatus === 'provisioning' ? 'bg-cyan-500 text-white shadow-sm' : 'text-slate-400 hover:text-white' }}">
-                        Provisioning ({{ $metrics['provisioning_clinics'] }})
+    <!-- Clinics Directory & Filter Bar -->
+    <section class="bg-white border border-[#e2e8f0] rounded-xl shadow-2xs overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-[#f1f5f9] flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <!-- Status Filter Tabs -->
+            <div class="flex items-center gap-1.5 flex-wrap">
+                @foreach (['all' => 'All', 'active' => 'Active', 'suspended' => 'Suspended', 'provisioning' => 'Provisioning'] as $stVal => $stLabel)
+                    <a href="{{ route('landlord.dashboard', ['status' => $stVal, 'plan' => $currentPlan, 'search' => $searchQuery]) }}"
+                       class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors {{ $currentStatus === $stVal ? 'bg-[#0d9488] text-white' : 'bg-[#f1f5f9] text-[#475569] hover:text-[#0f172a]' }}">
+                        {{ $stLabel }}
                     </a>
-                @endif
-                @if (($metrics['failed_clinics'] ?? 0) > 0)
-                    <a href="{{ route('landlord.dashboard', array_merge(request()->query(), ['status' => 'failed'])) }}"
-                       class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition {{ $currentStatus === 'failed' ? 'bg-rose-500 text-white shadow-sm' : 'text-slate-400 hover:text-white' }}">
-                        Failed ({{ $metrics['failed_clinics'] }})
-                    </a>
-                @endif
+                @endforeach
             </div>
 
-            <!-- Search & Plan Filter Form -->
-            <form method="GET" action="{{ route('landlord.dashboard') }}" class="flex items-center space-x-3 w-full md:w-auto">
+            <!-- Filter Form -->
+            <form method="GET" action="{{ route('landlord.dashboard') }}" class="flex items-center gap-2 flex-wrap">
                 <input type="hidden" name="status" value="{{ $currentStatus }}">
 
-                <!-- Plan Select -->
                 <select name="plan" onchange="this.form.submit()"
-                        class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-300 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                        class="px-3 py-2 rounded-xl bg-[#f8fafc] border border-[#e2e8f0] text-[#0f172a] text-xs font-medium focus:border-[#0d9488] focus:ring-0">
                     <option value="all" {{ $currentPlan === 'all' ? 'selected' : '' }}>All Plans</option>
                     @foreach ($availablePlans as $plan)
-                        <option value="{{ $plan->value }}" {{ $currentPlan === $plan->value ? 'selected' : '' }}>
-                            {{ ucfirst($plan->value) }}
+                        <option value="{{ $plan->slug }}" {{ $currentPlan === $plan->slug ? 'selected' : '' }}>
+                            {{ $plan->name }}
                         </option>
                     @endforeach
                 </select>
 
-                <!-- Search Input -->
-                <div class="relative flex-1 md:w-64">
-                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
-                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                    </div>
+                <div class="relative">
+                    <span class="material-symbols-outlined text-[#94a3b8] text-[16px] absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
                     <input type="text" name="search" value="{{ $searchQuery }}" placeholder="Search clinics, slug, DB..."
-                           class="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white placeholder-slate-500 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                    @if ($searchQuery)
-                        <a href="{{ route('landlord.dashboard', ['status' => $currentStatus, 'plan' => $currentPlan]) }}" class="absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-400 hover:text-white">
-                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                        </a>
-                    @endif
+                           class="ps-9 pe-3 py-2 rounded-xl bg-[#f8fafc] border border-[#e2e8f0] text-[#0f172a] placeholder-[#94a3b8] text-xs focus:border-[#0d9488] focus:ring-0 w-56">
                 </div>
 
-                <button type="submit" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold rounded-xl transition">
+                <button type="submit" class="px-3.5 py-2 rounded-xl bg-[#0d9488] hover:bg-[#0faa9c] text-white text-xs font-semibold transition-colors cursor-pointer">
                     Filter
                 </button>
             </form>
@@ -237,180 +158,126 @@
 
         <!-- Clinics Table -->
         <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
+            <table class="w-full text-start border-collapse">
                 <thead>
-                    <tr class="border-b border-slate-800 bg-slate-950/40 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                        <th class="py-3.5 px-6">Clinic & Domain</th>
-                        <th class="py-3.5 px-6">Isolated Database</th>
-                        <th class="py-3.5 px-6">Tier Plan</th>
-                        <th class="py-3.5 px-6">Storage Quota</th>
-                        <th class="py-3.5 px-6 text-center">Staff Members</th>
-                        <th class="py-3.5 px-6">Status</th>
-                        <th class="py-3.5 px-6 text-right">Actions</th>
+                    <tr class="border-b border-[#e2e8f0] bg-[#f8fafc] text-[11px] font-semibold text-[#475569] uppercase tracking-wider">
+                        <th class="py-3 px-5">Clinic &amp; Domain</th>
+                        <th class="py-3 px-5">Isolated Database</th>
+                        <th class="py-3 px-5">Subscription Plan</th>
+                        <th class="py-3 px-5">Storage Quota</th>
+                        <th class="py-3 px-5 text-center">Staff</th>
+                        <th class="py-3 px-5">Status</th>
+                        <th class="py-3 px-5 text-end">Actions</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-800/60 text-sm">
+                <tbody class="divide-y divide-[#f1f5f9] text-sm">
                     @forelse ($tenants as $tenant)
-                        <tr class="hover:bg-slate-900/40 transition-colors group">
-                            <!-- Clinic Name & Subdomain -->
-                            <td class="py-4 px-6">
-                                <div class="flex items-center space-x-3">
-                                    <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-slate-800 to-slate-700 border border-slate-700 flex items-center justify-center font-bold text-emerald-400 text-sm shadow">
+                        <tr class="hover:bg-[#f8fafc] transition-colors">
+                            <td class="py-4 px-5">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-9 h-9 rounded-lg bg-[#0d9488]/10 text-[#0d9488] font-bold text-sm flex items-center justify-center shrink-0">
                                         {{ strtoupper(substr($tenant->name, 0, 1)) }}
                                     </div>
                                     <div>
-                                        <div class="font-bold text-white group-hover:text-emerald-300 transition-colors flex items-center space-x-1.5">
-                                            <a href="{{ route('landlord.tenants.show', $tenant) }}" class="hover:underline">
-                                                {{ $tenant->name }}
-                                            </a>
-                                        </div>
-                                        <div class="text-xs text-slate-400 font-mono flex items-center space-x-1 mt-0.5">
-                                            <span>{{ $tenant->slug }}.vetmanager.local</span>
-                                        </div>
+                                        <a href="{{ route('landlord.tenants.show', $tenant) }}" class="font-bold text-[#0f172a] hover:text-[#0d9488] transition-colors">
+                                            {{ $tenant->name }}
+                                        </a>
+                                        <div class="text-xs text-[#475569] font-mono">{{ $tenant->slug }}.vetmanager.local</div>
                                     </div>
                                 </div>
                             </td>
 
-                            <!-- Database Name -->
-                            <td class="py-4 px-6">
-                                <div class="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800/80 font-mono text-xs text-cyan-300">
-                                    <svg class="w-3.5 h-3.5 text-cyan-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2 1.5 3 3.5 3h9c2 0 3.5-1 3.5-3V7c0-2-1.5-3-3.5-3h-9C5.5 4 4 5 4 7zm0 5h16"/></svg>
+                            <td class="py-4 px-5">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#f1f5f9] border border-[#e2e8f0] font-mono text-xs text-[#0f172a]">
+                                    <span class="material-symbols-outlined text-[#0d9488] text-[14px]">database</span>
                                     <span>{{ $tenant->database_name }}</span>
-                                </div>
-                            </td>
-
-                            <!-- Tier Plan -->
-                            <td class="py-4 px-6">
-                                @php
-                                    $planStyles = match($tenant->plan->value) {
-                                        'hospital' => 'bg-indigo-500/10 text-indigo-300 border-indigo-500/30',
-                                        'clinic' => 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30',
-                                        'solo' => 'bg-cyan-500/10 text-cyan-300 border-cyan-500/30',
-                                        'enterprise' => 'bg-purple-500/10 text-purple-300 border-purple-500/30',
-                                        default => 'bg-slate-500/10 text-slate-300 border-slate-500/30',
-                                    };
-                                @endphp
-                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wider border {{ $planStyles }}">
-                                    {{ $tenant->plan->value }}
                                 </span>
                             </td>
 
-                            <!-- Storage Quota -->
-                            <td class="py-4 px-6 min-w-[160px]">
+                            <td class="py-4 px-5">
+                                @php
+                                    $planLabel = $tenant->planName();
+                                @endphp
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#0d9488]/10 text-[#0d9488]">
+                                    {{ $planLabel }}
+                                </span>
+                            </td>
+
+                            <td class="py-4 px-5 min-w-[160px]">
                                 <div class="space-y-1">
-                                    <div class="flex items-center justify-between text-xs">
-                                        <span class="text-slate-300 font-mono">{{ $tenant->formattedStorageUsed() }}</span>
-                                        <span class="text-slate-500 font-mono">/ {{ $tenant->formattedStorageLimit() }}</span>
+                                    <div class="flex items-center justify-between text-xs font-mono">
+                                        <span class="text-[#0f172a] font-semibold">{{ $tenant->formattedStorageUsed() }}</span>
+                                        <span class="text-[#475569]">/ {{ $tenant->formattedStorageLimit() }}</span>
                                     </div>
-                                    <div class="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden">
-                                        <div class="bg-gradient-to-r from-emerald-500 to-teal-400 h-1.5 rounded-full" style="width: {{ max($tenant->storageUsagePercentage(), 2) }}%"></div>
+                                    <div class="w-full bg-[#e2e8f0] rounded-full h-1.5 overflow-hidden">
+                                        <div class="bg-[#0d9488] h-1.5 rounded-full" style="width: {{ max($tenant->storageUsagePercentage(), 2) }}%"></div>
                                     </div>
                                 </div>
                             </td>
 
-                            <!-- Staff Members Count -->
-                            <td class="py-4 px-6 text-center">
-                                <span class="inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-xs font-medium text-slate-300" title="{{ $tenant->staff_lookups_count }} accounts registered">
-                                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                            <td class="py-4 px-5 text-center">
+                                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#f1f5f9] text-xs font-semibold text-[#0f172a]">
+                                    <span class="material-symbols-outlined text-[#475569] text-[14px]">person</span>
                                     <span>{{ $tenant->staff_lookups_count }}</span>
                                 </span>
                             </td>
 
-                            <!-- Status -->
-                            <td class="py-4 px-6">
+                            <td class="py-4 px-5">
                                 @if ($tenant->isActive())
-                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse mr-1.5"></span>
-                                        Active
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#ecfdf5] text-[#047857]">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-[#10b981]"></span>Active
                                     </span>
                                 @elseif ($tenant->isProvisioning())
-                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-spin mr-1.5"></span>
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#ecfeff] text-[#0e7490]">
                                         Provisioning
                                     </span>
                                 @elseif ($tenant->isFailed())
-                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/20">
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#fef2f2] text-[#b91c1c]">
                                         Failed
                                     </span>
                                 @else
-                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-amber-400 mr-1.5"></span>
-                                        Suspended
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#fffbeb] text-[#b45309]">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-[#f59e0b]"></span>Suspended
                                     </span>
                                 @endif
                             </td>
 
-                            <!-- Actions Toolbar -->
-                            <td class="py-4 px-6 text-right">
-                                <div class="flex items-center justify-end space-x-2">
-                                    
-                                    <!-- Inspect Details Page Link -->
-                                    <a href="{{ route('landlord.tenants.show', $tenant) }}" 
-                                       class="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition" 
-                                       title="Inspect Clinic & Clinical Records">
-                                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                            <td class="py-4 px-5 text-end">
+                                <div class="flex items-center justify-end gap-1">
+                                    <a href="{{ route('landlord.tenants.show', $tenant) }}" class="p-1.5 text-[#475569] hover:text-[#0d9488] hover:bg-[#f1f5f9] rounded-lg transition-colors" title="Inspect Clinic">
+                                        <span class="material-symbols-outlined text-[18px]">visibility</span>
                                     </a>
-
-                                    <!-- Edit Configuration Page Link -->
-                                    <a href="{{ route('landlord.tenants.edit', $tenant) }}" 
-                                       class="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition" 
-                                       title="Edit Plan / Storage Ceiling">
-                                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                                    <a href="{{ route('landlord.tenants.edit', $tenant) }}" class="p-1.5 text-[#475569] hover:text-[#0d9488] hover:bg-[#f1f5f9] rounded-lg transition-colors" title="Edit Plan / Storage">
+                                        <span class="material-symbols-outlined text-[18px]">edit</span>
                                     </a>
-
-                                    <!-- Migrate DB -->
                                     <form action="{{ route('landlord.tenants.migrate', $tenant) }}" method="POST" class="inline" onsubmit="return confirm('Execute latest migrations on {{ $tenant->database_name }}?');">
                                         @csrf
-                                        <button type="submit" class="p-2 text-slate-400 hover:text-cyan-400 hover:bg-slate-800 rounded-lg transition" title="Run Migrations on Tenant DB">
-                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                                        <button type="submit" class="p-1.5 text-[#475569] hover:text-[#0d9488] hover:bg-[#f1f5f9] rounded-lg transition-colors cursor-pointer" title="Run Migrations">
+                                            <span class="material-symbols-outlined text-[18px]">sync</span>
                                         </button>
                                     </form>
-
-                                    <!-- Toggle Status (Suspend / Activate) -->
                                     <form action="{{ route('landlord.tenants.toggle-status', $tenant) }}" method="POST" class="inline">
                                         @csrf
                                         @method('PATCH')
-                                        @if ($tenant->isActive())
-                                            <button type="submit" 
-                                                    class="p-2 text-slate-400 hover:text-amber-400 hover:bg-slate-800 rounded-lg transition" 
-                                                    title="Suspend Clinic"
-                                                    onclick="return confirm('Suspend {{ $tenant->name }}? Clinic users will be locked out immediately.');">
-                                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                            </button>
-                                        @else
-                                            <button type="submit" 
-                                                    class="p-2 text-slate-400 hover:text-emerald-400 hover:bg-slate-800 rounded-lg transition" 
-                                                    title="Activate Clinic">
-                                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                            </button>
-                                        @endif
-                                    </form>
-
-                                    <!-- Delete / Purge -->
-                                    <form action="{{ route('landlord.tenants.destroy', $tenant) }}" method="POST" class="inline" onsubmit="return confirm('WARNING: Are you absolutely sure you want to permanently delete \'{{ $tenant->name }}\' and DROP the database \'{{ $tenant->database_name }}\'? This action is irreversible!');">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="p-2 text-slate-500 hover:text-rose-400 hover:bg-slate-800 rounded-lg transition" title="Drop Database & Purge Clinic">
-                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                        <button type="submit" class="p-1.5 text-[#475569] hover:text-[#a53b29] hover:bg-[#f1f5f9] rounded-lg transition-colors cursor-pointer" title="{{ $tenant->isActive() ? 'Suspend Clinic' : 'Activate Clinic' }}">
+                                            <span class="material-symbols-outlined text-[18px]">{{ $tenant->isActive() ? 'pause_circle' : 'play_circle' }}</span>
                                         </button>
                                     </form>
-
+                                    <form action="{{ route('landlord.tenants.destroy', $tenant) }}" method="POST" class="inline" onsubmit="return confirm('WARNING: Permanently delete {{ $tenant->name }} and DROP {{ $tenant->database_name }}?');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="p-1.5 text-[#94a3b8] hover:text-[#ef4444] hover:bg-[#fef2f2] rounded-lg transition-colors cursor-pointer" title="Drop DB & Purge">
+                                            <span class="material-symbols-outlined text-[18px]">delete</span>
+                                        </button>
+                                    </form>
                                 </div>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="py-12 px-6 text-center">
-                                <div class="max-w-sm mx-auto space-y-3">
-                                    <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-500">
-                                        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
-                                    </div>
-                                    <h4 class="text-base font-bold text-white">No clinics match current criteria</h4>
-                                    <p class="text-xs text-slate-400">Try adjusting your search terms or filters, or provision a new clinical practice.</p>
-                                    <a href="{{ route('landlord.tenants.create') }}" class="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-emerald-400 hover:text-emerald-300 bg-emerald-500/10 border border-emerald-500/20">
-                                        <span>+ Provision Clinic</span>
-                                    </a>
-                                </div>
+                            <td colspan="7" class="py-12 px-6 text-center text-[#475569]">
+                                <p class="font-semibold text-[#0f172a]">No clinics match current criteria</p>
+                                <p class="text-xs mt-1">Try adjusting your filters or provision a new clinic.</p>
                             </td>
                         </tr>
                     @endforelse
@@ -418,14 +285,12 @@
             </table>
         </div>
 
-        <!-- Pagination -->
         @if ($tenants->hasPages())
-            <div class="p-4 sm:p-6 border-t border-slate-800/80 bg-slate-900/40">
+            <div class="p-4 border-t border-[#e2e8f0] bg-[#f8fafc]">
                 {{ $tenants->links() }}
             </div>
         @endif
-
-    </div>
+    </section>
 
 </div>
 @endsection

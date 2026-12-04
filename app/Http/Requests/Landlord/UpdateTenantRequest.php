@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Requests\Landlord;
 
 use App\DTOs\Landlord\UpdateTenantDTO;
-use App\Enums\TenantPlan;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rules\Enum;
+use Illuminate\Validation\Rule;
 
 class UpdateTenantRequest extends FormRequest
 {
@@ -23,7 +22,7 @@ class UpdateTenantRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:191'],
-            'plan' => ['required', new Enum(TenantPlan::class)],
+            'plan' => ['required', 'string', Rule::exists('landlord.plans', 'slug')],
             'storage_limit_gb' => ['required', 'integer', 'min:1', 'max:2000'],
         ];
     }
