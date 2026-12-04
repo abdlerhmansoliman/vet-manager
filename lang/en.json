@@ -588,5 +588,10 @@
     "Alert on Emergency Triage": "Alert on Emergency Triage",
     "Alert on Low Pharmacy Stock": "Alert on Low Pharmacy Stock",
     "Alert When Visit is Signed": "Alert When Visit is Signed",
-    "Save Clinic Settings": "Save Clinic Settings"
+    "Save Clinic Settings": "Save Clinic Settings",
+    "Select an option...": "Select an option...",
+    "Search...": "Search...",
+    "No matching options found.": "No matching options found.",
+    "Search timezone...": "Search timezone...",
+    "Search currency...": "Search currency..."
 }
