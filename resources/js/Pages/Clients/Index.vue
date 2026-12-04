@@ -137,92 +137,88 @@
             </div>
 
             <!-- CLIENTS TABLE -->
-            <div class="rounded-2xl bg-white border border-stone-200/80 shadow-2xs overflow-hidden">
-                <div v-if="filteredClients.length === 0" class="py-16 text-center text-stone-500 text-xs sm:text-sm">
-                    <p class="font-semibold">{{ $t('No client records found matching the criteria.') }}</p>
-                    <Link
-                        href="/portal/clients/create"
-                        class="mt-3 inline-block px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition"
-                    >
-                        {{ $t('Register First Client') }}
+            <DataTable
+                :columns="clientColumns"
+                :rows="filteredClients"
+                :pagination="pagination"
+                :sort-by="filters.sort_by || 'created_at'"
+                :sort-dir="filters.sort_dir || 'desc'"
+                @sort="handleSort"
+            >
+                <template #cell-name="{ row: c }">
+                    <Link :href="`/portal/clients/${c.id}`" class="hover:text-emerald-700 transition flex items-center space-x-2 rtl:space-x-reverse font-bold text-stone-900">
+                        <div class="w-8 h-8 rounded-lg bg-stone-100 text-stone-700 font-extrabold flex items-center justify-center text-xs shrink-0">
+                            {{ c.name.charAt(0).toUpperCase() }}
+                        </div>
+                        <div>
+                            <span class="block text-sm font-bold text-stone-900">{{ c.name }}</span>
+                            <span v-if="c.contact_person" class="block text-[11px] font-normal text-stone-500">
+                                {{ c.contact_person }}
+                            </span>
+                        </div>
                     </Link>
-                </div>
+                </template>
 
-                <div v-else class="overflow-x-auto">
-                    <table class="w-full text-start text-xs sm:text-sm">
-                        <thead class="bg-stone-50 text-stone-500 font-bold uppercase tracking-wider text-[11px] border-b border-stone-200">
-                            <tr>
-                                <th class="py-3.5 px-4 text-start">{{ $t('Client / Account') }}</th>
-                                <th class="py-3.5 px-4 text-start">{{ $t('Account Type') }}</th>
-                                <th class="py-3.5 px-4 text-start">{{ $t('Contact Phone') }}</th>
-                                <th class="py-3.5 px-4 text-start">{{ $t('Email / Details') }}</th>
-                                <th class="py-3.5 px-4 text-start">{{ $t('Registered Patients') }}</th>
-                                <th class="py-3.5 px-4 text-end">{{ $t('Actions') }}</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-stone-100">
-                            <tr v-for="c in filteredClients" :key="c.id" class="hover:bg-stone-50/70 transition">
-                                <td class="py-3.5 px-4 font-bold text-stone-900">
-                                    <Link :href="`/portal/clients/${c.id}`" class="hover:text-emerald-700 transition flex items-center space-x-2 rtl:space-x-reverse">
-                                        <div class="w-8 h-8 rounded-lg bg-stone-100 text-stone-700 font-extrabold flex items-center justify-center text-xs shrink-0">
-                                            {{ c.name.charAt(0).toUpperCase() }}
-                                        </div>
-                                        <div>
-                                            <span class="block text-sm font-bold text-stone-900">{{ c.name }}</span>
-                                            <span v-if="c.contact_person" class="block text-[11px] font-normal text-stone-500">
-                                                {{ c.contact_person }}
-                                            </span>
-                                        </div>
-                                    </Link>
-                                </td>
-                                <td class="py-3.5 px-4">
-                                    <span
-                                        :class="[
-                                            'px-2 py-0.5 rounded text-[11px] font-bold',
-                                            c.client_type === 'individual'
-                                                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                                                : c.client_type === 'farm_manager'
-                                                ? 'bg-teal-50 text-teal-800 border border-teal-200'
-                                                : 'bg-amber-50 text-amber-800 border border-amber-200'
-                                        ]"
-                                    >
-                                        {{
-                                            c.client_type === 'individual'
-                                                ? $t('Individual Pet Owner')
-                                                : c.client_type === 'farm_manager'
-                                                ? $t('Farm Manager')
-                                                : $t('Livestock Enterprise')
-                                        }}
-                                    </span>
-                                </td>
-                                <td class="py-3.5 px-4 text-stone-700 font-mono text-xs">
-                                    {{ c.phone_primary || c.phone || '—' }}
-                                </td>
-                                <td class="py-3.5 px-4 text-stone-500">
-                                    {{ c.email || c.physical_address || '—' }}
-                                </td>
-                                <td class="py-3.5 px-4 font-semibold text-stone-800">
-                                    <span class="inline-flex items-center space-x-1 rtl:space-x-reverse px-2.5 py-1 rounded-lg bg-stone-100 text-stone-700 text-xs">
-                                        <svg class="w-3.5 h-3.5 text-stone-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-                                        </svg>
-                                        <span>{{ c.patients_count || (c.patients ? c.patients.length : 0) }} {{ $t('patient(s)') }}</span>
-                                    </span>
-                                </td>
-                                <td class="py-3.5 px-4 text-end">
-                                    <Link
-                                        :href="`/portal/clients/${c.id}`"
-                                        class="px-3 py-1.5 rounded-lg text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition inline-flex items-center space-x-1 rtl:space-x-reverse"
-                                    >
-                                        <span>{{ $t('View') }}</span>
-                                        <span class="rtl:rotate-180">&rarr;</span>
-                                    </Link>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+                <template #cell-client_type="{ row: c }">
+                    <span
+                        :class="[
+                            'px-2 py-0.5 rounded text-[11px] font-bold',
+                            c.client_type === 'individual'
+                                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                                : c.client_type === 'farm_manager'
+                                ? 'bg-teal-50 text-teal-800 border border-teal-200'
+                                : 'bg-amber-50 text-amber-800 border border-amber-200'
+                        ]"
+                    >
+                        {{
+                            c.client_type === 'individual'
+                                ? $t('Individual Pet Owner')
+                                : c.client_type === 'farm_manager'
+                                ? $t('Farm Manager')
+                                : $t('Livestock Enterprise')
+                        }}
+                    </span>
+                </template>
+
+                <template #cell-phone_primary="{ row: c }">
+                    <span class="text-stone-700 font-mono text-xs">{{ c.phone_primary || c.phone || '—' }}</span>
+                </template>
+
+                <template #cell-email="{ row: c }">
+                    <span class="text-stone-500">{{ c.email || c.physical_address || '—' }}</span>
+                </template>
+
+                <template #cell-patients_count="{ row: c }">
+                    <span class="inline-flex items-center space-x-1 rtl:space-x-reverse px-2.5 py-1 rounded-lg bg-stone-100 text-stone-700 text-xs font-semibold">
+                        <svg class="w-3.5 h-3.5 text-stone-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                        </svg>
+                        <span>{{ c.patients_count || (c.patients ? c.patients.length : 0) }} {{ $t('patient(s)') }}</span>
+                    </span>
+                </template>
+
+                <template #cell-actions="{ row: c }">
+                    <Link
+                        :href="`/portal/clients/${c.id}`"
+                        class="px-3 py-1.5 rounded-lg text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition inline-flex items-center space-x-1 rtl:space-x-reverse"
+                    >
+                        <span>{{ $t('View') }}</span>
+                        <span class="rtl:rotate-180">&rarr;</span>
+                    </Link>
+                </template>
+
+                <template #empty>
+                    <div class="py-6 text-center text-stone-500">
+                        <p class="font-semibold">{{ $t('No client records found matching the criteria.') }}</p>
+                        <Link
+                            href="/portal/clients/create"
+                            class="mt-3 inline-block px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition"
+                        >
+                            {{ $t('Register First Client') }}
+                        </Link>
+                    </div>
+                </template>
+            </DataTable>
         </div>
     </ClinicLayout>
 </template>
@@ -231,11 +227,17 @@
 import { ref, computed } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import ClinicLayout from '@/Layouts/ClinicLayout.vue';
+import DataTable from '@/Components/DataTable.vue';
+import { trans } from 'laravel-vue-i18n';
 
 const props = defineProps({
     clients: {
         type: Array,
         default: () => [],
+    },
+    pagination: {
+        type: Object,
+        default: () => null,
     },
     stats: {
         type: Object,
@@ -243,15 +245,36 @@ const props = defineProps({
     },
     filters: {
         type: Object,
-        default: () => ({ search: '' }),
+        default: () => ({ search: '', sort_by: 'created_at', sort_dir: 'desc' }),
     },
 });
+
+const clientColumns = computed(() => [
+    { key: 'name', label: trans('Client / Account'), sortable: true },
+    { key: 'client_type', label: trans('Account Type'), sortable: true },
+    { key: 'phone_primary', label: trans('Contact Phone') },
+    { key: 'email', label: trans('Email / Details') },
+    { key: 'patients_count', label: trans('Registered Patients'), sortable: true },
+    { key: 'actions', label: trans('Actions'), align: 'end' },
+]);
 
 const search = ref(props.filters.search || '');
 const selectedType = ref('all');
 
-const handleSearch = () => {
-    router.get('/portal/clients', { search: search.value }, { preserveState: true, replace: true });
+const handleSearch = (extra = {}) => {
+    router.get(
+        '/portal/clients',
+        {
+            search: search.value,
+            sort_by: extra.sort_by ?? props.filters.sort_by,
+            sort_dir: extra.sort_dir ?? props.filters.sort_dir,
+        },
+        { preserveState: true, replace: true }
+    );
+};
+
+const handleSort = ({ key, dir }) => {
+    handleSearch({ sort_by: key, sort_dir: dir });
 };
 
 const totalClientsCount = computed(() => props.stats?.total ?? props.clients.length);

@@ -27,7 +27,7 @@ class ClientController extends Controller
      */
     public function index(Request $request): Response
     {
-        $query = Client::query()->withCount('patients')->latest();
+        $query = Client::query()->withCount('patients');
 
         if ($request->filled('search')) {
             $search = '%'.trim((string) $request->input('search')).'%';
@@ -38,7 +38,13 @@ class ClientController extends Controller
             });
         }
 
-        $clients = $query->paginate(20)->withQueryString();
+        $allowedSorts = ['name', 'client_type', 'patients_count', 'created_at'];
+        $sortBy = in_array((string) $request->input('sort_by'), $allowedSorts, true)
+            ? (string) $request->input('sort_by')
+            : 'created_at';
+        $sortDir = strtolower((string) $request->input('sort_dir')) === 'asc' ? 'asc' : 'desc';
+
+        $clients = $query->orderBy($sortBy, $sortDir)->paginate(20)->withQueryString();
 
         $stats = Client::query()
             ->toBase()
@@ -66,9 +72,17 @@ class ClientController extends Controller
 
         return Inertia::render('Clients/Index', [
             'clients' => $formattedClients,
+            'pagination' => [
+                'links' => $clients->linkCollection()->toArray(),
+                'current_page' => $clients->currentPage(),
+                'last_page' => $clients->lastPage(),
+                'total' => $clients->total(),
+            ],
             'stats' => $clientStats,
             'filters' => [
                 'search' => (string) $request->input('search', ''),
+                'sort_by' => $sortBy,
+                'sort_dir' => $sortDir,
             ],
         ]);
     }

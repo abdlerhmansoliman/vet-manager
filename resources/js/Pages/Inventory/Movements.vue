@@ -77,89 +77,63 @@
             </form>
 
             <!-- Ledger Table -->
-            <div class="bg-white rounded-2xl border border-stone-200 shadow-2xs overflow-hidden">
-                <div class="overflow-x-auto">
-                    <table class="w-full text-start border-collapse">
-                        <thead>
-                            <tr class="border-b border-stone-200 bg-stone-50 text-[11px] font-bold text-stone-500 uppercase tracking-wider">
-                                <th class="py-3 px-4">{{ $t('Date & Time') }}</th>
-                                <th class="py-3 px-4">{{ $t('Movement') }}</th>
-                                <th class="py-3 px-4">{{ $t('Product & SKU') }}</th>
-                                <th class="py-3 px-4">{{ $t('Batch / Lot') }}</th>
-                                <th class="py-3 px-4 text-end">{{ $t('Quantity') }}</th>
-                                <th class="py-3 px-4 text-end">{{ $t('Balance After') }}</th>
-                                <th class="py-3 px-4">{{ $t('Recorded By') }}</th>
-                                <th class="py-3 px-4">{{ $t('Reason / Notes') }}</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-stone-100 text-xs">
-                            <tr v-for="item in movements.data" :key="item.id" class="hover:bg-stone-50/70 transition">
-                                <td class="py-3 px-4 font-mono text-stone-600 whitespace-nowrap">
-                                    {{ item.created_at_formatted || '—' }}
-                                </td>
-                                <td class="py-3 px-4 whitespace-nowrap">
-                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border" :class="typeBadgeClass(item.movement_type)">
-                                        {{ typeLabel(item.movement_type) }}
-                                    </span>
-                                </td>
-                                <td class="py-3 px-4">
-                                    <div class="font-bold text-stone-900">{{ item.product?.name || '—' }}</div>
-                                    <div class="text-[11px] text-stone-400 font-mono">{{ item.product?.sku || '' }}</div>
-                                </td>
-                                <td class="py-3 px-4 font-mono text-stone-700">
-                                    <div>{{ item.batch?.batch_number || '—' }}</div>
-                                    <div v-if="item.container_identifier" class="text-[10px] text-stone-400">{{ item.container_identifier }}</div>
-                                </td>
-                                <td class="py-3 px-4 text-end font-mono font-bold whitespace-nowrap" :class="item.is_deduction ? 'text-rose-600' : 'text-emerald-700'">
-                                    {{ formatQuantity(item) }} {{ item.product?.base_unit }}
-                                </td>
-                                <td class="py-3 px-4 text-end font-mono text-stone-800 whitespace-nowrap">
-                                    {{ parseFloat(item.balance_after || '0') }} {{ item.product?.base_unit }}
-                                </td>
-                                <td class="py-3 px-4 text-stone-700">
-                                    <div>{{ item.recorded_by || 'System' }}</div>
-                                    <div v-if="item.witnessed_by" class="text-[10px] text-stone-400">
-                                        {{ $t('Witness:') }} {{ item.witnessed_by }}
-                                    </div>
-                                </td>
-                                <td class="py-3 px-4 text-stone-600 max-w-xs truncate" :title="item.reason">
-                                    {{ item.reason || '—' }}
-                                </td>
-                            </tr>
-                            <tr v-if="!movements.data || movements.data.length === 0">
-                                <td colspan="8" class="py-12 text-center text-stone-400">
-                                    {{ $t('No inventory movements recorded yet.') }}
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                <!-- Pagination -->
-                <div v-if="movements.last_page > 1" class="px-4 py-3 border-t border-stone-100 bg-stone-50 flex items-center justify-between text-xs text-stone-600">
-                    <span>{{ $t('Total movements:') }} <strong>{{ movements.total }}</strong></span>
-                    <div class="flex items-center gap-1 flex-wrap">
-                        <template v-for="(link, idx) in movements.links" :key="idx">
-                            <Link
-                                v-if="link.url"
-                                :href="link.url"
-                                class="px-2.5 py-1 rounded-lg border text-xs font-semibold transition"
-                                :class="link.active ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-100'"
-                                v-html="link.label"
-                            />
-                            <span v-else class="px-2.5 py-1 text-stone-400" v-html="link.label" />
-                        </template>
+            <DataTable
+                :columns="movementColumns"
+                :rows="movements.data || []"
+                :pagination="movements"
+                :sort-by="filters.sort_by || 'created_at'"
+                :sort-dir="filters.sort_dir || 'desc'"
+                :compact="true"
+                :empty-text="$t('No inventory movements recorded yet.')"
+                @sort="handleSort"
+            >
+                <template #cell-created_at="{ row: item }">
+                    <span class="font-mono text-stone-600 whitespace-nowrap">{{ item.created_at_formatted || '—' }}</span>
+                </template>
+                <template #cell-movement_type="{ row: item }">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border whitespace-nowrap" :class="typeBadgeClass(item.movement_type)">
+                        {{ typeLabel(item.movement_type) }}
+                    </span>
+                </template>
+                <template #cell-product="{ row: item }">
+                    <div class="font-bold text-stone-900">{{ item.product?.name || '—' }}</div>
+                    <div class="text-[11px] text-stone-400 font-mono">{{ item.product?.sku || '' }}</div>
+                </template>
+                <template #cell-batch="{ row: item }">
+                    <div class="font-mono text-stone-700">{{ item.batch?.batch_number || '—' }}</div>
+                    <div v-if="item.container_identifier" class="text-[10px] text-stone-400 font-mono">{{ item.container_identifier }}</div>
+                </template>
+                <template #cell-quantity="{ row: item }">
+                    <span class="font-mono font-bold whitespace-nowrap" :class="item.is_deduction ? 'text-rose-600' : 'text-emerald-700'">
+                        {{ formatQuantity(item) }} {{ item.product?.base_unit }}
+                    </span>
+                </template>
+                <template #cell-balance_after="{ row: item }">
+                    <span class="font-mono text-stone-800 whitespace-nowrap">
+                        {{ parseFloat(item.balance_after || '0') }} {{ item.product?.base_unit }}
+                    </span>
+                </template>
+                <template #cell-recorded_by="{ row: item }">
+                    <div class="text-stone-700">{{ item.recorded_by || 'System' }}</div>
+                    <div v-if="item.witnessed_by" class="text-[10px] text-stone-400">
+                        {{ $t('Witness:') }} {{ item.witnessed_by }}
                     </div>
-                </div>
-            </div>
+                </template>
+                <template #cell-reason="{ row: item }">
+                    <span class="text-stone-600 max-w-xs truncate block" :title="item.reason">
+                        {{ item.reason || '—' }}
+                    </span>
+                </template>
+            </DataTable>
         </div>
     </ClinicLayout>
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import ClinicLayout from '@/Layouts/ClinicLayout.vue';
+import DataTable from '@/Components/DataTable.vue';
 import { trans } from 'laravel-vue-i18n';
 
 const props = defineProps({
@@ -187,13 +161,24 @@ const props = defineProps({
     },
 });
 
+const movementColumns = computed(() => [
+    { key: 'created_at', label: trans('Date & Time'), sortable: true },
+    { key: 'movement_type', label: trans('Movement'), sortable: true },
+    { key: 'product', label: trans('Product & SKU') },
+    { key: 'batch', label: trans('Batch / Lot') },
+    { key: 'quantity', label: trans('Quantity'), align: 'end', sortable: true },
+    { key: 'balance_after', label: trans('Balance After'), align: 'end', sortable: true },
+    { key: 'recorded_by', label: trans('Recorded By') },
+    { key: 'reason', label: trans('Reason / Notes') },
+]);
+
 const productId = ref(props.filters.product_id || '');
 const movementType = ref(props.filters.movement_type || '');
 const search = ref(props.filters.search || '');
 const dateFrom = ref(props.filters.date_from || '');
 const dateTo = ref(props.filters.date_to || '');
 
-const applyFilters = () => {
+const applyFilters = (extra = {}) => {
     router.get(
         '/portal/inventory/movements',
         {
@@ -202,9 +187,15 @@ const applyFilters = () => {
             search: search.value || undefined,
             date_from: dateFrom.value || undefined,
             date_to: dateTo.value || undefined,
+            sort_by: extra.sort_by ?? props.filters.sort_by,
+            sort_dir: extra.sort_dir ?? props.filters.sort_dir,
         },
         { preserveState: true, replace: true }
     );
+};
+
+const handleSort = ({ key, dir }) => {
+    applyFilters({ sort_by: key, sort_dir: dir });
 };
 
 const clearFilters = () => {

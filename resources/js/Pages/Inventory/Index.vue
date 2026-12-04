@@ -146,120 +146,117 @@
             </div>
 
             <!-- INVENTORY TABLE -->
-            <div class="rounded-2xl bg-white border border-stone-200/80 shadow-2xs overflow-hidden">
-                <div v-if="filteredProducts.length === 0" class="py-16 text-center text-stone-500 text-xs sm:text-sm">
-                    <p class="font-semibold">{{ $t('No products cataloged in the pharmacy yet.') }}</p>
-                    <Link
-                        href="/portal/inventory/create"
-                        class="mt-3 inline-block px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition"
-                    >
-                        {{ $t('+ New Drug / Item') }}
-                    </Link>
-                </div>
+            <DataTable
+                :columns="productColumns"
+                :rows="filteredProducts"
+                :pagination="pagination"
+                :sort-by="filters.sort_by || 'created_at'"
+                :sort-dir="filters.sort_dir || 'desc'"
+                @sort="handleSort"
+            >
+                <template #cell-name="{ row: p }">
+                    <div class="flex items-center space-x-2.5 rtl:space-x-reverse font-bold text-stone-900">
+                        <div class="w-8 h-8 rounded-lg bg-stone-100 text-stone-700 font-bold flex items-center justify-center text-xs shrink-0 border border-stone-200">
+                            <svg class="w-4 h-4 text-stone-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+                            </svg>
+                        </div>
+                        <div>
+                            <div class="flex items-center space-x-1.5 rtl:space-x-reverse">
+                                <span class="block text-sm font-bold text-stone-900">{{ p.name }}</span>
+                                <span v-if="p.is_controlled" class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-200">
+                                    DEA S-{{ p.controlled_schedule }}
+                                </span>
+                            </div>
+                            <span class="font-mono text-[11px] text-stone-400 font-normal block">{{ p.sku }}</span>
+                        </div>
+                    </div>
+                </template>
 
-                <div v-else class="overflow-x-auto">
-                    <table class="w-full text-start text-xs sm:text-sm">
-                        <thead class="bg-stone-50 text-stone-500 font-bold uppercase tracking-wider text-[11px] border-b border-stone-200">
-                            <tr>
-                                <th class="py-3.5 px-4 text-start">{{ $t('Product & SKU') }}</th>
-                                <th class="py-3.5 px-4 text-start">{{ $t('Base Unit') }}</th>
-                                <th class="py-3.5 px-4 text-start">{{ $t('Current Balance') }}</th>
-                                <th class="py-3.5 px-4 text-start">{{ $t('Reorder Point') }}</th>
-                                <th class="py-3.5 px-4 text-start">{{ $t('Active Batches') }}</th>
-                                <th class="py-3.5 px-4 text-end">{{ $t('Actions') }}</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-stone-100">
-                            <template v-for="p in filteredProducts" :key="p.id">
-                            <tr class="hover:bg-stone-50/70 transition">
-                                <td class="py-3.5 px-4 font-bold text-stone-900">
-                                    <div class="flex items-center space-x-2.5 rtl:space-x-reverse">
-                                        <div class="w-8 h-8 rounded-lg bg-stone-100 text-stone-700 font-bold flex items-center justify-center text-xs shrink-0 border border-stone-200">
-                                            <svg class="w-4 h-4 text-stone-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
-                                            </svg>
-                                        </div>
-                                        <div>
-                                            <div class="flex items-center space-x-1.5 rtl:space-x-reverse">
-                                                <span class="block text-sm font-bold text-stone-900">{{ p.name }}</span>
-                                                <span v-if="p.is_controlled" class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-200">
-                                                    DEA S-{{ p.controlled_schedule }}
-                                                </span>
-                                            </div>
-                                            <span class="font-mono text-[11px] text-stone-400 font-normal block">{{ p.sku }}</span>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td class="py-3.5 px-4 text-stone-600 font-semibold capitalize">
-                                    {{ p.base_unit }}
-                                </td>
-                                <td class="py-3.5 px-4 font-mono font-bold" :class="[parseFloat(p.current_stock || 0) <= parseFloat(p.reorder_threshold || 0) ? 'text-rose-600' : 'text-stone-900']">
-                                    <div class="flex items-center space-x-1.5 rtl:space-x-reverse">
-                                        <span>{{ p.current_stock || '0.0000' }} {{ p.base_unit }}</span>
-                                        <span v-if="parseFloat(p.current_stock || 0) <= parseFloat(p.reorder_threshold || 0)" class="w-2 h-2 rounded-full bg-rose-600 animate-pulse"></span>
-                                    </div>
-                                </td>
-                                <td class="py-3.5 px-4 text-stone-500 font-mono text-xs">
-                                    {{ p.reorder_threshold || '—' }} {{ p.base_unit }}
-                                </td>
-                                <td class="py-3.5 px-4 text-stone-600">
-                                    <button
-                                        type="button"
-                                        @click="toggleProductBatches(p.id)"
-                                        class="px-2 py-0.5 rounded-md bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold inline-flex items-center gap-1 transition"
-                                    >
-                                        <span>{{ p.batches_count || (p.batches ? p.batches.length : 0) }} {{ $t('batch(es)') }}</span>
-                                        <svg v-if="(p.batches || []).length > 0" class="w-3 h-3 transition-transform" :class="{ 'rotate-180': expandedProductIds[p.id] }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-                                        </svg>
-                                    </button>
-                                </td>
-                                <td class="py-3.5 px-4 text-end space-x-1.5 rtl:space-x-reverse">
-                                    <Link
-                                        :href="`/portal/inventory/receive?product_id=${p.id}`"
-                                        class="px-2.5 py-1 rounded-lg text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition inline-block"
-                                    >
-                                        {{ $t('+ Intake') }}
-                                    </Link>
-                                </td>
-                            </tr>
-                            <tr v-if="expandedProductIds[p.id] && (p.batches || []).length > 0" class="bg-stone-50/80">
-                                <td colspan="6" class="px-6 py-3">
-                                    <div class="rounded-xl border border-stone-200 bg-white overflow-hidden">
-                                        <table class="w-full text-start text-xs">
-                                            <thead class="bg-stone-50 text-stone-500 text-[11px] font-bold uppercase border-b border-stone-200">
-                                                <tr>
-                                                    <th class="px-3.5 py-2 text-start">{{ $t('Lot / Batch Number') }}</th>
-                                                    <th class="px-3.5 py-2 text-start">{{ $t('Expiration Date') }}</th>
-                                                    <th class="px-3.5 py-2 text-start">{{ $t('Current Balance') }}</th>
-                                                    <th v-if="canEditBatches" class="px-3.5 py-2 text-end">{{ $t('Actions') }}</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody class="divide-y divide-stone-100">
-                                                <tr v-for="b in p.batches" :key="b.id">
-                                                    <td class="px-3.5 py-2 font-mono font-bold text-stone-800">{{ b.batch_number }}</td>
-                                                    <td class="px-3.5 py-2 font-mono text-stone-600">{{ b.expiration_date }}</td>
-                                                    <td class="px-3.5 py-2 font-mono text-emerald-700 font-semibold">{{ b.current_base_balance }} {{ p.base_unit }}</td>
-                                                    <td v-if="canEditBatches" class="px-3.5 py-2 text-end">
-                                                        <button
-                                                            type="button"
-                                                            @click="openBatchEdit(p, b)"
-                                                            class="text-xs font-bold text-stone-700 hover:text-emerald-700 hover:underline"
-                                                        >
-                                                            {{ $t('Edit') }}
-                                                        </button>
-                                                    </td>
-                                                </tr>
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                </td>
-                            </tr>
-                            </template>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+                <template #cell-base_unit="{ row: p }">
+                    <span class="text-stone-600 font-semibold capitalize">{{ p.base_unit }}</span>
+                </template>
+
+                <template #cell-current_stock="{ row: p }">
+                    <div class="font-mono font-bold flex items-center space-x-1.5 rtl:space-x-reverse" :class="[parseFloat(p.current_stock || 0) <= parseFloat(p.reorder_threshold || 0) ? 'text-rose-600' : 'text-stone-900']">
+                        <span>{{ p.current_stock || '0.0000' }} {{ p.base_unit }}</span>
+                        <span v-if="parseFloat(p.current_stock || 0) <= parseFloat(p.reorder_threshold || 0)" class="w-2 h-2 rounded-full bg-rose-600 animate-pulse"></span>
+                    </div>
+                </template>
+
+                <template #cell-reorder_threshold="{ row: p }">
+                    <span class="text-stone-500 font-mono text-xs">{{ p.reorder_threshold || '—' }} {{ p.base_unit }}</span>
+                </template>
+
+                <template #cell-batches="{ row: p }">
+                    <button
+                        type="button"
+                        @click="toggleProductBatches(p.id)"
+                        class="px-2 py-0.5 rounded-md bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold inline-flex items-center gap-1 transition"
+                    >
+                        <span>{{ p.batches_count || (p.batches ? p.batches.length : 0) }} {{ $t('batch(es)') }}</span>
+                        <svg v-if="(p.batches || []).length > 0" class="w-3 h-3 transition-transform" :class="{ 'rotate-180': expandedProductIds[p.id] }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </button>
+                </template>
+
+                <template #cell-actions="{ row: p }">
+                    <Link
+                        :href="`/portal/inventory/receive?product_id=${p.id}`"
+                        class="px-2.5 py-1 rounded-lg text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition inline-block"
+                    >
+                        {{ $t('+ Intake') }}
+                    </Link>
+                </template>
+
+                <template #expanded="{ row: p, colspan }">
+                    <tr v-if="expandedProductIds[p.id] && (p.batches || []).length > 0" class="bg-stone-50/80">
+                        <td :colspan="colspan" class="px-6 py-3">
+                            <div class="rounded-xl border border-stone-200 bg-white overflow-hidden">
+                                <table class="w-full text-start text-xs">
+                                    <thead class="bg-stone-50 text-stone-500 text-[11px] font-bold uppercase border-b border-stone-200">
+                                        <tr>
+                                            <th class="px-3.5 py-2 text-start">{{ $t('Lot / Batch Number') }}</th>
+                                            <th class="px-3.5 py-2 text-start">{{ $t('Expiration Date') }}</th>
+                                            <th class="px-3.5 py-2 text-start">{{ $t('Current Balance') }}</th>
+                                            <th v-if="canEditBatches" class="px-3.5 py-2 text-end">{{ $t('Actions') }}</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-stone-100">
+                                        <tr v-for="b in p.batches" :key="b.id">
+                                            <td class="px-3.5 py-2 font-mono font-bold text-stone-800">{{ b.batch_number }}</td>
+                                            <td class="px-3.5 py-2 font-mono text-stone-600">{{ b.expiration_date }}</td>
+                                            <td class="px-3.5 py-2 font-mono text-emerald-700 font-semibold">{{ b.current_base_balance }} {{ p.base_unit }}</td>
+                                            <td v-if="canEditBatches" class="px-3.5 py-2 text-end">
+                                                <button
+                                                    type="button"
+                                                    @click="openBatchEdit(p, b)"
+                                                    class="text-xs font-bold text-stone-700 hover:text-emerald-700 hover:underline"
+                                                >
+                                                    {{ $t('Edit') }}
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </td>
+                    </tr>
+                </template>
+
+                <template #empty>
+                    <div class="py-6 text-center text-stone-500">
+                        <p class="font-semibold">{{ $t('No products cataloged in the pharmacy yet.') }}</p>
+                        <Link
+                            href="/portal/inventory/create"
+                            class="mt-3 inline-block px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition"
+                        >
+                            {{ $t('+ New Drug / Item') }}
+                        </Link>
+                    </div>
+                </template>
+            </DataTable>
         </div>
 
         <!-- Edit Batch Metadata Modal -->
@@ -336,8 +333,8 @@
         </div>
 
         <!-- RECENT INVENTORY MOVEMENTS -->
-        <div class="mt-6 bg-white rounded-2xl border border-stone-200/80 shadow-2xs overflow-hidden">
-            <div class="px-5 py-4 border-b border-stone-100 flex items-center justify-between">
+        <div class="mt-6 space-y-3">
+            <div class="flex items-center justify-between px-1">
                 <div>
                     <h2 class="text-sm font-extrabold text-stone-900">{{ $t('Recent Stock Movements') }}</h2>
                     <p class="text-[11px] text-stone-500">{{ $t('Latest intakes, doses, waste logs, and batch adjustments.') }}</p>
@@ -346,35 +343,33 @@
                     {{ $t('View Full History') }} &rarr;
                 </Link>
             </div>
-            <div class="overflow-x-auto">
-                <table class="w-full text-start border-collapse text-xs">
-                    <thead>
-                        <tr class="bg-stone-50 border-b border-stone-100 text-[11px] font-bold text-stone-500 uppercase">
-                            <th class="py-2.5 px-4">{{ $t('Date & Time') }}</th>
-                            <th class="py-2.5 px-4">{{ $t('Movement') }}</th>
-                            <th class="py-2.5 px-4">{{ $t('Product & SKU') }}</th>
-                            <th class="py-2.5 px-4">{{ $t('Batch / Lot') }}</th>
-                            <th class="py-2.5 px-4 text-end">{{ $t('Quantity') }}</th>
-                            <th class="py-2.5 px-4">{{ $t('Recorded By') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-stone-100">
-                        <tr v-for="m in recentMovements" :key="m.id" class="hover:bg-stone-50/70">
-                            <td class="py-2.5 px-4 font-mono text-stone-500 whitespace-nowrap">{{ m.created_at_formatted || '—' }}</td>
-                            <td class="py-2.5 px-4 font-semibold text-stone-800 whitespace-nowrap">{{ m.movement_type }}</td>
-                            <td class="py-2.5 px-4 font-bold text-stone-900">{{ m.product?.name || '—' }}</td>
-                            <td class="py-2.5 px-4 font-mono text-stone-600">{{ m.batch?.batch_number || '—' }}</td>
-                            <td class="py-2.5 px-4 text-end font-mono font-bold" :class="m.is_deduction ? 'text-rose-600' : 'text-emerald-700'">
-                                {{ m.is_deduction ? '-' : '+' }}{{ parseFloat(m.quantity || '0') }} {{ m.product?.base_unit }}
-                            </td>
-                            <td class="py-2.5 px-4 text-stone-600">{{ m.recorded_by || 'System' }}</td>
-                        </tr>
-                        <tr v-if="!recentMovements || recentMovements.length === 0">
-                            <td colspan="6" class="py-6 text-center text-stone-400">{{ $t('No inventory movements recorded yet.') }}</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
+            <DataTable
+                :columns="recentMovementColumns"
+                :rows="recentMovements"
+                :compact="true"
+                :empty-text="$t('No inventory movements recorded yet.')"
+            >
+                <template #cell-created_at_formatted="{ row: m }">
+                    <span class="font-mono text-stone-500 whitespace-nowrap">{{ m.created_at_formatted || '—' }}</span>
+                </template>
+                <template #cell-movement_type="{ row: m }">
+                    <span class="font-semibold text-stone-800 whitespace-nowrap">{{ m.movement_type }}</span>
+                </template>
+                <template #cell-product="{ row: m }">
+                    <span class="font-bold text-stone-900">{{ m.product?.name || '—' }}</span>
+                </template>
+                <template #cell-batch="{ row: m }">
+                    <span class="font-mono text-stone-600">{{ m.batch?.batch_number || '—' }}</span>
+                </template>
+                <template #cell-quantity="{ row: m }">
+                    <span class="font-mono font-bold" :class="m.is_deduction ? 'text-rose-600' : 'text-emerald-700'">
+                        {{ m.is_deduction ? '-' : '+' }}{{ parseFloat(m.quantity || '0') }} {{ m.product?.base_unit }}
+                    </span>
+                </template>
+                <template #cell-recorded_by="{ row: m }">
+                    <span class="text-stone-600">{{ m.recorded_by || 'System' }}</span>
+                </template>
+            </DataTable>
         </div>
     </ClinicLayout>
 </template>
@@ -383,11 +378,17 @@
 import { ref, computed } from 'vue';
 import { Link, router, useForm } from '@inertiajs/vue3';
 import ClinicLayout from '@/Layouts/ClinicLayout.vue';
+import DataTable from '@/Components/DataTable.vue';
+import { trans } from 'laravel-vue-i18n';
 
 const props = defineProps({
     products: {
         type: Array,
         default: () => [],
+    },
+    pagination: {
+        type: Object,
+        default: () => null,
     },
     stats: {
         type: Object,
@@ -403,9 +404,27 @@ const props = defineProps({
     },
     filters: {
         type: Object,
-        default: () => ({ search: '' }),
+        default: () => ({ search: '', sort_by: 'created_at', sort_dir: 'desc' }),
     },
 });
+
+const productColumns = computed(() => [
+    { key: 'name', label: trans('Product & SKU'), sortable: true },
+    { key: 'base_unit', label: trans('Base Unit'), sortable: true },
+    { key: 'current_stock', label: trans('Current Balance') },
+    { key: 'reorder_threshold', label: trans('Reorder Point'), sortable: true },
+    { key: 'batches', label: trans('Active Batches') },
+    { key: 'actions', label: trans('Actions'), align: 'end' },
+]);
+
+const recentMovementColumns = computed(() => [
+    { key: 'created_at_formatted', label: trans('Date & Time') },
+    { key: 'movement_type', label: trans('Movement') },
+    { key: 'product', label: trans('Product & SKU') },
+    { key: 'batch', label: trans('Batch / Lot') },
+    { key: 'quantity', label: trans('Quantity'), align: 'end' },
+    { key: 'recorded_by', label: trans('Recorded By') },
+]);
 
 const search = ref(props.filters.search || '');
 const selectedFilter = ref('all');
@@ -449,8 +468,20 @@ const submitBatchEdit = () => {
     });
 };
 
-const handleSearch = () => {
-    router.get('/portal/inventory', { search: search.value }, { preserveState: true, replace: true });
+const handleSearch = (extra = {}) => {
+    router.get(
+        '/portal/inventory',
+        {
+            search: search.value,
+            sort_by: extra.sort_by ?? props.filters.sort_by,
+            sort_dir: extra.sort_dir ?? props.filters.sort_dir,
+        },
+        { preserveState: true, replace: true }
+    );
+};
+
+const handleSort = ({ key, dir }) => {
+    handleSearch({ sort_by: key, sort_dir: dir });
 };
 
 const totalProductsCount = computed(() => props.stats?.total ?? props.products.length);
