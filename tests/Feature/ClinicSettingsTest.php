@@ -9,7 +9,11 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Tenancy\TenantManager;
 use App\Settings\ClinicSettings;
+use Database\Seeders\PlanSeeder;
+use Database\Seeders\TenantSeeder;
+use Database\Seeders\TenantStaffSeeder;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -27,23 +31,21 @@ class ClinicSettingsTest extends TestCase
     {
         parent::setUp();
 
-        $this->tenant = Tenant::query()->where('slug', 'abdovet')->firstOrFail();
+        Cache::flush();
+
+        $this->seed(PlanSeeder::class);
+        $this->seed(TenantSeeder::class);
+        $this->seed(TenantStaffSeeder::class);
+
+        $this->tenant = Tenant::query()->where('slug', 'alphavet')->firstOrFail();
         app(TenantManager::class)->switch($this->tenant);
 
-        $this->owner = User::query()->where('role', StaffRole::Owner->value)->first()
-            ?? User::query()->create([
-                'id' => (string) Str::uuid(),
-                'name' => 'Clinic Owner',
-                'email' => 'owner-settings-'.uniqid().'@abdovet.com',
-                'password' => Hash::make('password123'),
-                'role' => StaffRole::Owner,
-                'is_active' => true,
-            ]);
+        $this->owner = User::query()->where('email', 'john.miller@alphavet.com')->firstOrFail();
 
         $this->doctor = User::query()->create([
             'id' => (string) Str::uuid(),
             'name' => 'Temp Doctor',
-            'email' => 'doc-settings-'.uniqid().'@abdovet.com',
+            'email' => 'doc-settings-'.uniqid().'@alphavet.com',
             'password' => Hash::make('password123'),
             'role' => StaffRole::Doctor,
             'is_active' => true,
@@ -111,9 +113,9 @@ class ClinicSettingsTest extends TestCase
             ->putJson('/api/v1/clinic/settings', [
                 'name' => $originalName,
                 'phone' => '+20 100 123 4567',
-                'email' => 'contact@abdovet.com',
+                'email' => 'contact@alphavet.com',
                 'address' => 'Cairo, Egypt',
-                'website' => 'https://abdovet.com',
+                'website' => 'https://alphavet.com',
                 'license_number' => 'VET-999',
                 'tax_id' => 'TAX-123',
                 'timezone' => 'Africa/Cairo',
@@ -123,7 +125,7 @@ class ClinicSettingsTest extends TestCase
                 'default_locale' => 'ar',
                 'require_pin_to_sign' => true,
                 'default_low_stock_threshold' => 12,
-                'pdf_footer_note' => 'Thank you for visiting AbdoVet.',
+                'pdf_footer_note' => 'Thank you for visiting AlphaVet.',
             ])
             ->assertStatus(200)
             ->assertJsonPath('data.phone', '+20 100 123 4567')
