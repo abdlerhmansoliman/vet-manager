@@ -54,7 +54,7 @@ class LandlordDashboardTest extends TestCase
         $response = $this->get('/central/login');
 
         $response->assertStatus(200)
-            ->assertSee('Central Operations & Tenancy Controller', false)
+            ->assertSee('Central Operations & Tenancy Controller')
             ->assertSee('Sign In to Control Plane');
     }
 
