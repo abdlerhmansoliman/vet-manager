@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1\Sync;
 
+use App\Actions\Clinic\UpdateClinicSettingsAction;
 use App\Http\Controllers\Controller;
 use App\Jobs\ProcessSyncMutationsJob;
 use App\Services\Tenancy\TenantManager;
+use App\Settings\ClinicSettings;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -85,11 +87,20 @@ class SyncController extends Controller
         }
 
         $nextSince = $maxUpdatedAt !== null ? Carbon::parse($maxUpdatedAt)->toIso8601String() : null;
+        $tenant = app(TenantManager::class)->current() ?? $request->attributes->get('tenant');
+        $clinicSettings = null;
+        if ($tenant !== null && DB::connection('tenant')->getSchemaBuilder()->hasTable('settings')) {
+            $clinicSettings = app(UpdateClinicSettingsAction::class)->formatResponse(
+                $tenant,
+                app(ClinicSettings::class)
+            );
+        }
 
         return response()->json([
             'timestamp' => now()->toIso8601String(),
             'has_more' => $hasMore,
             'next_since' => $nextSince,
+            'clinic_settings' => $clinicSettings,
             'deltas' => [
                 'clients' => $clients,
                 'patients' => $patients,

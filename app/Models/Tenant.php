@@ -27,6 +27,9 @@ class Tenant extends Model
     protected $fillable = [
         'id',
         'name',
+        'phone',
+        'email',
+        'address',
         'slug',
         'database_name',
         'storage_limit_bytes',

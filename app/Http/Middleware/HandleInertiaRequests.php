@@ -7,7 +7,9 @@ namespace App\Http\Middleware;
 use App\Models\Tenant;
 use App\Models\TenantStaffLookup;
 use App\Services\Tenancy\TenantManager;
+use App\Settings\ClinicSettings;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -73,10 +75,20 @@ class HandleInertiaRequests extends Middleware
                     return null;
                 }
 
+                $logoUrl = null;
+                try {
+                    if (DB::connection('tenant')->getSchemaBuilder()->hasTable('settings')) {
+                        $logoUrl = app(ClinicSettings::class)->logoUrl();
+                    }
+                } catch (\Throwable) {
+                    $logoUrl = null;
+                }
+
                 return [
                     'id' => $tenant->id,
                     'name' => $tenant->name,
                     'slug' => $tenant->slug,
+                    'logo_url' => $logoUrl,
                     'status' => is_object($tenant->status) ? $tenant->status->value : (string) $tenant->status,
                     'plan' => $tenant->planName(),
                 ];
