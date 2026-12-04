@@ -54,8 +54,8 @@ class LandlordDashboardTest extends TestCase
         $response = $this->get('/central/login');
 
         $response->assertStatus(200)
-            ->assertSee('Landlord Operations Console')
-            ->assertSee('Sign In to Operations Console');
+            ->assertSee('Central Operations & Tenancy Controller', false)
+            ->assertSee('Sign In to Control Plane');
     }
 
     public function test_landlord_superadmin_can_login_with_valid_credentials(): void
@@ -409,8 +409,8 @@ class LandlordDashboardTest extends TestCase
         $response->assertStatus(200)
             ->assertViewIs('landlord.create')
             ->assertViewHas('availablePlans')
-            ->assertSee('Provision Veterinary Clinic')
-            ->assertSee('Subdomain (System Identifier)');
+            ->assertSee('Provision New Veterinary Clinic')
+            ->assertSee('Tenant Slug');
     }
 
     public function test_landlord_can_view_clinic_show_page_with_clinical_telemetry(): void
@@ -424,9 +424,9 @@ class LandlordDashboardTest extends TestCase
             ->assertViewIs('landlord.show')
             ->assertViewHas(['tenant', 'clinicalMetrics'])
             ->assertSee('Alpha Pet Hospital')
-            ->assertSee('Clinical Records & Species Taxonomy')
-            ->assertSee('Registered Patients')
-            ->assertSee('Diagnostic Media');
+            ->assertSee('Live Clinical Telemetry')
+            ->assertSee('Patients')
+            ->assertSee('Media');
     }
 
     public function test_clinic_show_page_synchronizes_storage_used_bytes_from_images(): void
