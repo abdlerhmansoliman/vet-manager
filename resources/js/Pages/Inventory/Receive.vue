@@ -1,201 +1,3 @@
-<script setup>
-import { computed, ref } from 'vue';
-import { useForm, Link } from '@inertiajs/vue3';
-import ClinicLayout from '@/Layouts/ClinicLayout.vue';
-import ProductSelect from '@/Components/ProductSelect.vue';
-
-const props = defineProps({
-    products: {
-        type: Array,
-        default: () => [],
-    },
-    selectedProductId: {
-        type: String,
-        default: '',
-    },
-});
-
-const getProduct = (productId) => props.products.find((p) => p.id === productId) || null;
-
-const getInitialBaseQty = (productId) => {
-    const product = getProduct(productId);
-    const factor = Number(product?.packaging_factor || 0);
-    return factor > 0 ? String(factor) : '1';
-};
-
-const createDraft = (productId = '') => ({
-    product_id: productId,
-    batch_number: '',
-    expiration_date: '',
-    containers_count: 1,
-    base_quantity_per_container: getInitialBaseQty(productId),
-    package_buy_price: '',
-});
-
-const draft = ref(createDraft(props.selectedProductId || ''));
-const draftError = ref('');
-
-const generateBatchNumber = () => {
-    const now = new Date();
-    const y = now.getFullYear();
-    const m = String(now.getMonth() + 1).padStart(2, '0');
-    const d = String(now.getDate()).padStart(2, '0');
-    const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
-    draft.value.batch_number = `LOT-${y}${m}${d}-${rand}`;
-    draftError.value = '';
-};
-
-// Packaging calculator for the active entry form
-const showCalculator = ref(false);
-const cartonsCount = ref(1);
-const boxesPerCarton = ref(1);
-const unitsPerBox = ref(1);
-
-const updateContainersFromCalc = () => {
-    if (!showCalculator.value) return;
-    const total = Math.max(
-        1,
-        (Number(cartonsCount.value) || 0) * (Number(boxesPerCarton.value) || 0) * (Number(unitsPerBox.value) || 0)
-    );
-    draft.value.containers_count = Math.floor(total);
-};
-
-const toggleCalculator = () => {
-    showCalculator.value = !showCalculator.value;
-    if (showCalculator.value) {
-        updateContainersFromCalc();
-    }
-};
-
-const onDraftProductChange = (productId) => {
-    draft.value.product_id = productId;
-    draft.value.base_quantity_per_container = getInitialBaseQty(productId);
-    draftError.value = '';
-};
-
-const form = useForm({
-    items: [],
-});
-
-const getItemTotalBaseUnits = (item) => {
-    const count = Number(item.containers_count) || 0;
-    const perContainer = Number(item.base_quantity_per_container) || 0;
-    return (count * perContainer).toFixed(4).replace(/\.?0+$/, '') || '0';
-};
-
-const getItemLineTotal = (item) => {
-    const price = Number(item.package_buy_price);
-    const count = Number(item.containers_count) || 0;
-    if (!price || price <= 0 || !count) return null;
-    return (price * count).toFixed(2);
-};
-
-const draftUnitCost = computed(() => {
-    const price = Number(draft.value.package_buy_price);
-    const perContainer = Number(draft.value.base_quantity_per_container);
-    if (!price || !perContainer || perContainer <= 0) return null;
-    return (price / perContainer).toFixed(4);
-});
-
-const isDraftValid = () => {
-    if (!draft.value.product_id) {
-        draftError.value = 'Please select a medication first.';
-        return false;
-    }
-    if (!draft.value.batch_number.trim()) {
-        draftError.value = 'Please enter a lot / batch number.';
-        return false;
-    }
-    if (!draft.value.expiration_date) {
-        draftError.value = 'Please select an expiration date.';
-        return false;
-    }
-    if ((Number(draft.value.containers_count) || 0) < 1) {
-        draftError.value = 'Containers count must be at least 1.';
-        return false;
-    }
-    if ((Number(draft.value.base_quantity_per_container) || 0) <= 0) {
-        draftError.value = 'Content per container must be greater than 0.';
-        return false;
-    }
-    draftError.value = '';
-    return true;
-};
-
-const addToShipment = () => {
-    if (!isDraftValid()) return;
-
-    const normalizedBatch = draft.value.batch_number.trim().toUpperCase();
-    const existingIndex = form.items.findIndex(
-        (item) => item.product_id === draft.value.product_id && item.batch_number === normalizedBatch
-    );
-
-    if (existingIndex !== -1) {
-        const existing = form.items[existingIndex];
-        existing.containers_count = Math.min(
-            1000,
-            (Number(existing.containers_count) || 0) + (Number(draft.value.containers_count) || 0)
-        );
-        if (draft.value.package_buy_price !== '') {
-            existing.package_buy_price = String(draft.value.package_buy_price);
-        }
-        existing.expiration_date = draft.value.expiration_date;
-    } else {
-        form.items.push({
-            product_id: draft.value.product_id,
-            batch_number: normalizedBatch,
-            expiration_date: draft.value.expiration_date,
-            containers_count: Number(draft.value.containers_count),
-            base_quantity_per_container: String(draft.value.base_quantity_per_container),
-            package_buy_price: draft.value.package_buy_price !== '' ? String(draft.value.package_buy_price) : '',
-        });
-    }
-
-    draft.value = createDraft('');
-    showCalculator.value = false;
-    cartonsCount.value = 1;
-    boxesPerCarton.value = 1;
-    unitsPerBox.value = 1;
-};
-
-const editRow = (idx) => {
-    const [removed] = form.items.splice(idx, 1);
-    if (removed) {
-        draft.value = { ...removed };
-        draftError.value = '';
-    }
-};
-
-const removeRow = (idx) => {
-    form.items.splice(idx, 1);
-};
-
-const totalShipmentCost = computed(() => {
-    let sum = 0;
-    let hasAnyPrice = false;
-    for (const item of form.items) {
-        const line = Number(getItemLineTotal(item));
-        if (line > 0) {
-            sum += line;
-            hasAnyPrice = true;
-        }
-    }
-    return hasAnyPrice ? sum.toFixed(2) : null;
-});
-
-const serverErrors = computed(() => Object.values(form.errors));
-
-const submit = () => {
-    // Convenience: if table is empty and user filled the form, add it automatically
-    if (form.items.length === 0) {
-        if (!isDraftValid()) return;
-        addToShipment();
-    }
-
-    form.post('/portal/inventory/receive');
-};
-</script>
-
 <template>
     <ClinicLayout :title="$t('Receive Stock Batch')">
         <div class="max-w-5xl mx-auto space-y-6">
@@ -482,3 +284,201 @@ const submit = () => {
         </div>
     </ClinicLayout>
 </template>
+
+<script setup>
+import { computed, ref } from 'vue';
+import { useForm, Link } from '@inertiajs/vue3';
+import ClinicLayout from '@/Layouts/ClinicLayout.vue';
+import ProductSelect from '@/Components/ProductSelect.vue';
+
+const props = defineProps({
+    products: {
+        type: Array,
+        default: () => [],
+    },
+    selectedProductId: {
+        type: String,
+        default: '',
+    },
+});
+
+const getProduct = (productId) => props.products.find((p) => p.id === productId) || null;
+
+const getInitialBaseQty = (productId) => {
+    const product = getProduct(productId);
+    const factor = Number(product?.packaging_factor || 0);
+    return factor > 0 ? String(factor) : '1';
+};
+
+const createDraft = (productId = '') => ({
+    product_id: productId,
+    batch_number: '',
+    expiration_date: '',
+    containers_count: 1,
+    base_quantity_per_container: getInitialBaseQty(productId),
+    package_buy_price: '',
+});
+
+const draft = ref(createDraft(props.selectedProductId || ''));
+const draftError = ref('');
+
+const generateBatchNumber = () => {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
+    draft.value.batch_number = `LOT-${y}${m}${d}-${rand}`;
+    draftError.value = '';
+};
+
+// Packaging calculator for the active entry form
+const showCalculator = ref(false);
+const cartonsCount = ref(1);
+const boxesPerCarton = ref(1);
+const unitsPerBox = ref(1);
+
+const updateContainersFromCalc = () => {
+    if (!showCalculator.value) return;
+    const total = Math.max(
+        1,
+        (Number(cartonsCount.value) || 0) * (Number(boxesPerCarton.value) || 0) * (Number(unitsPerBox.value) || 0)
+    );
+    draft.value.containers_count = Math.floor(total);
+};
+
+const toggleCalculator = () => {
+    showCalculator.value = !showCalculator.value;
+    if (showCalculator.value) {
+        updateContainersFromCalc();
+    }
+};
+
+const onDraftProductChange = (productId) => {
+    draft.value.product_id = productId;
+    draft.value.base_quantity_per_container = getInitialBaseQty(productId);
+    draftError.value = '';
+};
+
+const form = useForm({
+    items: [],
+});
+
+const getItemTotalBaseUnits = (item) => {
+    const count = Number(item.containers_count) || 0;
+    const perContainer = Number(item.base_quantity_per_container) || 0;
+    return (count * perContainer).toFixed(4).replace(/\.?0+$/, '') || '0';
+};
+
+const getItemLineTotal = (item) => {
+    const price = Number(item.package_buy_price);
+    const count = Number(item.containers_count) || 0;
+    if (!price || price <= 0 || !count) return null;
+    return (price * count).toFixed(2);
+};
+
+const draftUnitCost = computed(() => {
+    const price = Number(draft.value.package_buy_price);
+    const perContainer = Number(draft.value.base_quantity_per_container);
+    if (!price || !perContainer || perContainer <= 0) return null;
+    return (price / perContainer).toFixed(4);
+});
+
+const isDraftValid = () => {
+    if (!draft.value.product_id) {
+        draftError.value = 'Please select a medication first.';
+        return false;
+    }
+    if (!draft.value.batch_number.trim()) {
+        draftError.value = 'Please enter a lot / batch number.';
+        return false;
+    }
+    if (!draft.value.expiration_date) {
+        draftError.value = 'Please select an expiration date.';
+        return false;
+    }
+    if ((Number(draft.value.containers_count) || 0) < 1) {
+        draftError.value = 'Containers count must be at least 1.';
+        return false;
+    }
+    if ((Number(draft.value.base_quantity_per_container) || 0) <= 0) {
+        draftError.value = 'Content per container must be greater than 0.';
+        return false;
+    }
+    draftError.value = '';
+    return true;
+};
+
+const addToShipment = () => {
+    if (!isDraftValid()) return;
+
+    const normalizedBatch = draft.value.batch_number.trim().toUpperCase();
+    const existingIndex = form.items.findIndex(
+        (item) => item.product_id === draft.value.product_id && item.batch_number === normalizedBatch
+    );
+
+    if (existingIndex !== -1) {
+        const existing = form.items[existingIndex];
+        existing.containers_count = Math.min(
+            1000,
+            (Number(existing.containers_count) || 0) + (Number(draft.value.containers_count) || 0)
+        );
+        if (draft.value.package_buy_price !== '') {
+            existing.package_buy_price = String(draft.value.package_buy_price);
+        }
+        existing.expiration_date = draft.value.expiration_date;
+    } else {
+        form.items.push({
+            product_id: draft.value.product_id,
+            batch_number: normalizedBatch,
+            expiration_date: draft.value.expiration_date,
+            containers_count: Number(draft.value.containers_count),
+            base_quantity_per_container: String(draft.value.base_quantity_per_container),
+            package_buy_price: draft.value.package_buy_price !== '' ? String(draft.value.package_buy_price) : '',
+        });
+    }
+
+    draft.value = createDraft('');
+    showCalculator.value = false;
+    cartonsCount.value = 1;
+    boxesPerCarton.value = 1;
+    unitsPerBox.value = 1;
+};
+
+const editRow = (idx) => {
+    const [removed] = form.items.splice(idx, 1);
+    if (removed) {
+        draft.value = { ...removed };
+        draftError.value = '';
+    }
+};
+
+const removeRow = (idx) => {
+    form.items.splice(idx, 1);
+};
+
+const totalShipmentCost = computed(() => {
+    let sum = 0;
+    let hasAnyPrice = false;
+    for (const item of form.items) {
+        const line = Number(getItemLineTotal(item));
+        if (line > 0) {
+            sum += line;
+            hasAnyPrice = true;
+        }
+    }
+    return hasAnyPrice ? sum.toFixed(2) : null;
+});
+
+const serverErrors = computed(() => Object.values(form.errors));
+
+const submit = () => {
+    // Convenience: if table is empty and user filled the form, add it automatically
+    if (form.items.length === 0) {
+        if (!isDraftValid()) return;
+        addToShipment();
+    }
+
+    form.post('/portal/inventory/receive');
+};
+</script>

@@ -1,24 +1,3 @@
-<script setup>
-import { useForm, Link } from '@inertiajs/vue3';
-import ClinicLayout from '@/Layouts/ClinicLayout.vue';
-
-const form = useForm({
-    client_type: 'individual',
-    name: '',
-    contact_person: '',
-    phone_primary: '',
-    phone_secondary: '',
-    email: '',
-    physical_address: '',
-    tax_number: '',
-    notes: '',
-});
-
-const submit = () => {
-    form.post('/portal/clients');
-};
-</script>
-
 <template>
     <ClinicLayout :title="$t('Register Client')">
         <div class="max-w-4xl mx-auto space-y-6 pb-12">
@@ -374,3 +353,24 @@ const submit = () => {
         </div>
     </ClinicLayout>
 </template>
+
+<script setup>
+import { useForm, Link } from '@inertiajs/vue3';
+import ClinicLayout from '@/Layouts/ClinicLayout.vue';
+
+const form = useForm({
+    client_type: 'individual',
+    name: '',
+    contact_person: '',
+    phone_primary: '',
+    phone_secondary: '',
+    email: '',
+    physical_address: '',
+    tax_number: '',
+    notes: '',
+});
+
+const submit = () => {
+    form.post('/portal/clients');
+};
+</script>

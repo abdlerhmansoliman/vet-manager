@@ -1,307 +1,3 @@
-<script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue';
-import { useForm, Link, router } from '@inertiajs/vue3';
-import { trans } from 'laravel-vue-i18n';
-import ClinicLayout from '@/Layouts/ClinicLayout.vue';
-import TriageBadge from '@/Components/TriageBadge.vue';
-import StatusBadge from '@/Components/StatusBadge.vue';
-import MedicalAlertBanner from '@/Components/MedicalAlertBanner.vue';
-import ProductSelect from '@/Components/ProductSelect.vue';
-
-const props = defineProps({
-    visit: {
-        type: Object,
-        required: true,
-    },
-    case: {
-        type: Object,
-        default: () => ({}),
-    },
-    clinicalCase: {
-        type: Object,
-        default: () => ({}),
-    },
-    patient: {
-        type: Object,
-        required: true,
-    },
-    visits: {
-        type: Array,
-        default: () => [],
-    },
-    diagnoses: {
-        type: Array,
-        default: () => [],
-    },
-    latestNote: {
-        type: Object,
-        default: () => null,
-    },
-    vitalHistory: {
-        type: Array,
-        default: () => [],
-    },
-    administeredDoses: {
-        type: Array,
-        default: () => [],
-    },
-    mediaImages: {
-        type: Array,
-        default: () => [],
-    },
-    products: {
-        type: Array,
-        default: () => [],
-    },
-});
-
-const cCase = computed(() => (props.clinicalCase?.id ? props.clinicalCase : props.case || {}));
-const caseStatus = computed(() => cCase.value.status?.value ?? cCase.value.status);
-const patientStatus = computed(() => props.patient.status?.value ?? props.patient.status);
-
-// 1. SOAP Examination Form
-const soapForm = useForm({
-    subjective: props.latestNote?.subjective || props.latestNote?.subjective_notes || '',
-    objective: props.latestNote?.objective || props.latestNote?.objective_notes || '',
-    assessment: props.latestNote?.assessment || props.latestNote?.assessment_notes || '',
-    plan: props.latestNote?.plan || props.latestNote?.plan_notes || '',
-    temperature_c: props.latestNote?.temperature_c ?? '',
-    heart_rate_bpm: props.latestNote?.heart_rate_bpm ?? '',
-    respiratory_rate: props.latestNote?.respiratory_rate ?? '',
-    weight_kg: props.latestNote?.weight_kg ?? '',
-    systolic_bp: props.latestNote?.systolic_bp ?? '',
-    diastolic_bp: props.latestNote?.diastolic_bp ?? '',
-});
-
-const isSoapSaved = ref(false);
-let soapSavedTimeout = null;
-
-const saveSoap = () => {
-    soapForm.post(`/portal/visits/${props.visit.id}/soap`, {
-        preserveScroll: true,
-        preserveState: true,
-        onSuccess: () => {
-            soapForm.defaults();
-            isSoapSaved.value = true;
-            if (soapSavedTimeout) clearTimeout(soapSavedTimeout);
-            soapSavedTimeout = setTimeout(() => {
-                isSoapSaved.value = false;
-            }, 3000);
-        },
-    });
-};
-
-// 2. Medication Administration (eMAR) Form
-const isDoseModalOpen = ref(false);
-const doseForm = useForm({
-    product_id: '',
-    dose_amount_base_units: '',
-    route_administered: 'SC',
-    clinical_notes: '',
-});
-
-const closeDose = () => {
-    if (doseForm.processing) return;
-    doseForm.reset();
-    doseForm.clearErrors();
-    isDoseModalOpen.value = false;
-};
-
-const administerDose = () => {
-    doseForm.post(`/portal/visits/${props.visit.id}/dose`, {
-        preserveScroll: true,
-        onSuccess: () => {
-            closeDose();
-        },
-    });
-};
-
-// 3. MinIO S3 Media Upload Form
-const isMediaModalOpen = ref(false);
-const mediaForm = useForm({
-    image: null,
-    title: '',
-});
-
-const getMediaUrl = (img) => img?.url || '';
-
-const handleFileSelect = (e) => {
-    if (e.target.files.length > 0) {
-        mediaForm.image = e.target.files[0];
-    }
-};
-
-const closeMedia = () => {
-    if (mediaForm.processing) return;
-    mediaForm.reset();
-    mediaForm.clearErrors();
-    isMediaModalOpen.value = false;
-};
-
-const uploadMedia = () => {
-    if (!mediaForm.image) return;
-    mediaForm.post(`/portal/visits/${props.visit.id}/media`, {
-        preserveScroll: true,
-        onSuccess: () => {
-            closeMedia();
-        },
-    });
-};
-
-// 4. Digital Signing & Locking
-const isSigning = ref(false);
-const signAndLock = () => {
-    if (soapForm.isDirty) {
-        alert(trans('You have unsaved changes in the SOAP examination form. Please save changes before signing and locking the record.'));
-        return;
-    }
-
-    if (
-        confirm(
-            trans('Are you sure you want to digitally sign and lock this clinical visit? All examination notes and dose records will be permanently locked against future edits.')
-        )
-    ) {
-        isSigning.value = true;
-        router.post(
-            `/portal/visits/${props.visit.id}/sign`,
-            {},
-            {
-                preserveScroll: true,
-                onFinish: () => (isSigning.value = false),
-            }
-        );
-    }
-};
-
-// 5. Lightbox Preview Modal
-const activePreviewImage = ref(null);
-
-// 6. Dynamic Weight Sparkline
-const weightSparkline = computed(() => {
-    const weights = props.vitalHistory
-        .map((n) => parseFloat(n.weight_kg))
-        .filter((w) => !isNaN(w) && w > 0);
-
-    if (weights.length < 2) return null;
-
-    const min = Math.min(...weights);
-    const max = Math.max(...weights);
-    const range = max - min || 1;
-    const width = 160;
-    const height = 28;
-    const padding = 4;
-
-    const points = weights.map((w, idx) => {
-        const x = padding + (idx / (weights.length - 1)) * (width - 2 * padding);
-        const y = height - padding - ((w - min) / range) * (height - 2 * padding);
-        return `${x.toFixed(1)},${y.toFixed(1)}`;
-    });
-
-    return {
-        path: `M${points.join(' L')}`,
-        lastX: points[points.length - 1].split(',')[0],
-        lastY: points[points.length - 1].split(',')[1],
-    };
-});
-
-const otherVisits = computed(() => props.visits.filter((v) => v.id !== props.visit.id));
-
-const GENDER_MAP = {
-    male: 'Male',
-    female: 'Female',
-    neutered_male: 'Neutered Male',
-    spayed_female: 'Spayed Female',
-    intact_male: 'Intact Male',
-    intact_female: 'Intact Female',
-};
-
-const getGenderLabel = (gender) => {
-    const val = gender?.value ?? gender;
-    if (!val) return trans('Unknown');
-    const normalized = String(val).toLowerCase();
-    return GENDER_MAP[normalized] ? trans(GENDER_MAP[normalized]) : trans('Unknown');
-};
-
-const VISIT_TYPE_MAP = {
-    routine_checkup: 'Routine Checkup',
-    emergency: 'Emergency',
-    surgery: 'Surgery',
-    follow_up: 'Follow-up',
-    vaccination: 'Vaccination',
-    dental: 'Dental',
-    telemedicine: 'Telemedicine',
-    recheck: 'Recheck',
-    exam: 'Exam',
-    other: 'Other',
-};
-
-const formatVisitType = (type) => {
-    if (!type) return trans('Visit');
-    const normalized = String(type).toLowerCase();
-    return VISIT_TYPE_MAP[normalized] ? trans(VISIT_TYPE_MAP[normalized]) : trans('Visit');
-};
-
-const DIAGNOSIS_STATUS_MAP = {
-    active: 'Active',
-    provisional: 'Provisional',
-    confirmed: 'Confirmed',
-    differential: 'Differential',
-    resolved: 'Resolved',
-    rule_out: 'Rule Out',
-    chronic: 'Chronic',
-};
-
-const getDiagnosisStatusLabel = (status) => {
-    const val = typeof status === 'object' ? (status?.value ?? 'active') : (status || 'active');
-    const normalized = String(val).toLowerCase();
-    return DIAGNOSIS_STATUS_MAP[normalized] ? trans(DIAGNOSIS_STATUS_MAP[normalized]) : trans('Active');
-};
-
-// Helpers
-const printRecord = () => {
-    window.print();
-};
-
-const formatTime = (dateStr) => {
-    if (!dateStr) return '—';
-    try {
-        return new Date(dateStr).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    } catch {
-        return dateStr;
-    }
-};
-
-const formatDate = (dateStr) => {
-    if (!dateStr) return '—';
-    try {
-        return new Date(dateStr).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
-    } catch {
-        return dateStr;
-    }
-};
-
-const handleKeyDown = (e) => {
-    if (e.key === 'Escape') {
-        if (activePreviewImage.value) {
-            activePreviewImage.value = null;
-        } else if (isDoseModalOpen.value && !doseForm.processing) {
-            closeDose();
-        } else if (isMediaModalOpen.value && !mediaForm.processing) {
-            closeMedia();
-        }
-    }
-};
-
-onMounted(() => {
-    window.addEventListener('keydown', handleKeyDown);
-});
-
-onUnmounted(() => {
-    window.removeEventListener('keydown', handleKeyDown);
-    if (soapSavedTimeout) clearTimeout(soapSavedTimeout);
-});
-</script>
-
 <template>
     <ClinicLayout :title="$t('Encounter: :title', { title: visit.title })" :full-width="true">
         <div class="space-y-6 text-[#1b1c1a]">
@@ -1353,3 +1049,307 @@ onUnmounted(() => {
         </div>
     </ClinicLayout>
 </template>
+
+<script setup>
+import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { useForm, Link, router } from '@inertiajs/vue3';
+import { trans } from 'laravel-vue-i18n';
+import ClinicLayout from '@/Layouts/ClinicLayout.vue';
+import TriageBadge from '@/Components/TriageBadge.vue';
+import StatusBadge from '@/Components/StatusBadge.vue';
+import MedicalAlertBanner from '@/Components/MedicalAlertBanner.vue';
+import ProductSelect from '@/Components/ProductSelect.vue';
+
+const props = defineProps({
+    visit: {
+        type: Object,
+        required: true,
+    },
+    case: {
+        type: Object,
+        default: () => ({}),
+    },
+    clinicalCase: {
+        type: Object,
+        default: () => ({}),
+    },
+    patient: {
+        type: Object,
+        required: true,
+    },
+    visits: {
+        type: Array,
+        default: () => [],
+    },
+    diagnoses: {
+        type: Array,
+        default: () => [],
+    },
+    latestNote: {
+        type: Object,
+        default: () => null,
+    },
+    vitalHistory: {
+        type: Array,
+        default: () => [],
+    },
+    administeredDoses: {
+        type: Array,
+        default: () => [],
+    },
+    mediaImages: {
+        type: Array,
+        default: () => [],
+    },
+    products: {
+        type: Array,
+        default: () => [],
+    },
+});
+
+const cCase = computed(() => (props.clinicalCase?.id ? props.clinicalCase : props.case || {}));
+const caseStatus = computed(() => cCase.value.status?.value ?? cCase.value.status);
+const patientStatus = computed(() => props.patient.status?.value ?? props.patient.status);
+
+// 1. SOAP Examination Form
+const soapForm = useForm({
+    subjective: props.latestNote?.subjective || props.latestNote?.subjective_notes || '',
+    objective: props.latestNote?.objective || props.latestNote?.objective_notes || '',
+    assessment: props.latestNote?.assessment || props.latestNote?.assessment_notes || '',
+    plan: props.latestNote?.plan || props.latestNote?.plan_notes || '',
+    temperature_c: props.latestNote?.temperature_c ?? '',
+    heart_rate_bpm: props.latestNote?.heart_rate_bpm ?? '',
+    respiratory_rate: props.latestNote?.respiratory_rate ?? '',
+    weight_kg: props.latestNote?.weight_kg ?? '',
+    systolic_bp: props.latestNote?.systolic_bp ?? '',
+    diastolic_bp: props.latestNote?.diastolic_bp ?? '',
+});
+
+const isSoapSaved = ref(false);
+let soapSavedTimeout = null;
+
+const saveSoap = () => {
+    soapForm.post(`/portal/visits/${props.visit.id}/soap`, {
+        preserveScroll: true,
+        preserveState: true,
+        onSuccess: () => {
+            soapForm.defaults();
+            isSoapSaved.value = true;
+            if (soapSavedTimeout) clearTimeout(soapSavedTimeout);
+            soapSavedTimeout = setTimeout(() => {
+                isSoapSaved.value = false;
+            }, 3000);
+        },
+    });
+};
+
+// 2. Medication Administration (eMAR) Form
+const isDoseModalOpen = ref(false);
+const doseForm = useForm({
+    product_id: '',
+    dose_amount_base_units: '',
+    route_administered: 'SC',
+    clinical_notes: '',
+});
+
+const closeDose = () => {
+    if (doseForm.processing) return;
+    doseForm.reset();
+    doseForm.clearErrors();
+    isDoseModalOpen.value = false;
+};
+
+const administerDose = () => {
+    doseForm.post(`/portal/visits/${props.visit.id}/dose`, {
+        preserveScroll: true,
+        onSuccess: () => {
+            closeDose();
+        },
+    });
+};
+
+// 3. MinIO S3 Media Upload Form
+const isMediaModalOpen = ref(false);
+const mediaForm = useForm({
+    image: null,
+    title: '',
+});
+
+const getMediaUrl = (img) => img?.url || '';
+
+const handleFileSelect = (e) => {
+    if (e.target.files.length > 0) {
+        mediaForm.image = e.target.files[0];
+    }
+};
+
+const closeMedia = () => {
+    if (mediaForm.processing) return;
+    mediaForm.reset();
+    mediaForm.clearErrors();
+    isMediaModalOpen.value = false;
+};
+
+const uploadMedia = () => {
+    if (!mediaForm.image) return;
+    mediaForm.post(`/portal/visits/${props.visit.id}/media`, {
+        preserveScroll: true,
+        onSuccess: () => {
+            closeMedia();
+        },
+    });
+};
+
+// 4. Digital Signing & Locking
+const isSigning = ref(false);
+const signAndLock = () => {
+    if (soapForm.isDirty) {
+        alert(trans('You have unsaved changes in the SOAP examination form. Please save changes before signing and locking the record.'));
+        return;
+    }
+
+    if (
+        confirm(
+            trans('Are you sure you want to digitally sign and lock this clinical visit? All examination notes and dose records will be permanently locked against future edits.')
+        )
+    ) {
+        isSigning.value = true;
+        router.post(
+            `/portal/visits/${props.visit.id}/sign`,
+            {},
+            {
+                preserveScroll: true,
+                onFinish: () => (isSigning.value = false),
+            }
+        );
+    }
+};
+
+// 5. Lightbox Preview Modal
+const activePreviewImage = ref(null);
+
+// 6. Dynamic Weight Sparkline
+const weightSparkline = computed(() => {
+    const weights = props.vitalHistory
+        .map((n) => parseFloat(n.weight_kg))
+        .filter((w) => !isNaN(w) && w > 0);
+
+    if (weights.length < 2) return null;
+
+    const min = Math.min(...weights);
+    const max = Math.max(...weights);
+    const range = max - min || 1;
+    const width = 160;
+    const height = 28;
+    const padding = 4;
+
+    const points = weights.map((w, idx) => {
+        const x = padding + (idx / (weights.length - 1)) * (width - 2 * padding);
+        const y = height - padding - ((w - min) / range) * (height - 2 * padding);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+    });
+
+    return {
+        path: `M${points.join(' L')}`,
+        lastX: points[points.length - 1].split(',')[0],
+        lastY: points[points.length - 1].split(',')[1],
+    };
+});
+
+const otherVisits = computed(() => props.visits.filter((v) => v.id !== props.visit.id));
+
+const GENDER_MAP = {
+    male: 'Male',
+    female: 'Female',
+    neutered_male: 'Neutered Male',
+    spayed_female: 'Spayed Female',
+    intact_male: 'Intact Male',
+    intact_female: 'Intact Female',
+};
+
+const getGenderLabel = (gender) => {
+    const val = gender?.value ?? gender;
+    if (!val) return trans('Unknown');
+    const normalized = String(val).toLowerCase();
+    return GENDER_MAP[normalized] ? trans(GENDER_MAP[normalized]) : trans('Unknown');
+};
+
+const VISIT_TYPE_MAP = {
+    routine_checkup: 'Routine Checkup',
+    emergency: 'Emergency',
+    surgery: 'Surgery',
+    follow_up: 'Follow-up',
+    vaccination: 'Vaccination',
+    dental: 'Dental',
+    telemedicine: 'Telemedicine',
+    recheck: 'Recheck',
+    exam: 'Exam',
+    other: 'Other',
+};
+
+const formatVisitType = (type) => {
+    if (!type) return trans('Visit');
+    const normalized = String(type).toLowerCase();
+    return VISIT_TYPE_MAP[normalized] ? trans(VISIT_TYPE_MAP[normalized]) : trans('Visit');
+};
+
+const DIAGNOSIS_STATUS_MAP = {
+    active: 'Active',
+    provisional: 'Provisional',
+    confirmed: 'Confirmed',
+    differential: 'Differential',
+    resolved: 'Resolved',
+    rule_out: 'Rule Out',
+    chronic: 'Chronic',
+};
+
+const getDiagnosisStatusLabel = (status) => {
+    const val = typeof status === 'object' ? (status?.value ?? 'active') : (status || 'active');
+    const normalized = String(val).toLowerCase();
+    return DIAGNOSIS_STATUS_MAP[normalized] ? trans(DIAGNOSIS_STATUS_MAP[normalized]) : trans('Active');
+};
+
+// Helpers
+const printRecord = () => {
+    window.print();
+};
+
+const formatTime = (dateStr) => {
+    if (!dateStr) return '—';
+    try {
+        return new Date(dateStr).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    } catch {
+        return dateStr;
+    }
+};
+
+const formatDate = (dateStr) => {
+    if (!dateStr) return '—';
+    try {
+        return new Date(dateStr).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+    } catch {
+        return dateStr;
+    }
+};
+
+const handleKeyDown = (e) => {
+    if (e.key === 'Escape') {
+        if (activePreviewImage.value) {
+            activePreviewImage.value = null;
+        } else if (isDoseModalOpen.value && !doseForm.processing) {
+            closeDose();
+        } else if (isMediaModalOpen.value && !mediaForm.processing) {
+            closeMedia();
+        }
+    }
+};
+
+onMounted(() => {
+    window.addEventListener('keydown', handleKeyDown);
+});
+
+onUnmounted(() => {
+    window.removeEventListener('keydown', handleKeyDown);
+    if (soapSavedTimeout) clearTimeout(soapSavedTimeout);
+});
+</script>

@@ -1,35 +1,3 @@
-<script setup>
-import { computed } from 'vue';
-import { useForm, Link } from '@inertiajs/vue3';
-import ClinicLayout from '@/Layouts/ClinicLayout.vue';
-
-const props = defineProps({
-    case: {
-        type: Object,
-        default: () => ({}),
-    },
-    clinicalCase: {
-        type: Object,
-        default: () => ({}),
-    },
-});
-
-const cCase = computed(() => props.clinicalCase?.id ? props.clinicalCase : (props.case || {}));
-const currentCase = props.clinicalCase?.id ? props.clinicalCase : (props.case || {});
-
-const form = useForm({
-    case_id: currentCase.id,
-    title: '',
-    visit_type: currentCase.case_type || 'outpatient',
-    visit_date: new Date().toISOString().slice(0, 16),
-    reason_for_visit: '',
-});
-
-const submit = () => {
-    form.post('/portal/visits');
-};
-</script>
-
 <template>
     <ClinicLayout :title="`Start Visit: ${cCase.case_number}`">
         <div class="max-w-3xl mx-auto space-y-6">
@@ -128,3 +96,35 @@ const submit = () => {
         </div>
     </ClinicLayout>
 </template>
+
+<script setup>
+import { computed } from 'vue';
+import { useForm, Link } from '@inertiajs/vue3';
+import ClinicLayout from '@/Layouts/ClinicLayout.vue';
+
+const props = defineProps({
+    case: {
+        type: Object,
+        default: () => ({}),
+    },
+    clinicalCase: {
+        type: Object,
+        default: () => ({}),
+    },
+});
+
+const cCase = computed(() => props.clinicalCase?.id ? props.clinicalCase : (props.case || {}));
+const currentCase = props.clinicalCase?.id ? props.clinicalCase : (props.case || {});
+
+const form = useForm({
+    case_id: currentCase.id,
+    title: '',
+    visit_type: currentCase.case_type || 'outpatient',
+    visit_date: new Date().toISOString().slice(0, 16),
+    reason_for_visit: '',
+});
+
+const submit = () => {
+    form.post('/portal/visits');
+};
+</script>

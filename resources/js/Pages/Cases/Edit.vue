@@ -1,57 +1,3 @@
-<script setup>
-import { computed } from 'vue';
-import { useForm, Link } from '@inertiajs/vue3';
-import ClinicLayout from '@/Layouts/ClinicLayout.vue';
-
-const props = defineProps({
-    case: {
-        type: Object,
-        default: () => ({}),
-    },
-    clinicalCase: {
-        type: Object,
-        default: () => ({}),
-    },
-    patient: {
-        type: Object,
-        required: true,
-    },
-    vets: {
-        type: Array,
-        default: () => [],
-    },
-    priorities: {
-        type: Array,
-        default: () => ['routine', 'urgent', 'emergency_critical'],
-    },
-    caseTypes: {
-        type: Array,
-        default: () => ['outpatient', 'inpatient', 'field_farm_visit'],
-    },
-    statuses: {
-        type: Array,
-        default: () => ['open', 'in_treatment', 'observation', 'resolved', 'closed'],
-    },
-});
-
-const cCase = computed(() => props.clinicalCase?.id ? props.clinicalCase : (props.case || {}));
-const currentCase = props.clinicalCase?.id ? props.clinicalCase : (props.case || {});
-
-const form = useForm({
-    chief_complaint: currentCase.chief_complaint || '',
-    priority: currentCase.priority || 'routine',
-    case_type: currentCase.case_type || 'outpatient',
-    status: currentCase.status || 'open',
-    primary_veterinarian_id: currentCase.primary_veterinarian_id || '',
-    provisional_diagnosis: currentCase.provisional_diagnosis || '',
-    final_diagnosis: currentCase.final_diagnosis || '',
-});
-
-const submit = () => {
-    form.put(`/portal/cases/${cCase.value.id}`);
-};
-</script>
-
 <template>
     <ClinicLayout :title="`Edit Case: ${cCase.case_number}`">
         <div class="max-w-3xl mx-auto space-y-6">
@@ -201,3 +147,57 @@ const submit = () => {
         </div>
     </ClinicLayout>
 </template>
+
+<script setup>
+import { computed } from 'vue';
+import { useForm, Link } from '@inertiajs/vue3';
+import ClinicLayout from '@/Layouts/ClinicLayout.vue';
+
+const props = defineProps({
+    case: {
+        type: Object,
+        default: () => ({}),
+    },
+    clinicalCase: {
+        type: Object,
+        default: () => ({}),
+    },
+    patient: {
+        type: Object,
+        required: true,
+    },
+    vets: {
+        type: Array,
+        default: () => [],
+    },
+    priorities: {
+        type: Array,
+        default: () => ['routine', 'urgent', 'emergency_critical'],
+    },
+    caseTypes: {
+        type: Array,
+        default: () => ['outpatient', 'inpatient', 'field_farm_visit'],
+    },
+    statuses: {
+        type: Array,
+        default: () => ['open', 'in_treatment', 'observation', 'resolved', 'closed'],
+    },
+});
+
+const cCase = computed(() => props.clinicalCase?.id ? props.clinicalCase : (props.case || {}));
+const currentCase = props.clinicalCase?.id ? props.clinicalCase : (props.case || {});
+
+const form = useForm({
+    chief_complaint: currentCase.chief_complaint || '',
+    priority: currentCase.priority || 'routine',
+    case_type: currentCase.case_type || 'outpatient',
+    status: currentCase.status || 'open',
+    primary_veterinarian_id: currentCase.primary_veterinarian_id || '',
+    provisional_diagnosis: currentCase.provisional_diagnosis || '',
+    final_diagnosis: currentCase.final_diagnosis || '',
+});
+
+const submit = () => {
+    form.put(`/portal/cases/${cCase.value.id}`);
+};
+</script>

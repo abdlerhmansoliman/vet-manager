@@ -1,22 +1,3 @@
-<script setup>
-import { Link } from '@inertiajs/vue3';
-import ClinicLayout from '@/Layouts/ClinicLayout.vue';
-import TriageBadge from '@/Components/TriageBadge.vue';
-import StatusBadge from '@/Components/StatusBadge.vue';
-import MedicalAlertBanner from '@/Components/MedicalAlertBanner.vue';
-
-const props = defineProps({
-    patient: {
-        type: Object,
-        required: true,
-    },
-    cases: {
-        type: Array,
-        default: () => [],
-    },
-});
-</script>
-
 <template>
     <ClinicLayout :title="`Patient: ${patient.name_or_tag}`">
         <div class="space-y-6">
@@ -196,3 +177,22 @@ const props = defineProps({
         </div>
     </ClinicLayout>
 </template>
+
+<script setup>
+import { Link } from '@inertiajs/vue3';
+import ClinicLayout from '@/Layouts/ClinicLayout.vue';
+import TriageBadge from '@/Components/TriageBadge.vue';
+import StatusBadge from '@/Components/StatusBadge.vue';
+import MedicalAlertBanner from '@/Components/MedicalAlertBanner.vue';
+
+const props = defineProps({
+    patient: {
+        type: Object,
+        required: true,
+    },
+    cases: {
+        type: Array,
+        default: () => [],
+    },
+});
+</script>

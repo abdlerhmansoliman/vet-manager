@@ -1,102 +1,3 @@
-<script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue';
-import { Link, usePage } from '@inertiajs/vue3';
-import ClinicLayout from '@/Layouts/ClinicLayout.vue';
-import TriageBadge from '@/Components/TriageBadge.vue';
-import StatusBadge from '@/Components/StatusBadge.vue';
-import { trans } from 'laravel-vue-i18n';
-
-const props = defineProps({
-    stats: {
-        type: Object,
-        default: () => ({
-            activePatients: 0,
-            openCases: 0,
-            criticalCases: 0,
-            lowStockAlerts: 0,
-        }),
-    },
-    triageCases: {
-        type: Array,
-        default: () => [],
-    },
-    lowStockProducts: {
-        type: Array,
-        default: () => [],
-    },
-});
-
-const page = usePage();
-const authUser = computed(() => page.props.auth?.user);
-const currentTenant = computed(() => page.props.currentTenant || page.props.tenant);
-
-// 1. Live Time Formatting
-const currentTime = ref('');
-const currentHour = ref(new Date().getHours());
-const updateTime = () => {
-    try {
-        const locale = page.props.locale || 'en';
-        const now = new Date();
-        currentHour.value = now.getHours();
-        currentTime.value = now.toLocaleTimeString(locale === 'ar' ? 'ar-EG' : 'en-US', {
-            hour: '2-digit',
-            minute: '2-digit',
-            hour12: true,
-        });
-    } catch {
-        currentTime.value = '';
-    }
-};
-
-let timeInterval = null;
-onMounted(() => {
-    updateTime();
-    timeInterval = setInterval(updateTime, 30000);
-});
-
-onUnmounted(() => {
-    if (timeInterval) clearInterval(timeInterval);
-});
-
-// 2. Greeting Computation
-const greetingText = computed(() => {
-    const hour = currentHour.value;
-    const key = hour < 12 ? 'Good morning, :name' : hour < 18 ? 'Good afternoon, :name' : 'Good evening, :name';
-    return trans(key, { name: authUser.value?.name || trans('Doctor') });
-});
-
-// 3. Triage Priority Filter
-const activeTriageFilter = ref('all');
-
-const emergencyCount = computed(() => props.triageCases.filter(c => c.priority === 'emergency_critical').length);
-const urgentCount = computed(() => props.triageCases.filter(c => c.priority === 'urgent').length);
-const routineCount = computed(() => props.triageCases.filter(c => c.priority === 'routine').length);
-
-const filteredTriageCases = computed(() => {
-    if (activeTriageFilter.value === 'emergency') {
-        return props.triageCases.filter(c => c.priority === 'emergency_critical');
-    }
-    if (activeTriageFilter.value === 'urgent') {
-        return props.triageCases.filter(c => c.priority === 'urgent');
-    }
-    if (activeTriageFilter.value === 'routine') {
-        return props.triageCases.filter(c => c.priority === 'routine');
-    }
-    return props.triageCases;
-});
-
-// 4. Pharmacy Formulary Search
-const pharmacySearch = ref('');
-const filteredLowStock = computed(() => {
-    if (!pharmacySearch.value || !pharmacySearch.value.trim()) return props.lowStockProducts;
-    const q = pharmacySearch.value.trim().toLowerCase();
-    return props.lowStockProducts.filter(p =>
-        (p.name ?? '').toLowerCase().includes(q) ||
-        ((p.sku ?? '').toLowerCase().includes(q))
-    );
-});
-</script>
-
 <template>
     <ClinicLayout :title="$t('Clinical Command Dashboard')" :full-width="true">
         <div class="space-y-6 text-[#1b1c1a]">
@@ -609,3 +510,102 @@ const filteredLowStock = computed(() => {
         </div>
     </ClinicLayout>
 </template>
+
+<script setup>
+import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { Link, usePage } from '@inertiajs/vue3';
+import ClinicLayout from '@/Layouts/ClinicLayout.vue';
+import TriageBadge from '@/Components/TriageBadge.vue';
+import StatusBadge from '@/Components/StatusBadge.vue';
+import { trans } from 'laravel-vue-i18n';
+
+const props = defineProps({
+    stats: {
+        type: Object,
+        default: () => ({
+            activePatients: 0,
+            openCases: 0,
+            criticalCases: 0,
+            lowStockAlerts: 0,
+        }),
+    },
+    triageCases: {
+        type: Array,
+        default: () => [],
+    },
+    lowStockProducts: {
+        type: Array,
+        default: () => [],
+    },
+});
+
+const page = usePage();
+const authUser = computed(() => page.props.auth?.user);
+const currentTenant = computed(() => page.props.currentTenant || page.props.tenant);
+
+// 1. Live Time Formatting
+const currentTime = ref('');
+const currentHour = ref(new Date().getHours());
+const updateTime = () => {
+    try {
+        const locale = page.props.locale || 'en';
+        const now = new Date();
+        currentHour.value = now.getHours();
+        currentTime.value = now.toLocaleTimeString(locale === 'ar' ? 'ar-EG' : 'en-US', {
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: true,
+        });
+    } catch {
+        currentTime.value = '';
+    }
+};
+
+let timeInterval = null;
+onMounted(() => {
+    updateTime();
+    timeInterval = setInterval(updateTime, 30000);
+});
+
+onUnmounted(() => {
+    if (timeInterval) clearInterval(timeInterval);
+});
+
+// 2. Greeting Computation
+const greetingText = computed(() => {
+    const hour = currentHour.value;
+    const key = hour < 12 ? 'Good morning, :name' : hour < 18 ? 'Good afternoon, :name' : 'Good evening, :name';
+    return trans(key, { name: authUser.value?.name || trans('Doctor') });
+});
+
+// 3. Triage Priority Filter
+const activeTriageFilter = ref('all');
+
+const emergencyCount = computed(() => props.triageCases.filter(c => c.priority === 'emergency_critical').length);
+const urgentCount = computed(() => props.triageCases.filter(c => c.priority === 'urgent').length);
+const routineCount = computed(() => props.triageCases.filter(c => c.priority === 'routine').length);
+
+const filteredTriageCases = computed(() => {
+    if (activeTriageFilter.value === 'emergency') {
+        return props.triageCases.filter(c => c.priority === 'emergency_critical');
+    }
+    if (activeTriageFilter.value === 'urgent') {
+        return props.triageCases.filter(c => c.priority === 'urgent');
+    }
+    if (activeTriageFilter.value === 'routine') {
+        return props.triageCases.filter(c => c.priority === 'routine');
+    }
+    return props.triageCases;
+});
+
+// 4. Pharmacy Formulary Search
+const pharmacySearch = ref('');
+const filteredLowStock = computed(() => {
+    if (!pharmacySearch.value || !pharmacySearch.value.trim()) return props.lowStockProducts;
+    const q = pharmacySearch.value.trim().toLowerCase();
+    return props.lowStockProducts.filter(p =>
+        (p.name ?? '').toLowerCase().includes(q) ||
+        ((p.sku ?? '').toLowerCase().includes(q))
+    );
+});
+</script>

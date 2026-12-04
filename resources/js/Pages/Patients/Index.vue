@@ -1,54 +1,3 @@
-<script setup>
-import { ref, computed } from 'vue';
-import { Link, router } from '@inertiajs/vue3';
-import ClinicLayout from '@/Layouts/ClinicLayout.vue';
-import StatusBadge from '@/Components/StatusBadge.vue';
-
-const props = defineProps({
-    patients: {
-        type: Array,
-        default: () => [],
-    },
-    species_stats: {
-        type: Object,
-        default: () => null,
-    },
-    filters: {
-        type: Object,
-        default: () => ({ search: '', species: '', status: '' }),
-    },
-});
-
-const search = ref(props.filters.search || '');
-const selectedSpecies = ref(props.filters.species || '');
-const selectedStatus = ref(props.filters.status || '');
-
-const handleFilter = () => {
-    router.get(
-        '/portal/patients',
-        {
-            search: search.value,
-            species: selectedSpecies.value,
-            status: selectedStatus.value,
-        },
-        { preserveState: true, replace: true }
-    );
-};
-
-const selectSpeciesTab = (sp) => {
-    selectedSpecies.value = sp;
-    handleFilter();
-};
-
-const totalCount = computed(() => props.species_stats?.total ?? props.patients.length);
-const canineCount = computed(() => props.species_stats?.canine ?? props.patients.filter(p => p.species === 'Canine').length);
-const felineCount = computed(() => props.species_stats?.feline ?? props.patients.filter(p => p.species === 'Feline').length);
-const equineCount = computed(() => props.species_stats?.equine ?? props.patients.filter(p => p.species === 'Equine').length);
-const bovineCount = computed(() => props.species_stats?.bovine ?? props.patients.filter(p => p.species === 'Bovine').length);
-const ovineCount = computed(() => props.species_stats?.ovine ?? props.patients.filter(p => p.species === 'Ovine').length);
-const otherCount = computed(() => props.species_stats?.other ?? props.patients.filter(p => !['Canine', 'Feline', 'Equine', 'Bovine', 'Ovine'].includes(p.species)).length);
-</script>
-
 <template>
     <ClinicLayout :title="$t('Patients & Livestock Registry')">
         <div class="space-y-6 pb-12">
@@ -321,3 +270,54 @@ const otherCount = computed(() => props.species_stats?.other ?? props.patients.f
         </div>
     </ClinicLayout>
 </template>
+
+<script setup>
+import { ref, computed } from 'vue';
+import { Link, router } from '@inertiajs/vue3';
+import ClinicLayout from '@/Layouts/ClinicLayout.vue';
+import StatusBadge from '@/Components/StatusBadge.vue';
+
+const props = defineProps({
+    patients: {
+        type: Array,
+        default: () => [],
+    },
+    species_stats: {
+        type: Object,
+        default: () => null,
+    },
+    filters: {
+        type: Object,
+        default: () => ({ search: '', species: '', status: '' }),
+    },
+});
+
+const search = ref(props.filters.search || '');
+const selectedSpecies = ref(props.filters.species || '');
+const selectedStatus = ref(props.filters.status || '');
+
+const handleFilter = () => {
+    router.get(
+        '/portal/patients',
+        {
+            search: search.value,
+            species: selectedSpecies.value,
+            status: selectedStatus.value,
+        },
+        { preserveState: true, replace: true }
+    );
+};
+
+const selectSpeciesTab = (sp) => {
+    selectedSpecies.value = sp;
+    handleFilter();
+};
+
+const totalCount = computed(() => props.species_stats?.total ?? props.patients.length);
+const canineCount = computed(() => props.species_stats?.canine ?? props.patients.filter(p => p.species === 'Canine').length);
+const felineCount = computed(() => props.species_stats?.feline ?? props.patients.filter(p => p.species === 'Feline').length);
+const equineCount = computed(() => props.species_stats?.equine ?? props.patients.filter(p => p.species === 'Equine').length);
+const bovineCount = computed(() => props.species_stats?.bovine ?? props.patients.filter(p => p.species === 'Bovine').length);
+const ovineCount = computed(() => props.species_stats?.ovine ?? props.patients.filter(p => p.species === 'Ovine').length);
+const otherCount = computed(() => props.species_stats?.other ?? props.patients.filter(p => !['Canine', 'Feline', 'Equine', 'Bovine', 'Ovine'].includes(p.species)).length);
+</script>

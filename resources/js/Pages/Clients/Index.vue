@@ -1,42 +1,3 @@
-<script setup>
-import { ref, computed } from 'vue';
-import { Link, router } from '@inertiajs/vue3';
-import ClinicLayout from '@/Layouts/ClinicLayout.vue';
-
-const props = defineProps({
-    clients: {
-        type: Array,
-        default: () => [],
-    },
-    stats: {
-        type: Object,
-        default: () => null,
-    },
-    filters: {
-        type: Object,
-        default: () => ({ search: '' }),
-    },
-});
-
-const search = ref(props.filters.search || '');
-const selectedType = ref('all');
-
-const handleSearch = () => {
-    router.get('/portal/clients', { search: search.value }, { preserveState: true, replace: true });
-};
-
-const totalClientsCount = computed(() => props.stats?.total ?? props.clients.length);
-const individualCount = computed(() => props.stats?.individual ?? props.clients.filter(c => c.client_type === 'individual').length);
-const farmCount = computed(() => props.stats?.farm ?? props.clients.filter(c => c.client_type === 'farm_manager' || c.client_type === 'livestock_enterprise').length);
-
-const filteredClients = computed(() => {
-    if (selectedType.value === 'all') {
-        return props.clients;
-    }
-    return props.clients.filter(c => c.client_type === selectedType.value);
-});
-</script>
-
 <template>
     <ClinicLayout :title="$t('Clients Directory & Registry')">
         <div class="space-y-6 pb-12">
@@ -265,3 +226,42 @@ const filteredClients = computed(() => {
         </div>
     </ClinicLayout>
 </template>
+
+<script setup>
+import { ref, computed } from 'vue';
+import { Link, router } from '@inertiajs/vue3';
+import ClinicLayout from '@/Layouts/ClinicLayout.vue';
+
+const props = defineProps({
+    clients: {
+        type: Array,
+        default: () => [],
+    },
+    stats: {
+        type: Object,
+        default: () => null,
+    },
+    filters: {
+        type: Object,
+        default: () => ({ search: '' }),
+    },
+});
+
+const search = ref(props.filters.search || '');
+const selectedType = ref('all');
+
+const handleSearch = () => {
+    router.get('/portal/clients', { search: search.value }, { preserveState: true, replace: true });
+};
+
+const totalClientsCount = computed(() => props.stats?.total ?? props.clients.length);
+const individualCount = computed(() => props.stats?.individual ?? props.clients.filter(c => c.client_type === 'individual').length);
+const farmCount = computed(() => props.stats?.farm ?? props.clients.filter(c => c.client_type === 'farm_manager' || c.client_type === 'livestock_enterprise').length);
+
+const filteredClients = computed(() => {
+    if (selectedType.value === 'all') {
+        return props.clients;
+    }
+    return props.clients.filter(c => c.client_type === selectedType.value);
+});
+</script>

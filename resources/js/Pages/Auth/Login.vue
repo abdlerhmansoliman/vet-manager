@@ -1,84 +1,3 @@
-<script setup>
-import { ref } from 'vue';
-import { useForm, router } from '@inertiajs/vue3';
-
-const props = defineProps({
-    step: {
-        type: String,
-        default: 'discover_email',
-    },
-    selectedTenant: {
-        type: Object,
-        default: null,
-    },
-    discoveredClinics: {
-        type: Array,
-        default: () => [],
-    },
-    discoveredEmail: {
-        type: String,
-        default: '',
-    },
-    status: {
-        type: String,
-        default: null,
-    },
-    errors: {
-        type: Object,
-        default: () => ({}),
-    },
-});
-
-const step = ref(props.step === 'enter_password' || props.step === 'select_clinic' || props.discoveredClinics.length > 0 ? 2 : 1);
-const selectedClinic = ref(props.selectedTenant || (props.discoveredClinics.length === 1 ? props.discoveredClinics[0] : null));
-
-// Step 1 Discovery Form
-const discoverForm = useForm({
-    email: props.discoveredEmail || '',
-});
-
-const handleDiscover = () => {
-    discoverForm.post('/portal/login/discover', {
-        preserveScroll: true,
-        onSuccess: (page) => {
-            if (page.props.discoveredClinics?.length > 0) {
-                step.value = 2;
-                if (page.props.discoveredClinics.length === 1) {
-                    selectedClinic.value = page.props.discoveredClinics[0];
-                }
-            }
-        },
-    });
-};
-
-// Step 2 Authentication Form
-const loginForm = useForm({
-    tenant_id: '',
-    email: '',
-    password: '',
-    remember: false,
-});
-
-const selectClinic = (clinic) => {
-    selectedClinic.value = clinic;
-};
-
-const handleLogin = () => {
-    if (!selectedClinic.value) return;
-    loginForm.tenant_id = selectedClinic.value.id;
-    loginForm.email = discoverForm.email;
-    loginForm.post('/portal/login', {
-        preserveScroll: true,
-    });
-};
-
-const resetDiscovery = () => {
-    step.value = 1;
-    selectedClinic.value = null;
-    discoverForm.reset();
-};
-</script>
-
 <template>
     <div class="min-h-screen bg-[#FAF8F5] flex flex-col justify-center py-12 sm:px-6 lg:px-8 selection:bg-emerald-500 selection:text-white">
         <div class="sm:mx-auto sm:w-full sm:max-w-md text-center">
@@ -217,3 +136,84 @@ const resetDiscovery = () => {
         </div>
     </div>
 </template>
+
+<script setup>
+import { ref } from 'vue';
+import { useForm, router } from '@inertiajs/vue3';
+
+const props = defineProps({
+    step: {
+        type: String,
+        default: 'discover_email',
+    },
+    selectedTenant: {
+        type: Object,
+        default: null,
+    },
+    discoveredClinics: {
+        type: Array,
+        default: () => [],
+    },
+    discoveredEmail: {
+        type: String,
+        default: '',
+    },
+    status: {
+        type: String,
+        default: null,
+    },
+    errors: {
+        type: Object,
+        default: () => ({}),
+    },
+});
+
+const step = ref(props.step === 'enter_password' || props.step === 'select_clinic' || props.discoveredClinics.length > 0 ? 2 : 1);
+const selectedClinic = ref(props.selectedTenant || (props.discoveredClinics.length === 1 ? props.discoveredClinics[0] : null));
+
+// Step 1 Discovery Form
+const discoverForm = useForm({
+    email: props.discoveredEmail || '',
+});
+
+const handleDiscover = () => {
+    discoverForm.post('/portal/login/discover', {
+        preserveScroll: true,
+        onSuccess: (page) => {
+            if (page.props.discoveredClinics?.length > 0) {
+                step.value = 2;
+                if (page.props.discoveredClinics.length === 1) {
+                    selectedClinic.value = page.props.discoveredClinics[0];
+                }
+            }
+        },
+    });
+};
+
+// Step 2 Authentication Form
+const loginForm = useForm({
+    tenant_id: '',
+    email: '',
+    password: '',
+    remember: false,
+});
+
+const selectClinic = (clinic) => {
+    selectedClinic.value = clinic;
+};
+
+const handleLogin = () => {
+    if (!selectedClinic.value) return;
+    loginForm.tenant_id = selectedClinic.value.id;
+    loginForm.email = discoverForm.email;
+    loginForm.post('/portal/login', {
+        preserveScroll: true,
+    });
+};
+
+const resetDiscovery = () => {
+    step.value = 1;
+    selectedClinic.value = null;
+    discoverForm.reset();
+};
+</script>

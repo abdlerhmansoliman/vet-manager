@@ -1,37 +1,3 @@
-<script setup>
-import { useForm, Link } from '@inertiajs/vue3';
-import ClinicLayout from '@/Layouts/ClinicLayout.vue';
-
-const props = defineProps({
-    patient: {
-        type: Object,
-        required: true,
-    },
-    clients: {
-        type: Array,
-        default: () => [],
-    },
-});
-
-const form = useForm({
-    client_id: props.patient.client_id || '',
-    name_or_tag: props.patient.name_or_tag || '',
-    species: props.patient.species || 'Canine',
-    breed: props.patient.breed || '',
-    gender: props.patient.gender || 'unknown',
-    date_of_birth: props.patient.date_of_birth ? props.patient.date_of_birth.substring(0, 10) : '',
-    current_weight_kg: props.patient.current_weight_kg || '',
-    microchip_number: props.patient.microchip_number || '',
-    high_risk_allergies: props.patient.high_risk_allergies || '',
-    status: props.patient.status || 'active',
-    notes: props.patient.notes || '',
-});
-
-const submit = () => {
-    form.put(`/portal/patients/${props.patient.id}`);
-};
-</script>
-
 <template>
     <ClinicLayout :title="`Edit Patient: ${patient.name_or_tag}`">
         <div class="max-w-3xl mx-auto space-y-6">
@@ -201,3 +167,37 @@ const submit = () => {
         </div>
     </ClinicLayout>
 </template>
+
+<script setup>
+import { useForm, Link } from '@inertiajs/vue3';
+import ClinicLayout from '@/Layouts/ClinicLayout.vue';
+
+const props = defineProps({
+    patient: {
+        type: Object,
+        required: true,
+    },
+    clients: {
+        type: Array,
+        default: () => [],
+    },
+});
+
+const form = useForm({
+    client_id: props.patient.client_id || '',
+    name_or_tag: props.patient.name_or_tag || '',
+    species: props.patient.species || 'Canine',
+    breed: props.patient.breed || '',
+    gender: props.patient.gender || 'unknown',
+    date_of_birth: props.patient.date_of_birth ? props.patient.date_of_birth.substring(0, 10) : '',
+    current_weight_kg: props.patient.current_weight_kg || '',
+    microchip_number: props.patient.microchip_number || '',
+    high_risk_allergies: props.patient.high_risk_allergies || '',
+    status: props.patient.status || 'active',
+    notes: props.patient.notes || '',
+});
+
+const submit = () => {
+    form.put(`/portal/patients/${props.patient.id}`);
+};
+</script>

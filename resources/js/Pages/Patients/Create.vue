@@ -1,32 +1,3 @@
-<script setup>
-import { useForm, Link } from '@inertiajs/vue3';
-import ClinicLayout from '@/Layouts/ClinicLayout.vue';
-
-const props = defineProps({
-    clients: {
-        type: Array,
-        default: () => [],
-    },
-});
-
-const form = useForm({
-    client_id: '',
-    name_or_tag: '',
-    species: 'Canine',
-    breed: '',
-    gender: '',
-    date_of_birth: '',
-    current_weight_kg: '',
-    microchip_number: '',
-    high_risk_allergies: '',
-    notes: '',
-});
-
-const submit = () => {
-    form.post('/portal/patients');
-};
-</script>
-
 <template>
     <ClinicLayout title="Register New Patient">
         <div class="max-w-3xl mx-auto space-y-6">
@@ -214,3 +185,32 @@ const submit = () => {
         </div>
     </ClinicLayout>
 </template>
+
+<script setup>
+import { useForm, Link } from '@inertiajs/vue3';
+import ClinicLayout from '@/Layouts/ClinicLayout.vue';
+
+const props = defineProps({
+    clients: {
+        type: Array,
+        default: () => [],
+    },
+});
+
+const form = useForm({
+    client_id: '',
+    name_or_tag: '',
+    species: 'Canine',
+    breed: '',
+    gender: '',
+    date_of_birth: '',
+    current_weight_kg: '',
+    microchip_number: '',
+    high_risk_allergies: '',
+    notes: '',
+});
+
+const submit = () => {
+    form.post('/portal/patients');
+};
+</script>

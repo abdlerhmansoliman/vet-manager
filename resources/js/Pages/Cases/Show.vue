@@ -1,67 +1,3 @@
-<script setup>
-import { computed } from 'vue';
-import { Link } from '@inertiajs/vue3';
-import { trans } from 'laravel-vue-i18n';
-import ClinicLayout from '@/Layouts/ClinicLayout.vue';
-import TriageBadge from '@/Components/TriageBadge.vue';
-import StatusBadge from '@/Components/StatusBadge.vue';
-import VisitCard from '@/Components/VisitCard.vue';
-import MedicalAlertBanner from '@/Components/MedicalAlertBanner.vue';
-
-const props = defineProps({
-    case: {
-        type: Object,
-        default: () => null,
-    },
-    clinicalCase: {
-        type: Object,
-        default: () => null,
-    },
-    patient: {
-        type: Object,
-        required: true,
-    },
-    visits: {
-        type: Array,
-        default: () => [],
-    },
-    diagnoses: {
-        type: Array,
-        default: () => [],
-    },
-});
-
-const cCase = computed(() => props.clinicalCase || props.case || {});
-
-const CASE_TYPE_MAP = {
-    outpatient: 'Outpatient',
-    inpatient: 'Inpatient / Hospitalized',
-    field_farm_visit: 'Field / Farm Visit',
-};
-
-const formatCaseType = (type) => {
-    if (!type) return trans('Outpatient');
-    const normalized = String(type).toLowerCase();
-    return CASE_TYPE_MAP[normalized] ? trans(CASE_TYPE_MAP[normalized]) : trans(type);
-};
-
-const DIAGNOSIS_STATUS_MAP = {
-    active: 'Active',
-    provisional: 'Provisional',
-    confirmed: 'Confirmed',
-    differential: 'Differential',
-    resolved: 'Resolved',
-    rule_out: 'Rule Out',
-    chronic: 'Chronic',
-};
-
-const getDiagnosisStatusLabel = (status) => {
-    const val = typeof status === 'object' ? (status?.value ?? 'active') : (status || 'active');
-    const normalized = String(val).toLowerCase();
-    return DIAGNOSIS_STATUS_MAP[normalized] ? trans(DIAGNOSIS_STATUS_MAP[normalized]) : trans('Active');
-};
-</script>
-
 <template>
     <ClinicLayout :title="$t('Case: :number', { number: cCase.case_number || '' })">
         <div class="space-y-6">
@@ -219,3 +155,67 @@ const getDiagnosisStatusLabel = (status) => {
         </div>
     </ClinicLayout>
 </template>
+
+<script setup>
+import { computed } from 'vue';
+import { Link } from '@inertiajs/vue3';
+import { trans } from 'laravel-vue-i18n';
+import ClinicLayout from '@/Layouts/ClinicLayout.vue';
+import TriageBadge from '@/Components/TriageBadge.vue';
+import StatusBadge from '@/Components/StatusBadge.vue';
+import VisitCard from '@/Components/VisitCard.vue';
+import MedicalAlertBanner from '@/Components/MedicalAlertBanner.vue';
+
+const props = defineProps({
+    case: {
+        type: Object,
+        default: () => null,
+    },
+    clinicalCase: {
+        type: Object,
+        default: () => null,
+    },
+    patient: {
+        type: Object,
+        required: true,
+    },
+    visits: {
+        type: Array,
+        default: () => [],
+    },
+    diagnoses: {
+        type: Array,
+        default: () => [],
+    },
+});
+
+const cCase = computed(() => props.clinicalCase || props.case || {});
+
+const CASE_TYPE_MAP = {
+    outpatient: 'Outpatient',
+    inpatient: 'Inpatient / Hospitalized',
+    field_farm_visit: 'Field / Farm Visit',
+};
+
+const formatCaseType = (type) => {
+    if (!type) return trans('Outpatient');
+    const normalized = String(type).toLowerCase();
+    return CASE_TYPE_MAP[normalized] ? trans(CASE_TYPE_MAP[normalized]) : trans(type);
+};
+
+const DIAGNOSIS_STATUS_MAP = {
+    active: 'Active',
+    provisional: 'Provisional',
+    confirmed: 'Confirmed',
+    differential: 'Differential',
+    resolved: 'Resolved',
+    rule_out: 'Rule Out',
+    chronic: 'Chronic',
+};
+
+const getDiagnosisStatusLabel = (status) => {
+    const val = typeof status === 'object' ? (status?.value ?? 'active') : (status || 'active');
+    const normalized = String(val).toLowerCase();
+    return DIAGNOSIS_STATUS_MAP[normalized] ? trans(DIAGNOSIS_STATUS_MAP[normalized]) : trans('Active');
+};
+</script>

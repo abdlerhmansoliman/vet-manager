@@ -1,148 +1,3 @@
-<script setup>
-import { ref, computed } from 'vue';
-import { Link, router, usePage } from '@inertiajs/vue3';
-import ClinicLayout from '@/Layouts/ClinicLayout.vue';
-import { trans } from 'laravel-vue-i18n';
-
-const props = defineProps({
-    staff: {
-        type: Array,
-        default: () => [],
-    },
-});
-
-const page = usePage();
-const currentTenant = computed(() => page.props.currentTenant);
-const currentLocale = computed(() => page.props.locale || 'en');
-
-// Search & Role Filters
-const searchQuery = ref('');
-const selectedRoleFilter = ref('all');
-
-// Week Navigation State
-const weekOffset = ref(0);
-
-const dateFormatter = computed(() =>
-    new Intl.DateTimeFormat(currentLocale.value === 'ar' ? 'ar-EG' : 'en-US', { day: 'numeric', month: 'short' })
-);
-
-const dayFormatter = computed(() =>
-    new Intl.DateTimeFormat(currentLocale.value === 'ar' ? 'ar-EG' : 'en-US', { weekday: 'short' })
-);
-
-const weekDates = computed(() => {
-    const today = new Date();
-    const baseDate = new Date(today);
-    baseDate.setDate(today.getDate() + (weekOffset.value * 7));
-
-    // Calculate Monday of current week
-    const day = baseDate.getDay();
-    const diff = baseDate.getDate() - day + (day === 0 ? -6 : 1);
-    const monday = new Date(baseDate.setDate(diff));
-
-    const days = [];
-    for (let i = 0; i < 7; i++) {
-        const d = new Date(monday);
-        d.setDate(monday.getDate() + i);
-        const isCurrentToday = d.toDateString() === (new Date()).toDateString();
-        days.push({
-            name: dayFormatter.value.format(d),
-            dateNum: d.getDate(),
-            fullDate: d,
-            isToday: isCurrentToday,
-        });
-    }
-    return days;
-});
-
-const weekLabel = computed(() => {
-    if (weekDates.value.length === 0) return '';
-    const first = weekDates.value[0].fullDate;
-    const last = weekDates.value[6].fullDate;
-    return `${dateFormatter.value.format(first)} – ${dateFormatter.value.format(last)}`;
-});
-
-const resetToToday = () => {
-    weekOffset.value = 0;
-};
-
-const prevWeek = () => {
-    if (weekOffset.value > -52) weekOffset.value -= 1;
-};
-
-const nextWeek = () => {
-    if (weekOffset.value < 52) weekOffset.value += 1;
-};
-
-// Real Role counts
-const vetCount = computed(() => props.staff.filter((s) => ['veterinarian', 'doctor', 'owner'].includes(s.role?.toLowerCase())).length);
-const techCount = computed(() => props.staff.filter((s) => ['vet_tech', 'technician', 'nurse'].includes(s.role?.toLowerCase())).length);
-const assistantCount = computed(() => props.staff.filter((s) => ['assistant', 'receptionist', 'admin', 'intern'].includes(s.role?.toLowerCase())).length);
-const activeStaffCount = computed(() => props.staff.filter((s) => s.is_active).length);
-const totalActiveCases = computed(() => props.staff.reduce((sum, u) => sum + (u.active_cases_count || 0), 0));
-
-// Filtered Staff
-const filteredStaff = computed(() => {
-    return props.staff.filter((u) => {
-        const query = searchQuery.value.trim().toLowerCase();
-        const name = (u.name ?? '').toLowerCase();
-        const email = (u.email ?? '').toLowerCase();
-        const specialty = (u.profile?.specialty ?? '').toLowerCase();
-        const jobTitle = (u.profile?.job_title ?? '').toLowerCase();
-        const license = (u.profile?.license_number ?? '').toLowerCase();
-
-        const matchesQuery = !query ||
-            name.includes(query) ||
-            email.includes(query) ||
-            specialty.includes(query) ||
-            jobTitle.includes(query) ||
-            license.includes(query);
-
-        if (!matchesQuery) return false;
-
-        const role = (u.role ?? '').toLowerCase();
-        if (selectedRoleFilter.value === 'vets') {
-            return ['veterinarian', 'doctor', 'owner'].includes(role);
-        }
-        if (selectedRoleFilter.value === 'techs') {
-            return ['vet_tech', 'technician', 'nurse'].includes(role);
-        }
-        if (selectedRoleFilter.value === 'assistants') {
-            return ['assistant', 'receptionist', 'admin', 'intern'].includes(role);
-        }
-        return true;
-    });
-});
-
-// Guard against double clicks on toggleDuty
-const togglingId = ref(null);
-const toggleDuty = (user) => {
-    if (togglingId.value) return;
-    togglingId.value = user.id;
-    router.post(`/portal/staff/${user.id}/toggle-duty`, {}, {
-        preserveScroll: true,
-        onFinish: () => {
-            togglingId.value = null;
-        },
-    });
-};
-
-const printSchedule = () => {
-    window.print();
-};
-
-const formatRoleTitle = (u) => {
-    if (u.profile?.specialty) return u.profile.specialty;
-    if (u.profile?.job_title) return u.profile.job_title;
-    if (u.role === 'owner') return trans('Medical Director • DVM');
-    if (u.role === 'veterinarian') return trans('Clinical Veterinarian • DVM');
-    if (u.role === 'vet_tech') return trans('Licensed Veterinary Technician');
-    if (u.role === 'receptionist') return trans('Front Desk & Patient Triage');
-    if (u.role === 'admin') return trans('Practice Administrator');
-    return u.role ? trans(u.role) : trans('Staff Member');
-};
-</script>
-
 <template>
     <ClinicLayout :title="$t('Medical Staff & Duty Schedule')" :fullWidth="true">
         <div class="space-y-8 print:space-y-4">
@@ -499,3 +354,148 @@ const formatRoleTitle = (u) => {
         </div>
     </ClinicLayout>
 </template>
+
+<script setup>
+import { ref, computed } from 'vue';
+import { Link, router, usePage } from '@inertiajs/vue3';
+import ClinicLayout from '@/Layouts/ClinicLayout.vue';
+import { trans } from 'laravel-vue-i18n';
+
+const props = defineProps({
+    staff: {
+        type: Array,
+        default: () => [],
+    },
+});
+
+const page = usePage();
+const currentTenant = computed(() => page.props.currentTenant);
+const currentLocale = computed(() => page.props.locale || 'en');
+
+// Search & Role Filters
+const searchQuery = ref('');
+const selectedRoleFilter = ref('all');
+
+// Week Navigation State
+const weekOffset = ref(0);
+
+const dateFormatter = computed(() =>
+    new Intl.DateTimeFormat(currentLocale.value === 'ar' ? 'ar-EG' : 'en-US', { day: 'numeric', month: 'short' })
+);
+
+const dayFormatter = computed(() =>
+    new Intl.DateTimeFormat(currentLocale.value === 'ar' ? 'ar-EG' : 'en-US', { weekday: 'short' })
+);
+
+const weekDates = computed(() => {
+    const today = new Date();
+    const baseDate = new Date(today);
+    baseDate.setDate(today.getDate() + (weekOffset.value * 7));
+
+    // Calculate Monday of current week
+    const day = baseDate.getDay();
+    const diff = baseDate.getDate() - day + (day === 0 ? -6 : 1);
+    const monday = new Date(baseDate.setDate(diff));
+
+    const days = [];
+    for (let i = 0; i < 7; i++) {
+        const d = new Date(monday);
+        d.setDate(monday.getDate() + i);
+        const isCurrentToday = d.toDateString() === (new Date()).toDateString();
+        days.push({
+            name: dayFormatter.value.format(d),
+            dateNum: d.getDate(),
+            fullDate: d,
+            isToday: isCurrentToday,
+        });
+    }
+    return days;
+});
+
+const weekLabel = computed(() => {
+    if (weekDates.value.length === 0) return '';
+    const first = weekDates.value[0].fullDate;
+    const last = weekDates.value[6].fullDate;
+    return `${dateFormatter.value.format(first)} – ${dateFormatter.value.format(last)}`;
+});
+
+const resetToToday = () => {
+    weekOffset.value = 0;
+};
+
+const prevWeek = () => {
+    if (weekOffset.value > -52) weekOffset.value -= 1;
+};
+
+const nextWeek = () => {
+    if (weekOffset.value < 52) weekOffset.value += 1;
+};
+
+// Real Role counts
+const vetCount = computed(() => props.staff.filter((s) => ['veterinarian', 'doctor', 'owner'].includes(s.role?.toLowerCase())).length);
+const techCount = computed(() => props.staff.filter((s) => ['vet_tech', 'technician', 'nurse'].includes(s.role?.toLowerCase())).length);
+const assistantCount = computed(() => props.staff.filter((s) => ['assistant', 'receptionist', 'admin', 'intern'].includes(s.role?.toLowerCase())).length);
+const activeStaffCount = computed(() => props.staff.filter((s) => s.is_active).length);
+const totalActiveCases = computed(() => props.staff.reduce((sum, u) => sum + (u.active_cases_count || 0), 0));
+
+// Filtered Staff
+const filteredStaff = computed(() => {
+    return props.staff.filter((u) => {
+        const query = searchQuery.value.trim().toLowerCase();
+        const name = (u.name ?? '').toLowerCase();
+        const email = (u.email ?? '').toLowerCase();
+        const specialty = (u.profile?.specialty ?? '').toLowerCase();
+        const jobTitle = (u.profile?.job_title ?? '').toLowerCase();
+        const license = (u.profile?.license_number ?? '').toLowerCase();
+
+        const matchesQuery = !query ||
+            name.includes(query) ||
+            email.includes(query) ||
+            specialty.includes(query) ||
+            jobTitle.includes(query) ||
+            license.includes(query);
+
+        if (!matchesQuery) return false;
+
+        const role = (u.role ?? '').toLowerCase();
+        if (selectedRoleFilter.value === 'vets') {
+            return ['veterinarian', 'doctor', 'owner'].includes(role);
+        }
+        if (selectedRoleFilter.value === 'techs') {
+            return ['vet_tech', 'technician', 'nurse'].includes(role);
+        }
+        if (selectedRoleFilter.value === 'assistants') {
+            return ['assistant', 'receptionist', 'admin', 'intern'].includes(role);
+        }
+        return true;
+    });
+});
+
+// Guard against double clicks on toggleDuty
+const togglingId = ref(null);
+const toggleDuty = (user) => {
+    if (togglingId.value) return;
+    togglingId.value = user.id;
+    router.post(`/portal/staff/${user.id}/toggle-duty`, {}, {
+        preserveScroll: true,
+        onFinish: () => {
+            togglingId.value = null;
+        },
+    });
+};
+
+const printSchedule = () => {
+    window.print();
+};
+
+const formatRoleTitle = (u) => {
+    if (u.profile?.specialty) return u.profile.specialty;
+    if (u.profile?.job_title) return u.profile.job_title;
+    if (u.role === 'owner') return trans('Medical Director • DVM');
+    if (u.role === 'veterinarian') return trans('Clinical Veterinarian • DVM');
+    if (u.role === 'vet_tech') return trans('Licensed Veterinary Technician');
+    if (u.role === 'receptionist') return trans('Front Desk & Patient Triage');
+    if (u.role === 'admin') return trans('Practice Administrator');
+    return u.role ? trans(u.role) : trans('Staff Member');
+};
+</script>

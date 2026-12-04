@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal;
 
 use App\Actions\Inventory\CreateProductAction;
+use App\Actions\Inventory\ListInventoryMovementsAction;
 use App\Actions\Inventory\ReceiveStockAction;
 use App\Actions\Inventory\WasteStockAction;
 use App\Enums\StaffRole;
@@ -80,12 +81,51 @@ class InventoryController extends Controller
             'low_stock' => $lowStockCount,
         ];
 
+        $recentMovements = app(ListInventoryMovementsAction::class)
+            ->execute([], 8);
+
         return Inertia::render('Inventory/Index', [
             'products' => $formattedProducts,
             'stats' => $inventoryStats,
             'canEditBatches' => in_array($request->user()?->role, [StaffRole::Owner, StaffRole::HeadVet], true),
+            'recentMovements' => collect($recentMovements->items())
+                ->map(fn (InventoryMovementLedger $item): array => app(ListInventoryMovementsAction::class)->formatItem($item))
+                ->values()
+                ->all(),
             'filters' => [
                 'search' => (string) $request->input('search', ''),
+            ],
+        ]);
+    }
+
+    /**
+     * Display the full immutable inventory movements history (ledger).
+     */
+    public function movements(Request $request, ListInventoryMovementsAction $action): Response
+    {
+        $filters = $request->only(['product_id', 'movement_type', 'search', 'date_from', 'date_to']);
+        $paginator = $action->execute($filters, 25);
+
+        $products = InventoryProduct::query()
+            ->orderBy('name')
+            ->get(['id', 'name', 'sku']);
+
+        return Inertia::render('Inventory/Movements', [
+            'movements' => [
+                'data' => collect($paginator->items())->map(fn (InventoryMovementLedger $item): array => $action->formatItem($item))->values()->all(),
+                'links' => $paginator->linkCollection()->toArray(),
+                'current_page' => $paginator->currentPage(),
+                'last_page' => $paginator->lastPage(),
+                'total' => $paginator->total(),
+            ],
+            'products' => $products,
+            'movementTypes' => collect(StockMovementType::cases())->map(fn (StockMovementType $t): string => $t->value)->values()->all(),
+            'filters' => [
+                'product_id' => (string) ($filters['product_id'] ?? ''),
+                'movement_type' => (string) ($filters['movement_type'] ?? ''),
+                'search' => (string) ($filters['search'] ?? ''),
+                'date_from' => (string) ($filters['date_from'] ?? ''),
+                'date_to' => (string) ($filters['date_to'] ?? ''),
             ],
         ]);
     }

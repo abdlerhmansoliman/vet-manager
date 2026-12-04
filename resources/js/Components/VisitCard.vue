@@ -1,55 +1,3 @@
-<script setup>
-import { Link } from '@inertiajs/vue3';
-import { trans } from 'laravel-vue-i18n';
-import StatusBadge from '@/Components/StatusBadge.vue';
-
-const props = defineProps({
-    visit: {
-        type: Object,
-        required: true,
-    },
-});
-
-const VISIT_TYPE_MAP = {
-    outpatient: 'Outpatient Consultation',
-    inpatient_rounds: 'Inpatient Clinical Rounds',
-    surgical_procedure: 'Surgical Procedure / Anesthesia',
-    emergency_intake: 'Emergency Triage Intake',
-    field_visit: 'Field / Farm Visit',
-    routine_checkup: 'Routine Checkup',
-    emergency: 'Emergency',
-    surgery: 'Surgery',
-    follow_up: 'Follow-up',
-    vaccination: 'Vaccination',
-    dental: 'Dental',
-    telemedicine: 'Telemedicine',
-    recheck: 'Recheck',
-    exam: 'Exam',
-    other: 'Other',
-};
-
-const formatVisitType = (type) => {
-    if (!type) return trans('Outpatient Consultation');
-    const normalized = String(type).toLowerCase();
-    return VISIT_TYPE_MAP[normalized] ? trans(VISIT_TYPE_MAP[normalized]) : trans(type);
-};
-
-const formatDate = (dateStr) => {
-    if (!dateStr) return '—';
-    try {
-        return new Date(dateStr).toLocaleDateString(undefined, {
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-        });
-    } catch (e) {
-        return dateStr;
-    }
-};
-</script>
-
 <template>
     <Link
         :href="`/portal/visits/${visit.id}`"
@@ -113,3 +61,55 @@ const formatDate = (dateStr) => {
         </div>
     </Link>
 </template>
+
+<script setup>
+import { Link } from '@inertiajs/vue3';
+import { trans } from 'laravel-vue-i18n';
+import StatusBadge from '@/Components/StatusBadge.vue';
+
+const props = defineProps({
+    visit: {
+        type: Object,
+        required: true,
+    },
+});
+
+const VISIT_TYPE_MAP = {
+    outpatient: 'Outpatient Consultation',
+    inpatient_rounds: 'Inpatient Clinical Rounds',
+    surgical_procedure: 'Surgical Procedure / Anesthesia',
+    emergency_intake: 'Emergency Triage Intake',
+    field_visit: 'Field / Farm Visit',
+    routine_checkup: 'Routine Checkup',
+    emergency: 'Emergency',
+    surgery: 'Surgery',
+    follow_up: 'Follow-up',
+    vaccination: 'Vaccination',
+    dental: 'Dental',
+    telemedicine: 'Telemedicine',
+    recheck: 'Recheck',
+    exam: 'Exam',
+    other: 'Other',
+};
+
+const formatVisitType = (type) => {
+    if (!type) return trans('Outpatient Consultation');
+    const normalized = String(type).toLowerCase();
+    return VISIT_TYPE_MAP[normalized] ? trans(VISIT_TYPE_MAP[normalized]) : trans(type);
+};
+
+const formatDate = (dateStr) => {
+    if (!dateStr) return '—';
+    try {
+        return new Date(dateStr).toLocaleDateString(undefined, {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+        });
+    } catch (e) {
+        return dateStr;
+    }
+};
+</script>

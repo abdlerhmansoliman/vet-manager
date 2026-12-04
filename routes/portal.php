@@ -82,6 +82,7 @@ Route::middleware(['auth:web', 'tenant'])->group(function (): void {
 
     // Pharmacy & Inventory Movements
     Route::get('/inventory', [InventoryController::class, 'index'])->name('portal.inventory.index');
+    Route::get('/inventory/movements', [InventoryController::class, 'movements'])->name('portal.inventory.movements');
     Route::get('/inventory/create', [InventoryController::class, 'create'])->name('portal.inventory.create');
     Route::post('/inventory', [InventoryController::class, 'store'])->name('portal.inventory.store');
     Route::get('/inventory/receive', [InventoryController::class, 'receive'])->name('portal.inventory.receive');
