@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\V1\Cases\ClinicalCaseController;
 use App\Http\Controllers\Api\V1\Cases\ClinicalProgressNoteController;
 use App\Http\Controllers\Api\V1\Cases\DiagnosisController;
 use App\Http\Controllers\Api\V1\Client\ClientController;
+use App\Http\Controllers\Api\V1\Clinic\ClinicSettingsController;
 use App\Http\Controllers\Api\V1\Inventory\InventoryConsumeController;
 use App\Http\Controllers\Api\V1\Inventory\InventoryReceiveController;
 use App\Http\Controllers\Api\V1\Inventory\InventoryStockController;
@@ -64,6 +65,12 @@ Route::middleware('tenant')->group(function (): void {
             Route::post('/auth/logout', LogoutController::class);
             Route::post('/auth/verify-pin', VerifyPinController::class);
             Route::delete('/auth/account', DeleteAccountController::class);
+
+            // Clinic Settings (Spatie Tenant Settings + Contact Info)
+            Route::get('/clinic/settings', [ClinicSettingsController::class, 'show']);
+            Route::put('/clinic/settings', [ClinicSettingsController::class, 'update']);
+            Route::post('/clinic/logo', [ClinicSettingsController::class, 'uploadLogo']);
+            Route::delete('/clinic/logo', [ClinicSettingsController::class, 'deleteLogo']);
 
             // Staff & Veterinarian Profile Management (Full CRUD)
             Route::get('/staff', [StaffController::class, 'index']);
