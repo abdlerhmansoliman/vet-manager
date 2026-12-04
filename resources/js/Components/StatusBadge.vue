@@ -1,3 +1,14 @@
+<template>
+    <span
+        :class="[
+            'inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border capitalize',
+            statusStyle,
+        ]"
+    >
+        {{ statusLabel }}
+    </span>
+</template>
+
 <script setup>
 import { computed } from 'vue';
 import { trans } from 'laravel-vue-i18n';
@@ -59,14 +70,3 @@ const statusLabel = computed(() => {
     }
 });
 </script>
-
-<template>
-    <span
-        :class="[
-            'inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border capitalize',
-            statusStyle,
-        ]"
-    >
-        {{ statusLabel }}
-    </span>
-</template>

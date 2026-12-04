@@ -1,88 +1,3 @@
-<script setup>
-import { ref, computed } from 'vue';
-import { Link, router, useForm } from '@inertiajs/vue3';
-import ClinicLayout from '@/Layouts/ClinicLayout.vue';
-
-const props = defineProps({
-    products: {
-        type: Array,
-        default: () => [],
-    },
-    stats: {
-        type: Object,
-        default: () => null,
-    },
-    canEditBatches: {
-        type: Boolean,
-        default: false,
-    },
-    filters: {
-        type: Object,
-        default: () => ({ search: '' }),
-    },
-});
-
-const search = ref(props.filters.search || '');
-const selectedFilter = ref('all');
-const expandedProductIds = ref({});
-
-const toggleProductBatches = (productId) => {
-    expandedProductIds.value[productId] = !expandedProductIds.value[productId];
-};
-
-const editingBatch = ref(null);
-const editingProductName = ref('');
-const batchForm = useForm({
-    batch_number: '',
-    expiration_date: '',
-    reason: '',
-});
-
-const openBatchEdit = (product, batch) => {
-    editingBatch.value = batch;
-    editingProductName.value = product.name;
-    batchForm.batch_number = batch.batch_number || '';
-    batchForm.expiration_date = batch.expiration_date || '';
-    batchForm.reason = '';
-    batchForm.clearErrors();
-};
-
-const closeBatchEdit = () => {
-    if (batchForm.processing) return;
-    editingBatch.value = null;
-    batchForm.reset();
-    batchForm.clearErrors();
-};
-
-const submitBatchEdit = () => {
-    if (!editingBatch.value) return;
-    batchForm.put(`/portal/inventory/batches/${editingBatch.value.id}`, {
-        preserveScroll: true,
-        onSuccess: () => {
-            closeBatchEdit();
-        },
-    });
-};
-
-const handleSearch = () => {
-    router.get('/portal/inventory', { search: search.value }, { preserveState: true, replace: true });
-};
-
-const totalProductsCount = computed(() => props.stats?.total ?? props.products.length);
-const controlledCount = computed(() => props.stats?.controlled ?? props.products.filter(p => p.is_controlled).length);
-const lowStockCount = computed(() => props.stats?.low_stock ?? props.products.filter(p => parseFloat(p.current_stock || 0) <= parseFloat(p.reorder_threshold || 0)).length);
-
-const filteredProducts = computed(() => {
-    if (selectedFilter.value === 'controlled') {
-        return props.products.filter(p => p.is_controlled);
-    }
-    if (selectedFilter.value === 'low_stock') {
-        return props.products.filter(p => parseFloat(p.current_stock || 0) <= parseFloat(p.reorder_threshold || 0));
-    }
-    return props.products;
-});
-</script>
-
 <template>
     <ClinicLayout :title="$t('Pharmacy & Stock Catalog')">
         <div class="space-y-6 pb-12">
@@ -125,6 +40,13 @@ const filteredProducts = computed(() => {
                         class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition active:scale-95"
                     >
                         {{ $t('Log Waste') }}
+                    </Link>
+
+                    <Link
+                        href="/portal/inventory/movements"
+                        class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-stone-700 bg-stone-100 hover:bg-stone-200 border border-stone-200 transition active:scale-95"
+                    >
+                        {{ $t('Movement History') }}
                     </Link>
                 </div>
             </div>
@@ -412,5 +334,136 @@ const filteredProducts = computed(() => {
                 </form>
             </div>
         </div>
+
+        <!-- RECENT INVENTORY MOVEMENTS -->
+        <div class="mt-6 bg-white rounded-2xl border border-stone-200/80 shadow-2xs overflow-hidden">
+            <div class="px-5 py-4 border-b border-stone-100 flex items-center justify-between">
+                <div>
+                    <h2 class="text-sm font-extrabold text-stone-900">{{ $t('Recent Stock Movements') }}</h2>
+                    <p class="text-[11px] text-stone-500">{{ $t('Latest intakes, doses, waste logs, and batch adjustments.') }}</p>
+                </div>
+                <Link href="/portal/inventory/movements" class="text-xs font-bold text-emerald-700 hover:underline">
+                    {{ $t('View Full History') }} &rarr;
+                </Link>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-start border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-stone-50 border-b border-stone-100 text-[11px] font-bold text-stone-500 uppercase">
+                            <th class="py-2.5 px-4">{{ $t('Date & Time') }}</th>
+                            <th class="py-2.5 px-4">{{ $t('Movement') }}</th>
+                            <th class="py-2.5 px-4">{{ $t('Product & SKU') }}</th>
+                            <th class="py-2.5 px-4">{{ $t('Batch / Lot') }}</th>
+                            <th class="py-2.5 px-4 text-end">{{ $t('Quantity') }}</th>
+                            <th class="py-2.5 px-4">{{ $t('Recorded By') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-stone-100">
+                        <tr v-for="m in recentMovements" :key="m.id" class="hover:bg-stone-50/70">
+                            <td class="py-2.5 px-4 font-mono text-stone-500 whitespace-nowrap">{{ m.created_at_formatted || '—' }}</td>
+                            <td class="py-2.5 px-4 font-semibold text-stone-800 whitespace-nowrap">{{ m.movement_type }}</td>
+                            <td class="py-2.5 px-4 font-bold text-stone-900">{{ m.product?.name || '—' }}</td>
+                            <td class="py-2.5 px-4 font-mono text-stone-600">{{ m.batch?.batch_number || '—' }}</td>
+                            <td class="py-2.5 px-4 text-end font-mono font-bold" :class="m.is_deduction ? 'text-rose-600' : 'text-emerald-700'">
+                                {{ m.is_deduction ? '-' : '+' }}{{ parseFloat(m.quantity || '0') }} {{ m.product?.base_unit }}
+                            </td>
+                            <td class="py-2.5 px-4 text-stone-600">{{ m.recorded_by || 'System' }}</td>
+                        </tr>
+                        <tr v-if="!recentMovements || recentMovements.length === 0">
+                            <td colspan="6" class="py-6 text-center text-stone-400">{{ $t('No inventory movements recorded yet.') }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </ClinicLayout>
 </template>
+
+<script setup>
+import { ref, computed } from 'vue';
+import { Link, router, useForm } from '@inertiajs/vue3';
+import ClinicLayout from '@/Layouts/ClinicLayout.vue';
+
+const props = defineProps({
+    products: {
+        type: Array,
+        default: () => [],
+    },
+    stats: {
+        type: Object,
+        default: () => null,
+    },
+    canEditBatches: {
+        type: Boolean,
+        default: false,
+    },
+    recentMovements: {
+        type: Array,
+        default: () => [],
+    },
+    filters: {
+        type: Object,
+        default: () => ({ search: '' }),
+    },
+});
+
+const search = ref(props.filters.search || '');
+const selectedFilter = ref('all');
+const expandedProductIds = ref({});
+
+const toggleProductBatches = (productId) => {
+    expandedProductIds.value[productId] = !expandedProductIds.value[productId];
+};
+
+const editingBatch = ref(null);
+const editingProductName = ref('');
+const batchForm = useForm({
+    batch_number: '',
+    expiration_date: '',
+    reason: '',
+});
+
+const openBatchEdit = (product, batch) => {
+    editingBatch.value = batch;
+    editingProductName.value = product.name;
+    batchForm.batch_number = batch.batch_number || '';
+    batchForm.expiration_date = batch.expiration_date || '';
+    batchForm.reason = '';
+    batchForm.clearErrors();
+};
+
+const closeBatchEdit = () => {
+    if (batchForm.processing) return;
+    editingBatch.value = null;
+    batchForm.reset();
+    batchForm.clearErrors();
+};
+
+const submitBatchEdit = () => {
+    if (!editingBatch.value) return;
+    batchForm.put(`/portal/inventory/batches/${editingBatch.value.id}`, {
+        preserveScroll: true,
+        onSuccess: () => {
+            closeBatchEdit();
+        },
+    });
+};
+
+const handleSearch = () => {
+    router.get('/portal/inventory', { search: search.value }, { preserveState: true, replace: true });
+};
+
+const totalProductsCount = computed(() => props.stats?.total ?? props.products.length);
+const controlledCount = computed(() => props.stats?.controlled ?? props.products.filter(p => p.is_controlled).length);
+const lowStockCount = computed(() => props.stats?.low_stock ?? props.products.filter(p => parseFloat(p.current_stock || 0) <= parseFloat(p.reorder_threshold || 0)).length);
+
+const filteredProducts = computed(() => {
+    if (selectedFilter.value === 'controlled') {
+        return props.products.filter(p => p.is_controlled);
+    }
+    if (selectedFilter.value === 'low_stock') {
+        return props.products.filter(p => parseFloat(p.current_stock || 0) <= parseFloat(p.reorder_threshold || 0));
+    }
+    return props.products;
+});
+</script>

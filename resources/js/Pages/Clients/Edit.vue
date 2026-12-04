@@ -1,29 +1,3 @@
-<script setup>
-import { useForm, Link } from '@inertiajs/vue3';
-import ClinicLayout from '@/Layouts/ClinicLayout.vue';
-
-const props = defineProps({
-    client: {
-        type: Object,
-        required: true,
-    },
-});
-
-const form = useForm({
-    name: props.client.name || '',
-    client_type: props.client.client_type || 'individual',
-    phone: props.client.phone || props.client.phone_primary || '',
-    email: props.client.email || '',
-    address: props.client.address || props.client.physical_address || '',
-    tax_number: props.client.tax_number || '',
-    notes: props.client.notes || '',
-});
-
-const submit = () => {
-    form.put(`/portal/clients/${props.client.id}`);
-};
-</script>
-
 <template>
     <ClinicLayout :title="`Edit Client: ${client.name}`">
         <div class="max-w-3xl mx-auto space-y-6">
@@ -124,3 +98,29 @@ const submit = () => {
         </div>
     </ClinicLayout>
 </template>
+
+<script setup>
+import { useForm, Link } from '@inertiajs/vue3';
+import ClinicLayout from '@/Layouts/ClinicLayout.vue';
+
+const props = defineProps({
+    client: {
+        type: Object,
+        required: true,
+    },
+});
+
+const form = useForm({
+    name: props.client.name || '',
+    client_type: props.client.client_type || 'individual',
+    phone: props.client.phone || props.client.phone_primary || '',
+    email: props.client.email || '',
+    address: props.client.address || props.client.physical_address || '',
+    tax_number: props.client.tax_number || '',
+    notes: props.client.notes || '',
+});
+
+const submit = () => {
+    form.put(`/portal/clients/${props.client.id}`);
+};
+</script>

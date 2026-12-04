@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\V1\Cases\DiagnosisController;
 use App\Http\Controllers\Api\V1\Client\ClientController;
 use App\Http\Controllers\Api\V1\Clinic\ClinicSettingsController;
 use App\Http\Controllers\Api\V1\Inventory\InventoryConsumeController;
+use App\Http\Controllers\Api\V1\Inventory\InventoryMovementsController;
 use App\Http\Controllers\Api\V1\Inventory\InventoryReceiveController;
 use App\Http\Controllers\Api\V1\Inventory\InventoryStockController;
 use App\Http\Controllers\Api\V1\Inventory\InventoryWasteController;
@@ -147,6 +148,7 @@ Route::middleware('tenant')->group(function (): void {
             Route::put('/inventory/products/{product}', [ProductController::class, 'update']);
             Route::delete('/inventory/products/{product}', [ProductController::class, 'destroy']);
             Route::get('/inventory/products/{product}/stock', InventoryStockController::class);
+            Route::get('/inventory/movements', InventoryMovementsController::class);
             Route::post('/inventory/receive', InventoryReceiveController::class);
 
             // State-Modifying Inventory Movements (Protected by Idempotency Key)

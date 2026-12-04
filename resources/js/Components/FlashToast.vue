@@ -1,36 +1,3 @@
-<script setup>
-import { ref, watch } from 'vue';
-import { usePage } from '@inertiajs/vue3';
-
-const page = usePage();
-const visible = ref(false);
-const message = ref('');
-const type = ref('success');
-
-watch(
-    () => page.props.flash,
-    (flash) => {
-        if (flash?.success) {
-            message.value = flash.success;
-            type.value = 'success';
-            visible.value = true;
-            setTimeout(() => (visible.value = false), 5000);
-        } else if (flash?.error) {
-            message.value = flash.error;
-            type.value = 'error';
-            visible.value = true;
-            setTimeout(() => (visible.value = false), 6000);
-        } else if (flash?.warning) {
-            message.value = flash.warning;
-            type.value = 'warning';
-            visible.value = true;
-            setTimeout(() => (visible.value = false), 5000);
-        }
-    },
-    { deep: true, immediate: true }
-);
-</script>
-
 <template>
     <div
         v-if="visible"
@@ -72,3 +39,36 @@ watch(
         </button>
     </div>
 </template>
+
+<script setup>
+import { ref, watch } from 'vue';
+import { usePage } from '@inertiajs/vue3';
+
+const page = usePage();
+const visible = ref(false);
+const message = ref('');
+const type = ref('success');
+
+watch(
+    () => page.props.flash,
+    (flash) => {
+        if (flash?.success) {
+            message.value = flash.success;
+            type.value = 'success';
+            visible.value = true;
+            setTimeout(() => (visible.value = false), 5000);
+        } else if (flash?.error) {
+            message.value = flash.error;
+            type.value = 'error';
+            visible.value = true;
+            setTimeout(() => (visible.value = false), 6000);
+        } else if (flash?.warning) {
+            message.value = flash.warning;
+            type.value = 'warning';
+            visible.value = true;
+            setTimeout(() => (visible.value = false), 5000);
+        }
+    },
+    { deep: true, immediate: true }
+);
+</script>

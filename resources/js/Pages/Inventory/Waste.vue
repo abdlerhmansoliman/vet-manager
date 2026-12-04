@@ -1,26 +1,3 @@
-<script setup>
-import { useForm, Link } from '@inertiajs/vue3';
-import ClinicLayout from '@/Layouts/ClinicLayout.vue';
-import ProductSelect from '@/Components/ProductSelect.vue';
-
-const props = defineProps({
-    products: {
-        type: Array,
-        default: () => [],
-    },
-});
-
-const form = useForm({
-    product_id: '',
-    amount_base_units: '',
-    reason: '',
-});
-
-const submit = () => {
-    form.post('/portal/inventory/waste');
-};
-</script>
-
 <template>
     <ClinicLayout title="Log Drug Waste">
         <div class="max-w-3xl mx-auto space-y-6">
@@ -107,3 +84,26 @@ const submit = () => {
         </div>
     </ClinicLayout>
 </template>
+
+<script setup>
+import { useForm, Link } from '@inertiajs/vue3';
+import ClinicLayout from '@/Layouts/ClinicLayout.vue';
+import ProductSelect from '@/Components/ProductSelect.vue';
+
+const props = defineProps({
+    products: {
+        type: Array,
+        default: () => [],
+    },
+});
+
+const form = useForm({
+    product_id: '',
+    amount_base_units: '',
+    reason: '',
+});
+
+const submit = () => {
+    form.post('/portal/inventory/waste');
+};
+</script>

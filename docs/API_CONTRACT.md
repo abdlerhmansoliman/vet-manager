@@ -1112,3 +1112,10 @@ Downloads all entities updated on the clinic server since the doctor's last chec
   }
 }
 ```
+
+
+### 7.5 Inventory Movement History (Immutable Ledger)
+- **Method**: `GET`
+- **Path**: `/api/v1/inventory/movements`
+- **Query Parameters**: `product_id`, `movement_type` (`receive`, `dispense`, `dose_administration`, `wastage_discard`, `audit_adjustment`, `transfer`), `search`, `date_from`, `date_to`, `per_page`
+- **Response `200 OK`**: Paginated list of immutable `inventory_movement_ledger` entries with `product`, `batch`, `container_identifier`, `quantity`, `balance_after`, `recorded_by`, `witnessed_by`, and `reason`.

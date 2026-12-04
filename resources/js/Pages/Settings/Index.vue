@@ -1,127 +1,3 @@
-<script setup>
-import { ref, watch } from 'vue';
-import { Head, useForm, router } from '@inertiajs/vue3';
-import ClinicLayout from '@/Layouts/ClinicLayout.vue';
-
-const props = defineProps({
-    clinicSettings: {
-        type: Object,
-        required: true,
-    },
-    canManageClinic: {
-        type: Boolean,
-        default: false,
-    },
-    timezones: {
-        type: Array,
-        default: () => ['UTC'],
-    },
-    currencies: {
-        type: Array,
-        default: () => ['USD', 'EGP', 'SAR', 'AED', 'EUR', 'GBP'],
-    },
-});
-
-const buildFormData = (s) => ({
-    name: s.name || '',
-    phone: s.phone || '',
-    email: s.email || '',
-    address: s.address || '',
-    website: s.website || '',
-    license_number: s.license_number || '',
-    tax_id: s.tax_id || '',
-    pdf_footer_note: s.pdf_footer_note || '',
-    timezone: s.timezone || 'UTC',
-    currency: s.currency || 'USD',
-    weight_unit: s.weight_unit || 'kg',
-    temperature_unit: s.temperature_unit || 'C',
-    default_locale: s.default_locale || 'en',
-    require_pin_to_sign: Boolean(s.require_pin_to_sign),
-    auto_deduct_inventory: s.auto_deduct_inventory !== undefined ? Boolean(s.auto_deduct_inventory) : true,
-    allow_negative_stock: Boolean(s.allow_negative_stock),
-    default_low_stock_threshold: s.default_low_stock_threshold ?? 5,
-    notify_on_emergency_triage: s.notify_on_emergency_triage !== undefined ? Boolean(s.notify_on_emergency_triage) : true,
-    notify_on_low_stock: s.notify_on_low_stock !== undefined ? Boolean(s.notify_on_low_stock) : true,
-    notify_on_visit_signed: s.notify_on_visit_signed !== undefined ? Boolean(s.notify_on_visit_signed) : true,
-});
-
-const form = useForm(buildFormData(props.clinicSettings));
-
-watch(
-    () => props.clinicSettings,
-    (next) => {
-        Object.assign(form, buildFormData(next));
-    },
-    { deep: true }
-);
-
-const logoForm = useForm({
-    logo: null,
-});
-
-const logoPreview = ref(null);
-const fileInput = ref(null);
-
-const revokePreview = () => {
-    if (logoPreview.value) {
-        URL.revokeObjectURL(logoPreview.value);
-        logoPreview.value = null;
-    }
-};
-
-const submitProfile = () => {
-    if (!props.canManageClinic) {
-        return;
-    }
-
-    form.put('/portal/settings/clinic', {
-        preserveScroll: true,
-    });
-};
-
-const onLogoSelected = (event) => {
-    const file = event.target.files?.[0];
-    if (!file) {
-        return;
-    }
-
-    revokePreview();
-    logoForm.logo = file;
-    logoPreview.value = URL.createObjectURL(file);
-};
-
-const submitLogo = () => {
-    if (!props.canManageClinic || !logoForm.logo) {
-        return;
-    }
-
-    logoForm.post('/portal/settings/clinic/logo', {
-        forceFormData: true,
-        preserveScroll: true,
-        onSuccess: () => {
-            logoForm.reset();
-            revokePreview();
-            if (fileInput.value) {
-                fileInput.value.value = '';
-            }
-        },
-    });
-};
-
-const removeLogo = () => {
-    if (!props.canManageClinic) {
-        return;
-    }
-
-    router.delete('/portal/settings/clinic/logo', {
-        preserveScroll: true,
-        onSuccess: () => {
-            revokePreview();
-        },
-    });
-};
-</script>
-
 <template>
     <Head :title="$t('Clinic Settings')" />
 
@@ -402,3 +278,127 @@ const removeLogo = () => {
         </div>
     </ClinicLayout>
 </template>
+
+<script setup>
+import { ref, watch } from 'vue';
+import { Head, useForm, router } from '@inertiajs/vue3';
+import ClinicLayout from '@/Layouts/ClinicLayout.vue';
+
+const props = defineProps({
+    clinicSettings: {
+        type: Object,
+        required: true,
+    },
+    canManageClinic: {
+        type: Boolean,
+        default: false,
+    },
+    timezones: {
+        type: Array,
+        default: () => ['UTC'],
+    },
+    currencies: {
+        type: Array,
+        default: () => ['USD', 'EGP', 'SAR', 'AED', 'EUR', 'GBP'],
+    },
+});
+
+const buildFormData = (s) => ({
+    name: s.name || '',
+    phone: s.phone || '',
+    email: s.email || '',
+    address: s.address || '',
+    website: s.website || '',
+    license_number: s.license_number || '',
+    tax_id: s.tax_id || '',
+    pdf_footer_note: s.pdf_footer_note || '',
+    timezone: s.timezone || 'UTC',
+    currency: s.currency || 'USD',
+    weight_unit: s.weight_unit || 'kg',
+    temperature_unit: s.temperature_unit || 'C',
+    default_locale: s.default_locale || 'en',
+    require_pin_to_sign: Boolean(s.require_pin_to_sign),
+    auto_deduct_inventory: s.auto_deduct_inventory !== undefined ? Boolean(s.auto_deduct_inventory) : true,
+    allow_negative_stock: Boolean(s.allow_negative_stock),
+    default_low_stock_threshold: s.default_low_stock_threshold ?? 5,
+    notify_on_emergency_triage: s.notify_on_emergency_triage !== undefined ? Boolean(s.notify_on_emergency_triage) : true,
+    notify_on_low_stock: s.notify_on_low_stock !== undefined ? Boolean(s.notify_on_low_stock) : true,
+    notify_on_visit_signed: s.notify_on_visit_signed !== undefined ? Boolean(s.notify_on_visit_signed) : true,
+});
+
+const form = useForm(buildFormData(props.clinicSettings));
+
+watch(
+    () => props.clinicSettings,
+    (next) => {
+        Object.assign(form, buildFormData(next));
+    },
+    { deep: true }
+);
+
+const logoForm = useForm({
+    logo: null,
+});
+
+const logoPreview = ref(null);
+const fileInput = ref(null);
+
+const revokePreview = () => {
+    if (logoPreview.value) {
+        URL.revokeObjectURL(logoPreview.value);
+        logoPreview.value = null;
+    }
+};
+
+const submitProfile = () => {
+    if (!props.canManageClinic) {
+        return;
+    }
+
+    form.put('/portal/settings/clinic', {
+        preserveScroll: true,
+    });
+};
+
+const onLogoSelected = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) {
+        return;
+    }
+
+    revokePreview();
+    logoForm.logo = file;
+    logoPreview.value = URL.createObjectURL(file);
+};
+
+const submitLogo = () => {
+    if (!props.canManageClinic || !logoForm.logo) {
+        return;
+    }
+
+    logoForm.post('/portal/settings/clinic/logo', {
+        forceFormData: true,
+        preserveScroll: true,
+        onSuccess: () => {
+            logoForm.reset();
+            revokePreview();
+            if (fileInput.value) {
+                fileInput.value.value = '';
+            }
+        },
+    });
+};
+
+const removeLogo = () => {
+    if (!props.canManageClinic) {
+        return;
+    }
+
+    router.delete('/portal/settings/clinic/logo', {
+        preserveScroll: true,
+        onSuccess: () => {
+            revokePreview();
+        },
+    });
+};
+</script>

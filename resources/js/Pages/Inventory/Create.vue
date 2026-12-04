@@ -1,40 +1,3 @@
-<script setup>
-import { watch } from 'vue';
-import { useForm, Link } from '@inertiajs/vue3';
-import ClinicLayout from '@/Layouts/ClinicLayout.vue';
-
-const form = useForm({
-    name: '',
-    sku: '',
-    base_unit: 'ml',
-    packaging_factor: '1.0000',
-    package_description: '',
-    reorder_threshold: '10.0000',
-    is_controlled: false,
-    controlled_schedule: 'uncontrolled',
-    description: '',
-});
-
-watch(() => form.is_controlled, (controlled) => {
-    if (controlled) {
-        if (!form.controlled_schedule || form.controlled_schedule === 'uncontrolled') {
-            form.controlled_schedule = 'schedule_ii';
-        }
-    } else {
-        form.controlled_schedule = 'uncontrolled';
-    }
-});
-
-const submit = () => {
-    if (!form.is_controlled) {
-        form.controlled_schedule = 'uncontrolled';
-    } else if (form.controlled_schedule === 'uncontrolled') {
-        form.controlled_schedule = 'schedule_ii';
-    }
-    form.post('/portal/inventory');
-};
-</script>
-
 <template>
     <ClinicLayout :title="$t('New Pharmaceutical Item')">
         <div class="max-w-4xl mx-auto space-y-6 pb-12">
@@ -309,3 +272,40 @@ const submit = () => {
         </div>
     </ClinicLayout>
 </template>
+
+<script setup>
+import { watch } from 'vue';
+import { useForm, Link } from '@inertiajs/vue3';
+import ClinicLayout from '@/Layouts/ClinicLayout.vue';
+
+const form = useForm({
+    name: '',
+    sku: '',
+    base_unit: 'ml',
+    packaging_factor: '1.0000',
+    package_description: '',
+    reorder_threshold: '10.0000',
+    is_controlled: false,
+    controlled_schedule: 'uncontrolled',
+    description: '',
+});
+
+watch(() => form.is_controlled, (controlled) => {
+    if (controlled) {
+        if (!form.controlled_schedule || form.controlled_schedule === 'uncontrolled') {
+            form.controlled_schedule = 'schedule_ii';
+        }
+    } else {
+        form.controlled_schedule = 'uncontrolled';
+    }
+});
+
+const submit = () => {
+    if (!form.is_controlled) {
+        form.controlled_schedule = 'uncontrolled';
+    } else if (form.controlled_schedule === 'uncontrolled') {
+        form.controlled_schedule = 'schedule_ii';
+    }
+    form.post('/portal/inventory');
+};
+</script>

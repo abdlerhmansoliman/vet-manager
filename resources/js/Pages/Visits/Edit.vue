@@ -1,26 +1,3 @@
-<script setup>
-import { useForm, Link } from '@inertiajs/vue3';
-import ClinicLayout from '@/Layouts/ClinicLayout.vue';
-
-const props = defineProps({
-    visit: {
-        type: Object,
-        required: true,
-    },
-});
-
-const form = useForm({
-    title: props.visit.title || '',
-    visit_type: props.visit.visit_type || 'outpatient',
-    reason_for_visit: props.visit.reason_for_visit || '',
-    visit_date: props.visit.visit_date ? props.visit.visit_date.substring(0, 16) : '',
-});
-
-const submit = () => {
-    form.put(`/portal/visits/${props.visit.id}`);
-};
-</script>
-
 <template>
     <ClinicLayout :title="`Edit Visit: ${visit.title}`">
         <div class="max-w-3xl mx-auto space-y-6">
@@ -111,3 +88,26 @@ const submit = () => {
         </div>
     </ClinicLayout>
 </template>
+
+<script setup>
+import { useForm, Link } from '@inertiajs/vue3';
+import ClinicLayout from '@/Layouts/ClinicLayout.vue';
+
+const props = defineProps({
+    visit: {
+        type: Object,
+        required: true,
+    },
+});
+
+const form = useForm({
+    title: props.visit.title || '',
+    visit_type: props.visit.visit_type || 'outpatient',
+    reason_for_visit: props.visit.reason_for_visit || '',
+    visit_date: props.visit.visit_date ? props.visit.visit_date.substring(0, 16) : '',
+});
+
+const submit = () => {
+    form.put(`/portal/visits/${props.visit.id}`);
+};
+</script>

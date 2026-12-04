@@ -1,12 +1,3 @@
-<script setup>
-defineProps({
-    allergies: {
-        type: [String, Array],
-        default: null,
-    },
-});
-</script>
-
 <template>
     <div
         v-if="allergies && (Array.isArray(allergies) ? allergies.length > 0 : allergies.trim().length > 0)"
@@ -27,3 +18,12 @@ defineProps({
         </div>
     </div>
 </template>
+
+<script setup>
+defineProps({
+    allergies: {
+        type: [String, Array],
+        default: null,
+    },
+});
+</script>

@@ -1,20 +1,3 @@
-<script setup>
-import { Link } from '@inertiajs/vue3';
-import ClinicLayout from '@/Layouts/ClinicLayout.vue';
-import StatusBadge from '@/Components/StatusBadge.vue';
-
-const props = defineProps({
-    client: {
-        type: Object,
-        required: true,
-    },
-    patients: {
-        type: Array,
-        default: () => [],
-    },
-});
-</script>
-
 <template>
     <ClinicLayout :title="`Client: ${client.name}`">
         <div class="space-y-6">
@@ -130,3 +113,20 @@ const props = defineProps({
         </div>
     </ClinicLayout>
 </template>
+
+<script setup>
+import { Link } from '@inertiajs/vue3';
+import ClinicLayout from '@/Layouts/ClinicLayout.vue';
+import StatusBadge from '@/Components/StatusBadge.vue';
+
+const props = defineProps({
+    client: {
+        type: Object,
+        required: true,
+    },
+    patients: {
+        type: Array,
+        default: () => [],
+    },
+});
+</script>

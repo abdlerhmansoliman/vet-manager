@@ -1,20 +1,3 @@
-<script setup>
-import { useForm, Link } from '@inertiajs/vue3';
-import ClinicLayout from '@/Layouts/ClinicLayout.vue';
-
-const form = useForm({
-    name: '',
-    email: '',
-    role: 'doctor',
-    password: '',
-    password_confirmation: '',
-});
-
-const submit = () => {
-    form.post('/portal/staff');
-};
-</script>
-
 <template>
     <ClinicLayout title="Add Staff Member">
         <div class="max-w-3xl mx-auto space-y-6">
@@ -134,3 +117,20 @@ const submit = () => {
         </div>
     </ClinicLayout>
 </template>
+
+<script setup>
+import { useForm, Link } from '@inertiajs/vue3';
+import ClinicLayout from '@/Layouts/ClinicLayout.vue';
+
+const form = useForm({
+    name: '',
+    email: '',
+    role: 'doctor',
+    password: '',
+    password_confirmation: '',
+});
+
+const submit = () => {
+    form.post('/portal/staff');
+};
+</script>

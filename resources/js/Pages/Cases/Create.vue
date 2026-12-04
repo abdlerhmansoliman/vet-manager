@@ -1,40 +1,3 @@
-<script setup>
-import { useForm, Link } from '@inertiajs/vue3';
-import ClinicLayout from '@/Layouts/ClinicLayout.vue';
-
-const props = defineProps({
-    patient: {
-        type: Object,
-        required: true,
-    },
-    vets: {
-        type: Array,
-        default: () => [],
-    },
-    priorities: {
-        type: Array,
-        default: () => ['routine', 'urgent', 'emergency_critical'],
-    },
-    caseTypes: {
-        type: Array,
-        default: () => ['outpatient', 'inpatient', 'field_farm_visit'],
-    },
-});
-
-const form = useForm({
-    patient_id: props.patient.id,
-    chief_complaint: '',
-    priority: 'routine',
-    case_type: 'outpatient',
-    primary_veterinarian_id: '',
-    provisional_diagnosis: '',
-});
-
-const submit = () => {
-    form.post('/portal/cases');
-};
-</script>
-
 <template>
     <ClinicLayout :title="`Open Case: ${patient.name_or_tag}`">
         <div class="max-w-3xl mx-auto space-y-6">
@@ -155,3 +118,40 @@ const submit = () => {
         </div>
     </ClinicLayout>
 </template>
+
+<script setup>
+import { useForm, Link } from '@inertiajs/vue3';
+import ClinicLayout from '@/Layouts/ClinicLayout.vue';
+
+const props = defineProps({
+    patient: {
+        type: Object,
+        required: true,
+    },
+    vets: {
+        type: Array,
+        default: () => [],
+    },
+    priorities: {
+        type: Array,
+        default: () => ['routine', 'urgent', 'emergency_critical'],
+    },
+    caseTypes: {
+        type: Array,
+        default: () => ['outpatient', 'inpatient', 'field_farm_visit'],
+    },
+});
+
+const form = useForm({
+    patient_id: props.patient.id,
+    chief_complaint: '',
+    priority: 'routine',
+    case_type: 'outpatient',
+    primary_veterinarian_id: '',
+    provisional_diagnosis: '',
+});
+
+const submit = () => {
+    form.post('/portal/cases');
+};
+</script>
