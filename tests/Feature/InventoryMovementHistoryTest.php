@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Enums\BaseUnit;
+use App\Enums\MeasurementBaseUnit;
 use App\Enums\StockMovementType;
 use App\Models\InventoryBatch;
 use App\Models\InventoryMovementLedger;
@@ -45,7 +45,7 @@ class InventoryMovementHistoryTest extends TestCase
             'id' => (string) Str::uuid(),
             'name' => 'Amoxicillin History Test',
             'sku' => 'AMOX-HIST-'.uniqid(),
-            'base_unit' => BaseUnit::Ml,
+            'base_unit' => MeasurementBaseUnit::Ml,
             'is_controlled' => false,
             'reorder_threshold' => '10.0000',
         ]);
