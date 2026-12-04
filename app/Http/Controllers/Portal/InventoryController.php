@@ -36,7 +36,7 @@ class InventoryController extends Controller
      */
     public function index(Request $request): Response
     {
-        $query = InventoryProduct::query()->with('batches')->latest();
+        $query = InventoryProduct::query()->with('batches');
 
         if ($request->filled('search')) {
             $search = '%'.trim((string) $request->input('search')).'%';
@@ -46,7 +46,13 @@ class InventoryController extends Controller
             });
         }
 
-        $products = $query->paginate(20)->withQueryString();
+        $allowedSorts = ['name', 'base_unit', 'reorder_threshold', 'created_at'];
+        $sortBy = in_array((string) $request->input('sort_by'), $allowedSorts, true)
+            ? (string) $request->input('sort_by')
+            : 'created_at';
+        $sortDir = strtolower((string) $request->input('sort_dir')) === 'asc' ? 'asc' : 'desc';
+
+        $products = $query->orderBy($sortBy, $sortDir)->paginate(20)->withQueryString();
 
         $formattedProducts = collect($products->items())->map(fn (InventoryProduct $p): array => [
             'id' => $p->id,
@@ -86,6 +92,12 @@ class InventoryController extends Controller
 
         return Inertia::render('Inventory/Index', [
             'products' => $formattedProducts,
+            'pagination' => [
+                'links' => $products->linkCollection()->toArray(),
+                'current_page' => $products->currentPage(),
+                'last_page' => $products->lastPage(),
+                'total' => $products->total(),
+            ],
             'stats' => $inventoryStats,
             'canEditBatches' => in_array($request->user()?->role, [StaffRole::Owner, StaffRole::HeadVet], true),
             'recentMovements' => collect($recentMovements->items())
@@ -94,6 +106,8 @@ class InventoryController extends Controller
                 ->all(),
             'filters' => [
                 'search' => (string) $request->input('search', ''),
+                'sort_by' => $sortBy,
+                'sort_dir' => $sortDir,
             ],
         ]);
     }
@@ -103,7 +117,7 @@ class InventoryController extends Controller
      */
     public function movements(Request $request, ListInventoryMovementsAction $action): Response
     {
-        $filters = $request->only(['product_id', 'movement_type', 'search', 'date_from', 'date_to']);
+        $filters = $request->only(['product_id', 'movement_type', 'search', 'date_from', 'date_to', 'sort_by', 'sort_dir']);
         $paginator = $action->execute($filters, 25);
 
         $products = InventoryProduct::query()
@@ -126,6 +140,8 @@ class InventoryController extends Controller
                 'search' => (string) ($filters['search'] ?? ''),
                 'date_from' => (string) ($filters['date_from'] ?? ''),
                 'date_to' => (string) ($filters['date_to'] ?? ''),
+                'sort_by' => in_array((string) ($filters['sort_by'] ?? ''), ['created_at', 'movement_type', 'quantity', 'balance_after'], true) ? (string) $filters['sort_by'] : 'created_at',
+                'sort_dir' => strtolower((string) ($filters['sort_dir'] ?? '')) === 'asc' ? 'asc' : 'desc',
             ],
         ]);
     }

@@ -17,6 +17,12 @@ class ListInventoryMovementsAction
      */
     public function execute(array $filters = [], int $perPage = 25): LengthAwarePaginator
     {
+        $allowedSorts = ['created_at', 'movement_type', 'quantity', 'balance_after'];
+        $sortBy = in_array((string) ($filters['sort_by'] ?? ''), $allowedSorts, true)
+            ? (string) $filters['sort_by']
+            : 'created_at';
+        $sortDir = strtolower((string) ($filters['sort_dir'] ?? '')) === 'asc' ? 'asc' : 'desc';
+
         $query = InventoryMovementLedger::query()
             ->with([
                 'product:id,name,sku,base_unit,is_controlled',
@@ -25,8 +31,8 @@ class ListInventoryMovementsAction
                 'recordedBy:id,name',
                 'witnessedBy:id,name',
             ])
-            ->orderByDesc('created_at')
-            ->orderByDesc('id');
+            ->orderBy($sortBy, $sortDir)
+            ->orderBy('id', $sortDir);
 
         if (! empty($filters['product_id'])) {
             $query->where('product_id', (string) $filters['product_id']);

@@ -166,107 +166,102 @@
             </div>
 
             <!-- PATIENTS TABLE -->
-            <div class="rounded-2xl bg-white border border-stone-200/80 shadow-2xs overflow-hidden">
-                <div v-if="patients.length === 0" class="py-16 text-center text-stone-500 text-xs sm:text-sm">
-                    <p class="font-semibold">{{ $t('No patient records found matching the criteria.') }}</p>
-                    <Link
-                        href="/portal/patients/create"
-                        class="mt-3 inline-block px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition"
-                    >
-                        {{ $t('Register First Patient') }}
-                    </Link>
-                </div>
+            <DataTable
+                :columns="patientColumns"
+                :rows="patients"
+                :pagination="pagination"
+                :sort-by="filters.sort_by || 'created_at'"
+                :sort-dir="filters.sort_dir || 'desc'"
+                @sort="handleSort"
+            >
+                <template #cell-name_or_tag="{ row: p }">
+                    <div class="flex items-center space-x-2.5 rtl:space-x-reverse">
+                        <div class="w-9 h-9 rounded-xl bg-stone-100 text-stone-700 font-bold flex items-center justify-center text-xs shrink-0 border border-stone-200">
+                            {{ p.name_or_tag.charAt(0).toUpperCase() }}
+                        </div>
+                        <div>
+                            <div class="flex items-center space-x-1.5 rtl:space-x-reverse">
+                                <Link :href="`/portal/patients/${p.id}`" class="font-bold text-stone-900 hover:text-emerald-700 transition">
+                                    {{ p.name_or_tag }}
+                                </Link>
+                                <span
+                                    v-if="p.high_risk_allergies"
+                                    class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200 inline-flex items-center space-x-1 rtl:space-x-reverse"
+                                    :title="p.high_risk_allergies"
+                                >
+                                    <svg class="w-3 h-3 text-rose-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                    </svg>
+                                    <span>{{ $t('Allergies') }}</span>
+                                </span>
+                            </div>
+                            <span class="text-[11px] text-stone-400 capitalize block mt-0.5">
+                                {{ p.gender ? p.gender.replace('_', ' ') : $t('Unknown') }}
+                            </span>
+                        </div>
+                    </div>
+                </template>
 
-                <div v-else class="overflow-x-auto">
-                    <table class="w-full text-start text-xs sm:text-sm">
-                        <thead class="bg-stone-50 text-stone-500 font-bold uppercase tracking-wider text-[11px] border-b border-stone-200">
-                            <tr>
-                                <th class="py-3.5 px-4 text-start">{{ $t('Patient / Tag') }}</th>
-                                <th class="py-3.5 px-4 text-start">{{ $t('Species & Breed') }}</th>
-                                <th class="py-3.5 px-4 text-start">{{ $t('Owner / Account') }}</th>
-                                <th class="py-3.5 px-4 text-start">{{ $t('Weight & Identification') }}</th>
-                                <th class="py-3.5 px-4 text-start">{{ $t('Clinical Status') }}</th>
-                                <th class="py-3.5 px-4 text-end">{{ $t('Actions') }}</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-stone-100">
-                            <tr v-for="p in patients" :key="p.id" class="hover:bg-stone-50/70 transition">
-                                <td class="py-3.5 px-4">
-                                    <div class="flex items-center space-x-2.5 rtl:space-x-reverse">
-                                        <div class="w-9 h-9 rounded-xl bg-stone-100 text-stone-700 font-bold flex items-center justify-center text-xs shrink-0 border border-stone-200">
-                                            {{ p.name_or_tag.charAt(0).toUpperCase() }}
-                                        </div>
-                                        <div>
-                                            <div class="flex items-center space-x-1.5 rtl:space-x-reverse">
-                                                <Link :href="`/portal/patients/${p.id}`" class="font-bold text-stone-900 hover:text-emerald-700 transition">
-                                                    {{ p.name_or_tag }}
-                                                </Link>
-                                                <!-- High-Risk Allergy Warning Badge -->
-                                                <span
-                                                    v-if="p.high_risk_allergies"
-                                                    class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200 inline-flex items-center space-x-1 rtl:space-x-reverse"
-                                                    :title="p.high_risk_allergies"
-                                                >
-                                                    <svg class="w-3 h-3 text-rose-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                                                    </svg>
-                                                    <span>{{ $t('Allergies') }}</span>
-                                                </span>
-                                            </div>
-                                            <span class="text-[11px] text-stone-400 capitalize block mt-0.5">
-                                                {{ p.gender ? p.gender.replace('_', ' ') : $t('Unknown') }}
-                                            </span>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td class="py-3.5 px-4">
-                                    <span class="font-bold text-stone-800 block">{{ p.species }}</span>
-                                    <span class="text-[11px] text-stone-500 block">{{ p.breed || $t('Mixed / Unspecified') }}</span>
-                                </td>
-                                <td class="py-3.5 px-4">
-                                    <Link
-                                        v-if="p.client"
-                                        :href="`/portal/clients/${p.client.id}`"
-                                        class="font-semibold text-stone-900 hover:text-emerald-700 transition block"
-                                    >
-                                        {{ p.client.name }}
-                                    </Link>
-                                    <span v-else class="text-stone-400">—</span>
-                                    <span class="text-[11px] text-stone-400 font-mono block">
-                                        {{ p.client?.phone_primary || p.client?.phone || '' }}
-                                    </span>
-                                </td>
-                                <td class="py-3.5 px-4 font-mono text-xs text-stone-700">
-                                    <div>
-                                        <span v-if="p.current_weight_kg" class="font-semibold text-stone-900 font-sans">
-                                            {{ p.current_weight_kg }} kg
-                                        </span>
-                                        <span v-else class="text-stone-400 font-sans">—</span>
-                                    </div>
-                                    <span v-if="p.microchip_number" class="text-[11px] text-stone-500 block">
-                                        ID: {{ p.microchip_number }}
-                                    </span>
-                                    <span v-else-if="p.ear_tag_id" class="text-[11px] text-stone-500 block">
-                                        Tag: {{ p.ear_tag_id }}
-                                    </span>
-                                </td>
-                                <td class="py-3.5 px-4">
-                                    <StatusBadge :status="p.status || 'active'" />
-                                </td>
-                                <td class="py-3.5 px-4 text-end">
-                                    <Link
-                                        :href="`/portal/patients/${p.id}`"
-                                        class="px-3 py-1.5 rounded-lg text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition inline-flex items-center space-x-1 rtl:space-x-reverse"
-                                    >
-                                        <span>{{ $t('Open Profile (L1)') }}</span>
-                                        <span class="rtl:rotate-180">&rarr;</span>
-                                    </Link>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+                <template #cell-species="{ row: p }">
+                    <span class="font-bold text-stone-800 block">{{ p.species }}</span>
+                    <span class="text-[11px] text-stone-500 block">{{ p.breed || $t('Mixed / Unspecified') }}</span>
+                </template>
+
+                <template #cell-client="{ row: p }">
+                    <Link
+                        v-if="p.client"
+                        :href="`/portal/clients/${p.client.id}`"
+                        class="font-semibold text-stone-900 hover:text-emerald-700 transition block"
+                    >
+                        {{ p.client.name }}
+                    </Link>
+                    <span v-else class="text-stone-400">—</span>
+                    <span class="text-[11px] text-stone-400 font-mono block">
+                        {{ p.client?.phone_primary || p.client?.phone || '' }}
+                    </span>
+                </template>
+
+                <template #cell-current_weight_kg="{ row: p }">
+                    <div class="font-mono text-xs text-stone-700">
+                        <span v-if="p.current_weight_kg" class="font-semibold text-stone-900 font-sans">
+                            {{ p.current_weight_kg }} kg
+                        </span>
+                        <span v-else class="text-stone-400 font-sans">—</span>
+                    </div>
+                    <span v-if="p.microchip_number" class="text-[11px] text-stone-500 font-mono block">
+                        ID: {{ p.microchip_number }}
+                    </span>
+                    <span v-else-if="p.ear_tag_id" class="text-[11px] text-stone-500 font-mono block">
+                        Tag: {{ p.ear_tag_id }}
+                    </span>
+                </template>
+
+                <template #cell-status="{ row: p }">
+                    <StatusBadge :status="p.status || 'active'" />
+                </template>
+
+                <template #cell-actions="{ row: p }">
+                    <Link
+                        :href="`/portal/patients/${p.id}`"
+                        class="px-3 py-1.5 rounded-lg text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition inline-flex items-center space-x-1 rtl:space-x-reverse"
+                    >
+                        <span>{{ $t('Open Profile (L1)') }}</span>
+                        <span class="rtl:rotate-180">&rarr;</span>
+                    </Link>
+                </template>
+
+                <template #empty>
+                    <div class="py-6 text-center text-stone-500">
+                        <p class="font-semibold">{{ $t('No patient records found matching the criteria.') }}</p>
+                        <Link
+                            href="/portal/patients/create"
+                            class="mt-3 inline-block px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition"
+                        >
+                            {{ $t('Register First Patient') }}
+                        </Link>
+                    </div>
+                </template>
+            </DataTable>
         </div>
     </ClinicLayout>
 </template>
@@ -276,11 +271,17 @@ import { ref, computed } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import ClinicLayout from '@/Layouts/ClinicLayout.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
+import DataTable from '@/Components/DataTable.vue';
+import { trans } from 'laravel-vue-i18n';
 
 const props = defineProps({
     patients: {
         type: Array,
         default: () => [],
+    },
+    pagination: {
+        type: Object,
+        default: () => null,
     },
     species_stats: {
         type: Object,
@@ -288,24 +289,39 @@ const props = defineProps({
     },
     filters: {
         type: Object,
-        default: () => ({ search: '', species: '', status: '' }),
+        default: () => ({ search: '', species: '', status: '', sort_by: 'created_at', sort_dir: 'desc' }),
     },
 });
+
+const patientColumns = computed(() => [
+    { key: 'name_or_tag', label: trans('Patient / Tag'), sortable: true },
+    { key: 'species', label: trans('Species & Breed'), sortable: true },
+    { key: 'client', label: trans('Owner / Account') },
+    { key: 'current_weight_kg', label: trans('Weight & Identification'), sortable: true },
+    { key: 'status', label: trans('Clinical Status'), sortable: true },
+    { key: 'actions', label: trans('Actions'), align: 'end' },
+]);
 
 const search = ref(props.filters.search || '');
 const selectedSpecies = ref(props.filters.species || '');
 const selectedStatus = ref(props.filters.status || '');
 
-const handleFilter = () => {
+const handleFilter = (extra = {}) => {
     router.get(
         '/portal/patients',
         {
             search: search.value,
             species: selectedSpecies.value,
             status: selectedStatus.value,
+            sort_by: extra.sort_by ?? props.filters.sort_by,
+            sort_dir: extra.sort_dir ?? props.filters.sort_dir,
         },
         { preserveState: true, replace: true }
     );
+};
+
+const handleSort = ({ key, dir }) => {
+    handleFilter({ sort_by: key, sort_dir: dir });
 };
 
 const selectSpeciesTab = (sp) => {

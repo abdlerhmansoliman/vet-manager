@@ -28,7 +28,7 @@ class PatientController extends Controller
      */
     public function index(Request $request): Response
     {
-        $query = Patient::query()->with(['client', 'cases'])->latest();
+        $query = Patient::query()->with(['client', 'cases']);
 
         if ($request->filled('search')) {
             $search = '%'.trim((string) $request->input('search')).'%';
@@ -50,7 +50,13 @@ class PatientController extends Controller
             $query->where('status', (string) $request->input('status'));
         }
 
-        $patients = $query->paginate(20)->withQueryString();
+        $allowedSorts = ['name_or_tag', 'species', 'current_weight_kg', 'status', 'created_at'];
+        $sortBy = in_array((string) $request->input('sort_by'), $allowedSorts, true)
+            ? (string) $request->input('sort_by')
+            : 'created_at';
+        $sortDir = strtolower((string) $request->input('sort_dir')) === 'asc' ? 'asc' : 'desc';
+
+        $patients = $query->orderBy($sortBy, $sortDir)->paginate(20)->withQueryString();
 
         $stats = Patient::query()
             ->toBase()
@@ -99,11 +105,19 @@ class PatientController extends Controller
 
         return Inertia::render('Patients/Index', [
             'patients' => $formattedPatients,
+            'pagination' => [
+                'links' => $patients->linkCollection()->toArray(),
+                'current_page' => $patients->currentPage(),
+                'last_page' => $patients->lastPage(),
+                'total' => $patients->total(),
+            ],
             'species_stats' => $speciesStats,
             'filters' => [
                 'search' => (string) $request->input('search', ''),
                 'species' => (string) $request->input('species', ''),
                 'status' => (string) $request->input('status', ''),
+                'sort_by' => $sortBy,
+                'sort_dir' => $sortDir,
             ],
         ]);
     }
