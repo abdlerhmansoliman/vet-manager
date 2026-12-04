@@ -70,7 +70,7 @@ class AuthController extends Controller
             'name' => $t->name,
             'slug' => $t->slug,
             'subdomain' => $t->slug,
-            'plan' => is_object($t->plan) ? $t->plan->value : (string) $t->plan,
+            'plan' => $t->planName(),
             'role' => $t->pivot_role ?? 'Doctor',
         ])->values()->all();
 
@@ -108,7 +108,7 @@ class AuthController extends Controller
                 'name' => $tenant->name,
                 'slug' => $tenant->slug,
                 'subdomain' => $tenant->slug,
-                'plan' => is_object($tenant->plan) ? $tenant->plan->value : (string) $tenant->plan,
+                'plan' => $tenant->planName(),
             ]],
             'discoveredEmail' => strtolower(trim((string) $validated['email'])),
         ]);
