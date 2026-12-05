@@ -236,4 +236,75 @@ class RbacAndCaseAssignmentTest extends TestCase
         $this->assertNull(Role::query()->find($created->id));
         app(TenantManager::class)->reset();
     }
+
+    public function test_owner_can_add_additional_doctor_who_can_then_edit_case_and_create_visit(): void
+    {
+        app(TenantManager::class)->switch($this->tenant);
+
+        $otherDoctor = User::query()->create([
+            'id' => (string) Str::uuid(),
+            'name' => 'Dr. Unassigned Vet',
+            'email' => 'unassigned.vet.'.Str::uuid().'@alphavet.com',
+            'password' => Hash::make('password123'),
+            'role' => StaffRole::Doctor,
+            'is_active' => true,
+        ]);
+        app(TenantManager::class)->reset();
+
+        $ownerToken = $this->owner->createToken('test')->plainTextToken;
+        $doctorToken = $this->doctor->createToken('test')->plainTextToken;
+        $otherToken = $otherDoctor->createToken('test')->plainTextToken;
+
+        // Owner opens case with owner as primary and $this->doctor as additional doctor
+        $createRes = $this->withHeader('X-Tenant-ID', 'alphavet')
+            ->withToken($ownerToken)
+            ->postJson('/api/v1/cases', [
+                'patient_id' => $this->patient->id,
+                'primary_veterinarian_id' => $this->owner->id,
+                'assigned_veterinarian_ids' => [$this->doctor->id],
+                'chief_complaint' => 'Collaborative surgical case',
+            ]);
+
+        $createRes->assertStatus(201);
+        $caseId = $createRes->json('data.id');
+        $this->assertContains($this->doctor->id, $createRes->json('data.assigned_veterinarian_ids'));
+
+        // Unassigned doctor cannot edit case or create visit
+        $this->app['auth']->forgetGuards();
+        $this->withHeader('X-Tenant-ID', 'alphavet')
+            ->withToken($otherToken)
+            ->putJson("/api/v1/cases/{$caseId}", [
+                'chief_complaint' => 'Tampered',
+                'case_type' => 'outpatient',
+                'status' => 'open',
+                'priority' => 'routine',
+            ])
+            ->assertStatus(403);
+
+        $this->withHeader('X-Tenant-ID', 'alphavet')
+            ->withToken($otherToken)
+            ->postJson("/api/v1/cases/{$caseId}/visits", [
+                'title' => 'Unauthorized Visit',
+            ])
+            ->assertStatus(403);
+
+        // Additional assigned doctor CAN edit case and CAN create visit
+        $this->app['auth']->forgetGuards();
+        $this->withHeader('X-Tenant-ID', 'alphavet')
+            ->withToken($doctorToken)
+            ->putJson("/api/v1/cases/{$caseId}", [
+                'chief_complaint' => 'Updated by co-attending doctor',
+                'case_type' => 'outpatient',
+                'status' => 'open',
+                'priority' => 'urgent',
+            ])
+            ->assertOk();
+
+        $this->withHeader('X-Tenant-ID', 'alphavet')
+            ->withToken($doctorToken)
+            ->postJson("/api/v1/cases/{$caseId}/visits", [
+                'title' => 'Co-Attending Follow-up Visit',
+            ])
+            ->assertStatus(201);
+    }
 }

@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -62,6 +63,35 @@ class ClinicalCase extends Model
     public function primaryVeterinarian(): BelongsTo
     {
         return $this->belongsTo(User::class, 'primary_veterinarian_id');
+    }
+
+    /**
+     * Additional doctors assigned to collaborate on this clinical case.
+     */
+    public function assignedVeterinarians(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'case_veterinarians', 'case_id', 'user_id')
+            ->withTimestamps();
+    }
+
+    /**
+     * Determine whether the given user is the primary vet or an assigned doctor on this case.
+     */
+    public function isAssignedTo(?User $user): bool
+    {
+        if (! $user instanceof User) {
+            return false;
+        }
+
+        if ((string) $this->primary_veterinarian_id === (string) $user->id) {
+            return true;
+        }
+
+        if ($this->relationLoaded('assignedVeterinarians')) {
+            return $this->assignedVeterinarians->contains('id', $user->id);
+        }
+
+        return $this->assignedVeterinarians()->where('users.id', $user->id)->exists();
     }
 
     public function diagnoses(): HasMany

@@ -21,6 +21,12 @@ class ClinicalCaseTransformer extends Transformer
             'patient' => $item->relationLoaded('patient') ? PatientTransformer::item($item->patient) : null,
             'primary_veterinarian_id' => $item->primary_veterinarian_id,
             'primary_veterinarian' => $item->relationLoaded('primaryVeterinarian') ? StaffTransformer::item($item->primaryVeterinarian) : null,
+            'assigned_veterinarian_ids' => $item->relationLoaded('assignedVeterinarians')
+                ? $item->assignedVeterinarians->pluck('id')->values()->all()
+                : $item->assignedVeterinarians()->pluck('users.id')->values()->all(),
+            'assigned_veterinarians' => $item->relationLoaded('assignedVeterinarians')
+                ? StaffTransformer::items($item->assignedVeterinarians)
+                : [],
             'case_type' => $item->case_type->value,
             'case_type_label' => $item->case_type->label(),
             'status' => $item->status->value,

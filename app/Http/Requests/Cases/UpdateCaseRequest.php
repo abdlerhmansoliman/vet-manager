@@ -9,6 +9,7 @@ use App\Enums\CasePriority;
 use App\Enums\CaseStatus;
 use App\Enums\CaseType;
 use App\Models\ClinicalCase;
+use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Enum;
@@ -17,7 +18,20 @@ class UpdateCaseRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        $user = $this->user();
+        if (! $user instanceof User) {
+            return false;
+        }
+
+        if ($user->hasPermission('cases.update_any')) {
+            return true;
+        }
+
+        $case = $this->route('case');
+
+        return $user->hasPermission('cases.update_own')
+            && $case instanceof ClinicalCase
+            && $case->isAssignedTo($user);
     }
 
     protected function prepareForValidation(): void
@@ -27,6 +41,7 @@ class UpdateCaseRequest extends FormRequest
         $canAssignDoctor = $user?->hasPermission('cases.assign_doctor') ?? false;
 
         if (! $canAssignDoctor) {
+            $this->request->remove('assigned_veterinarian_ids');
             if ($case instanceof ClinicalCase && $case->primary_veterinarian_id) {
                 $this->merge(['primary_veterinarian_id' => (string) $case->primary_veterinarian_id]);
             } elseif ($user?->id) {
@@ -52,6 +67,8 @@ class UpdateCaseRequest extends FormRequest
     {
         return [
             'primary_veterinarian_id' => ['required', 'string', 'uuid', 'exists:tenant.users,id'],
+            'assigned_veterinarian_ids' => ['sometimes', 'array'],
+            'assigned_veterinarian_ids.*' => ['string', 'uuid', 'exists:tenant.users,id'],
             'chief_complaint' => ['required', 'string', 'max:255'],
             'case_type' => ['required', new Enum(CaseType::class)],
             'status' => ['required', new Enum(CaseStatus::class)],

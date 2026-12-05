@@ -136,7 +136,44 @@ enum StaffRole: string
             $permissions[] = 'billing.manage';
         }
 
-        return $permissions;
+        if (in_array($this, [self::Owner, self::HeadVet], true)) {
+            array_push(
+                $permissions,
+                'patients.create',
+                'patients.update_demographics',
+                'patients.update_clinical',
+                'cases.create',
+                'cases.update_own',
+                'cases.update_any',
+                'visits.create_own',
+                'visits.create_any',
+                'visits.update_own',
+                'visits.update_any',
+                'visits.sign',
+            );
+        } elseif ($this->isDoctor()) {
+            array_push(
+                $permissions,
+                'patients.create',
+                'patients.update_demographics',
+                'patients.update_clinical',
+                'cases.create',
+                'cases.update_own',
+                'visits.create_own',
+                'visits.update_own',
+                'visits.sign',
+            );
+        } elseif ($this->isAssistant()) {
+            $permissions[] = 'patients.update_clinical';
+        } elseif ($this->isCounter()) {
+            array_push(
+                $permissions,
+                'patients.create',
+                'patients.update_demographics',
+            );
+        }
+
+        return array_values(array_unique($permissions));
     }
 
     /**

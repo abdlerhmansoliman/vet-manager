@@ -45,7 +45,23 @@ class SyncController extends Controller
         $clients = $fetchDeltas('clients');
         $patients = $fetchDeltas('patients');
         $species = DB::getSchemaBuilder()->hasTable('species') ? $fetchDeltas('species') : collect();
-        $cases = $fetchDeltas('cases');
+        $casesRaw = $fetchDeltas('cases');
+        $caseVetMap = [];
+        if ($casesRaw->isNotEmpty() && DB::getSchemaBuilder()->hasTable('case_veterinarians')) {
+            $caseIds = $casesRaw->pluck('id')->all();
+            $rows = DB::table('case_veterinarians')
+                ->whereIn('case_id', $caseIds)
+                ->get(['case_id', 'user_id']);
+            foreach ($rows as $row) {
+                $caseVetMap[(string) $row->case_id][] = (string) $row->user_id;
+            }
+        }
+        $cases = $casesRaw->map(function ($case) use ($caseVetMap): array {
+            $arr = (array) $case;
+            $arr['assigned_veterinarian_ids'] = $caseVetMap[(string) ($arr['id'] ?? '')] ?? [];
+
+            return $arr;
+        });
         $visits = DB::getSchemaBuilder()->hasTable('visits') ? $fetchDeltas('visits') : collect();
         $notesRaw = $fetchDeltas('clinical_progress_notes');
         $doses = collect();

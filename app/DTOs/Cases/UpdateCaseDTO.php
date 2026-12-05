@@ -10,6 +10,9 @@ use App\Enums\CaseType;
 
 final readonly class UpdateCaseDTO
 {
+    /**
+     * @param  list<string>|null  $assignedVeterinarianIds
+     */
     public function __construct(
         public string $primaryVeterinarianId,
         public string $chiefComplaint,
@@ -18,6 +21,7 @@ final readonly class UpdateCaseDTO
         public CasePriority $priority,
         public ?string $provisionalDiagnosis = null,
         public ?string $finalDiagnosis = null,
+        public ?array $assignedVeterinarianIds = null,
     ) {}
 
     /**
@@ -37,6 +41,10 @@ final readonly class UpdateCaseDTO
             ? $data['priority']
             : CasePriority::from((string) $data['priority']);
 
+        $assignedIds = array_key_exists('assigned_veterinarian_ids', $data) && is_array($data['assigned_veterinarian_ids'])
+            ? array_values(array_unique(array_map('strval', $data['assigned_veterinarian_ids'])))
+            : null;
+
         return new self(
             primaryVeterinarianId: (string) $data['primary_veterinarian_id'],
             chiefComplaint: trim((string) $data['chief_complaint']),
@@ -45,6 +53,7 @@ final readonly class UpdateCaseDTO
             priority: $priority,
             provisionalDiagnosis: isset($data['provisional_diagnosis']) ? trim((string) $data['provisional_diagnosis']) : null,
             finalDiagnosis: isset($data['final_diagnosis']) ? trim((string) $data['final_diagnosis']) : null,
+            assignedVeterinarianIds: $assignedIds,
         );
     }
 }

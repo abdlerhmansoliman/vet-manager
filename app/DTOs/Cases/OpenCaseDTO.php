@@ -9,6 +9,9 @@ use App\Enums\CaseType;
 
 final readonly class OpenCaseDTO
 {
+    /**
+     * @param  list<string>  $assignedVeterinarianIds
+     */
     public function __construct(
         public string $patientId,
         public string $primaryVeterinarianId,
@@ -16,6 +19,7 @@ final readonly class OpenCaseDTO
         public CaseType $caseType = CaseType::Outpatient,
         public CasePriority $priority = CasePriority::Routine,
         public ?string $provisionalDiagnosis = null,
+        public array $assignedVeterinarianIds = [],
     ) {}
 
     /**
@@ -35,6 +39,10 @@ final readonly class OpenCaseDTO
                 : CasePriority::from((string) $data['priority']))
             : CasePriority::Routine;
 
+        $assignedIds = isset($data['assigned_veterinarian_ids']) && is_array($data['assigned_veterinarian_ids'])
+            ? array_values(array_unique(array_map('strval', $data['assigned_veterinarian_ids'])))
+            : [];
+
         return new self(
             patientId: (string) $data['patient_id'],
             primaryVeterinarianId: (string) $data['primary_veterinarian_id'],
@@ -42,6 +50,7 @@ final readonly class OpenCaseDTO
             caseType: $caseType,
             priority: $priority,
             provisionalDiagnosis: isset($data['provisional_diagnosis']) ? trim((string) $data['provisional_diagnosis']) : null,
+            assignedVeterinarianIds: $assignedIds,
         );
     }
 }

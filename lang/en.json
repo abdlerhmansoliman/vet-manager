@@ -651,5 +651,8 @@
     "Save Role Permissions": "Save Role Permissions",
     "Create Custom Role": "Create Custom Role",
     "Role Key (slug)": "Role Key (slug)",
-    "Create Role": "Create Role"
+    "Create Role": "Create Role",
+    "Additional Doctors": "Additional Doctors",
+    "Additional Doctors:": "Additional Doctors:",
+    "Select additional doctors...": "Select additional doctors..."
 }

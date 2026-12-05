@@ -114,6 +114,21 @@
                         </div>
                     </div>
 
+                    <!-- Additional Co-Attending Doctors -->
+                    <div v-if="canAssignDoctor">
+                        <label for="assigned_veterinarian_ids" class="block text-xs font-bold text-stone-700 uppercase tracking-wider">
+                            {{ $t('Additional Doctors') }}
+                        </label>
+                        <VetSelect
+                            input-id="assigned_veterinarian_ids"
+                            v-model="form.assigned_veterinarian_ids"
+                            :vets="vets"
+                            :multiple="true"
+                            :exclude-ids="form.primary_veterinarian_id ? [form.primary_veterinarian_id] : []"
+                            :error="form.errors.assigned_veterinarian_ids"
+                        />
+                    </div>
+
                     <div>
                         <label for="final_diagnosis" class="block text-xs font-bold text-emerald-800 uppercase tracking-wider">
                             Final Confirmed Diagnosis
@@ -196,6 +211,7 @@ const form = useForm({
     case_type: currentCase.case_type || 'outpatient',
     status: currentCase.status || 'open',
     primary_veterinarian_id: currentCase.primary_veterinarian_id || '',
+    assigned_veterinarian_ids: (currentCase.assigned_veterinarians || []).map((v) => v.id),
     provisional_diagnosis: currentCase.provisional_diagnosis || '',
     final_diagnosis: currentCase.final_diagnosis || '',
 });

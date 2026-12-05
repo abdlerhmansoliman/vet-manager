@@ -14,7 +14,7 @@ class CreatePatientRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return $this->user()?->hasPermission('patients.create') ?? false;
     }
 
     protected function prepareForValidation(): void
