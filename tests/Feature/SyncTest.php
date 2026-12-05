@@ -135,22 +135,47 @@ class SyncTest extends TestCase
         $this->assertEquals($case->id, $matched['clinical_case_id']);
     }
 
-    public function test_push_returns_202_accepted_and_dispatches_job(): void
+    public function test_push_returns_200_with_results_for_standard_batch(): void
     {
-        Queue::fake([ProcessSyncMutationsJob::class]);
-
         $response = $this->withHeader('X-Tenant-ID', 'alphavet')
             ->withHeader('Authorization', "Bearer {$this->token}")
             ->postJson('/api/v1/sync/push', [
                 'mutations' => [
                     [
-                        'mutation_id' => 'mut-async-01',
+                        'mutation_id' => 'mut-sync-01',
                         'entity_type' => 'client',
                         'entity_id' => (string) Str::uuid(),
                         'action' => 'create',
-                        'payload' => ['name' => 'Async Queued Client'],
+                        'payload' => ['name' => 'Sync Immediate Client'],
                     ],
                 ],
+            ]);
+
+        $response->assertStatus(200)
+            ->assertJsonPath('status', 'completed')
+            ->assertJsonPath('results.0.status', 'applied')
+            ->assertJsonStructure(['status', 'batch_id', 'results', 'message']);
+    }
+
+    public function test_push_returns_202_accepted_and_dispatches_job_for_large_batch(): void
+    {
+        Queue::fake([ProcessSyncMutationsJob::class]);
+
+        $mutations = [];
+        for ($i = 0; $i < 201; $i++) {
+            $mutations[] = [
+                'mutation_id' => "mut-async-{$i}",
+                'entity_type' => 'client',
+                'entity_id' => (string) Str::uuid(),
+                'action' => 'create',
+                'payload' => ['name' => "Async Queued Client {$i}"],
+            ];
+        }
+
+        $response = $this->withHeader('X-Tenant-ID', 'alphavet')
+            ->withHeader('Authorization', "Bearer {$this->token}")
+            ->postJson('/api/v1/sync/push', [
+                'mutations' => $mutations,
             ]);
 
         $response->assertStatus(202)
@@ -161,7 +186,7 @@ class SyncTest extends TestCase
 
         Queue::assertPushed(ProcessSyncMutationsJob::class, function (ProcessSyncMutationsJob $job) use ($batchId): bool {
             return $job->batchId === $batchId
-                && count($job->mutations) === 1
+                && count($job->mutations) === 201
                 && $job->userId === $this->veterinarian->id;
         });
     }
@@ -186,7 +211,7 @@ class SyncTest extends TestCase
                 ],
             ]);
 
-        $response->assertStatus(202);
+        $response->assertStatus(200);
         $batchId = $response->json('batch_id');
 
         Event::assertDispatched(SyncBatchCompletedEvent::class, function (SyncBatchCompletedEvent $event) use ($batchId): bool {
@@ -220,7 +245,7 @@ class SyncTest extends TestCase
                 ],
             ]);
 
-        $createResponse->assertStatus(202);
+        $createResponse->assertStatus(200);
 
         $tenantManager = app(TenantManager::class);
         $tenantManager->switch($this->tenant);
@@ -250,7 +275,7 @@ class SyncTest extends TestCase
                 ],
             ]);
 
-        $updateResponse->assertStatus(202);
+        $updateResponse->assertStatus(200);
 
         $tenantManager->switch($this->tenant);
         $updatedClient = DB::table('clients')->where('id', $clientId)->first();
@@ -286,7 +311,7 @@ class SyncTest extends TestCase
                 ],
             ]);
 
-        $response->assertStatus(202);
+        $response->assertStatus(200);
 
         $tenantManager = app(TenantManager::class);
         $tenantManager->switch($this->tenant);
@@ -328,7 +353,7 @@ class SyncTest extends TestCase
                 ],
             ]);
 
-        $response->assertStatus(202);
+        $response->assertStatus(200);
 
         $tenantManager = app(TenantManager::class);
         $tenantManager->switch($this->tenant);
@@ -387,7 +412,7 @@ class SyncTest extends TestCase
                 ],
             ]);
 
-        $response->assertStatus(202);
+        $response->assertStatus(200);
 
         $tenantManager->switch($this->tenant);
 
@@ -422,7 +447,7 @@ class SyncTest extends TestCase
                 ],
             ]);
 
-        $response->assertStatus(202);
+        $response->assertStatus(200);
 
         Event::assertDispatched(SyncBatchCompletedEvent::class, function (SyncBatchCompletedEvent $event): bool {
             return count($event->results) === 1
@@ -462,7 +487,7 @@ class SyncTest extends TestCase
                 ],
             ]);
 
-        $response->assertStatus(202);
+        $response->assertStatus(200);
 
         $tenantManager = app(TenantManager::class);
         $tenantManager->switch($this->tenant);
@@ -528,7 +553,7 @@ class SyncTest extends TestCase
                 ],
             ]);
 
-        $response->assertStatus(202);
+        $response->assertStatus(200);
 
         Event::assertDispatched(SyncBatchCompletedEvent::class, function (SyncBatchCompletedEvent $event): bool {
             return count($event->results) === 1
@@ -589,7 +614,7 @@ class SyncTest extends TestCase
                 ],
             ]);
 
-        $response->assertStatus(202);
+        $response->assertStatus(200);
 
         Event::assertDispatched(SyncBatchCompletedEvent::class, function (SyncBatchCompletedEvent $event): bool {
             return count($event->results) === 1
@@ -630,7 +655,7 @@ class SyncTest extends TestCase
                 ],
             ]);
 
-        $response->assertStatus(202);
+        $response->assertStatus(200);
 
         Event::assertDispatched(SyncBatchCompletedEvent::class, function (SyncBatchCompletedEvent $event): bool {
             return count($event->results) === 1
@@ -670,7 +695,7 @@ class SyncTest extends TestCase
         $this->withHeader('X-Tenant-ID', 'alphavet')
             ->withHeader('Authorization', "Bearer {$this->token}")
             ->postJson('/api/v1/sync/push', $mutationPayload)
-            ->assertStatus(202);
+            ->assertStatus(200);
 
         Event::assertDispatched(SyncBatchCompletedEvent::class, function (SyncBatchCompletedEvent $event): bool {
             return count($event->results) === 1
@@ -684,7 +709,7 @@ class SyncTest extends TestCase
         $this->withHeader('X-Tenant-ID', 'alphavet')
             ->withHeader('Authorization', "Bearer {$this->token}")
             ->postJson('/api/v1/sync/push', $mutationPayload)
-            ->assertStatus(202);
+            ->assertStatus(200);
 
         Event::assertDispatched(SyncBatchCompletedEvent::class, function (SyncBatchCompletedEvent $event): bool {
             return count($event->results) === 1
@@ -730,7 +755,7 @@ class SyncTest extends TestCase
                 ],
             ]);
 
-        $response->assertStatus(202);
+        $response->assertStatus(200);
 
         Event::assertDispatched(SyncBatchCompletedEvent::class, function (SyncBatchCompletedEvent $event): bool {
             $results = collect($event->results);
@@ -780,7 +805,7 @@ class SyncTest extends TestCase
                 ],
             ]);
 
-        $response->assertStatus(202);
+        $response->assertStatus(200);
 
         $tenantManager = app(TenantManager::class);
         $tenantManager->switch($this->tenant);
@@ -906,7 +931,7 @@ class SyncTest extends TestCase
                 ],
             ]);
 
-        $response->assertStatus(202);
+        $response->assertStatus(200);
 
         Event::assertDispatched(SyncBatchCompletedEvent::class, function (SyncBatchCompletedEvent $event): bool {
             $results = collect($event->results);
@@ -968,7 +993,7 @@ class SyncTest extends TestCase
                     ],
                 ],
             ])
-            ->assertStatus(202);
+            ->assertStatus(200);
 
         $tenantManager = app(TenantManager::class);
         $tenantManager->switch($this->tenant);
@@ -999,7 +1024,7 @@ class SyncTest extends TestCase
                     ],
                 ],
             ])
-            ->assertStatus(202);
+            ->assertStatus(200);
 
         $tenantManager->switch($this->tenant);
 

@@ -150,7 +150,7 @@ class SpeciesTest extends TestCase
                 ],
             ]);
 
-        $response->assertStatus(202);
+        $response->assertStatus(200);
 
         $tenantManager = app(TenantManager::class);
         $tenantManager->switch($this->tenant);
