@@ -24,7 +24,10 @@ class SyncController extends Controller
     public function pull(Request $request): JsonResponse
     {
         $limit = max(1, (int) $request->query('limit', 500));
-        $since = $request->query('since');
+        $sinceRaw = $request->query('since');
+        $since = ($sinceRaw !== null && $sinceRaw !== '')
+            ? Carbon::parse((string) $sinceRaw)->utc()->toDateTimeString()
+            : null;
 
         $fetchDeltas = function (string $tableName) use ($since, $limit) {
             $query = DB::table($tableName)
@@ -32,7 +35,7 @@ class SyncController extends Controller
                 ->orderBy('id', 'asc')
                 ->limit($limit);
 
-            if ($since !== null && $since !== '') {
+            if ($since !== null) {
                 $query->where('updated_at', '>=', $since);
             }
 
@@ -45,7 +48,25 @@ class SyncController extends Controller
         $cases = $fetchDeltas('cases');
         $visits = DB::getSchemaBuilder()->hasTable('visits') ? $fetchDeltas('visits') : collect();
         $notesRaw = $fetchDeltas('clinical_progress_notes');
-        $doses = DB::getSchemaBuilder()->hasTable('dose_administrations') ? $fetchDeltas('dose_administrations') : collect();
+        $doses = collect();
+        if (DB::getSchemaBuilder()->hasTable('dose_administrations')) {
+            $doseQuery = DB::table('dose_administrations as da')
+                ->leftJoin('inventory_products as ip', 'da.product_id', '=', 'ip.id')
+                ->select([
+                    'da.*',
+                    'ip.name as product_name',
+                    'ip.base_unit as base_unit',
+                ])
+                ->orderBy('da.updated_at', 'asc')
+                ->orderBy('da.id', 'asc')
+                ->limit($limit);
+
+            if ($since !== null) {
+                $doseQuery->where('da.updated_at', '>=', $since);
+            }
+
+            $doses = $doseQuery->get();
+        }
         $products = $fetchDeltas('inventory_products');
         $batches = $fetchDeltas('inventory_batches');
         $containers = $fetchDeltas('inventory_containers');
@@ -117,17 +138,36 @@ class SyncController extends Controller
     }
 
     /**
-     * Ingest client-side queued mutations asynchronously via queued worker job.
+     * Ingest client-side queued mutations.
+     *
+     * Batches up to 200 mutations are processed synchronously so the mobile client
+     * receives per-mutation acknowledgments immediately; larger batches are queued.
      */
     public function push(Request $request, TenantManager $tenantManager): JsonResponse
     {
         $mutations = $request->input('mutations', []);
+        if (! is_array($mutations)) {
+            $mutations = [];
+        }
+
         $batchId = (string) Str::uuid();
         $user = $request->user();
         $userId = (string) ($user?->id ?? '');
 
         $tenant = $tenantManager->current() ?? $request->attributes->get('tenant');
         $tenantId = $tenant?->id ?? (string) $request->header('X-Tenant-ID');
+
+        if (count($mutations) <= 200) {
+            $job = new ProcessSyncMutationsJob($mutations, $userId, $batchId, $tenantId);
+            $job->handle($tenantManager);
+
+            return response()->json([
+                'status' => 'completed',
+                'batch_id' => $batchId,
+                'results' => $job->getResults(),
+                'message' => 'Sync mutations processed.',
+            ], Response::HTTP_OK);
+        }
 
         ProcessSyncMutationsJob::dispatch($mutations, $userId, $batchId, $tenantId);
 
