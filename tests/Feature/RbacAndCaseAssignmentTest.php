@@ -192,4 +192,48 @@ class RbacAndCaseAssignmentTest extends TestCase
 
         $this->assertNull(Role::query()->find($roleId));
     }
+
+    public function test_owner_can_access_portal_roles_page_and_manage_roles(): void
+    {
+        app(TenantManager::class)->switch($this->tenant);
+
+        $this->actingAs($this->doctor, 'web')
+            ->withSession(['active_tenant_id' => $this->tenant->id])
+            ->get('/portal/roles')
+            ->assertStatus(403);
+
+        $this->actingAs($this->owner, 'web')
+            ->withSession(['active_tenant_id' => $this->tenant->id])
+            ->get('/portal/roles')
+            ->assertOk();
+
+        $this->actingAs($this->owner, 'web')
+            ->withSession(['active_tenant_id' => $this->tenant->id])
+            ->post('/portal/roles', [
+                'name' => 'senior_nurse',
+                'display_name' => 'Senior Nurse',
+                'permissions' => ['clinical.witness_controlled'],
+            ])
+            ->assertRedirect(route('portal.roles.index'));
+
+        $created = Role::query()->where('name', 'senior_nurse')->firstOrFail();
+
+        $this->actingAs($this->owner, 'web')
+            ->withSession(['active_tenant_id' => $this->tenant->id])
+            ->put("/portal/roles/{$created->id}", [
+                'display_name' => 'Lead Nurse',
+                'permissions' => ['clinical.witness_controlled', 'cases.assign_doctor'],
+            ])
+            ->assertRedirect(route('portal.roles.index'));
+
+        $this->assertSame('Lead Nurse', $created->fresh()->display_name);
+
+        $this->actingAs($this->owner, 'web')
+            ->withSession(['active_tenant_id' => $this->tenant->id])
+            ->delete("/portal/roles/{$created->id}")
+            ->assertRedirect(route('portal.roles.index'));
+
+        $this->assertNull(Role::query()->find($created->id));
+        app(TenantManager::class)->reset();
+    }
 }
