@@ -5,13 +5,30 @@ declare(strict_types=1);
 namespace App\Http\Requests\Visits;
 
 use App\DTOs\Visits\CreateVisitDTO;
+use App\Models\ClinicalCase;
+use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 
 class CreateVisitRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        $user = $this->user();
+        if (! $user instanceof User) {
+            return false;
+        }
+
+        if ($user->hasPermission('visits.create_any')) {
+            return true;
+        }
+
+        if (! $user->hasPermission('visits.create_own')) {
+            return false;
+        }
+
+        $case = $this->route('case') ?? ClinicalCase::query()->find($this->input('case_id'));
+
+        return $case instanceof ClinicalCase && $case->isAssignedTo($user);
     }
 
     /**

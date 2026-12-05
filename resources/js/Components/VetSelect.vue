@@ -15,13 +15,39 @@
                     : 'border-stone-300 focus:border-emerald-500 focus:ring-emerald-500',
             ]"
         >
-            <span v-if="selectedVet" class="truncate text-stone-900 font-medium">
-                {{ selectedVet.name }}
-                <span v-if="selectedVet.role" class="text-stone-500 text-xs">({{ formatRole(selectedVet.role) }})</span>
-            </span>
-            <span v-else class="truncate text-stone-400">
-                {{ placeholder || $t('Assign attending doctor...') }}
-            </span>
+            <!-- Multi-select chips -->
+            <div v-if="multiple" class="flex flex-wrap items-center gap-1.5 min-w-0 flex-1">
+                <template v-if="selectedVets.length > 0">
+                    <span
+                        v-for="vet in selectedVets"
+                        :key="vet.id"
+                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-medium"
+                    >
+                        <span>{{ vet.name }}</span>
+                        <span
+                            v-if="!disabled"
+                            role="button"
+                            tabindex="-1"
+                            @click.stop="removeVet(vet.id)"
+                            class="text-emerald-700 hover:text-rose-600 font-bold ms-0.5 cursor-pointer"
+                        >&times;</span>
+                    </span>
+                </template>
+                <span v-else class="truncate text-stone-400">
+                    {{ placeholder || $t('Select additional doctors...') }}
+                </span>
+            </div>
+
+            <!-- Single-select label -->
+            <template v-else>
+                <span v-if="selectedVet" class="truncate text-stone-900 font-medium">
+                    {{ selectedVet.name }}
+                    <span v-if="selectedVet.role" class="text-stone-500 text-xs">({{ formatRole(selectedVet.role) }})</span>
+                </span>
+                <span v-else class="truncate text-stone-400">
+                    {{ placeholder || $t('Assign attending doctor...') }}
+                </span>
+            </template>
 
             <svg
                 v-if="!disabled"
@@ -58,7 +84,7 @@
 
             <ul role="listbox" class="max-h-60 overflow-y-auto divide-y divide-stone-100 py-1">
                 <li
-                    v-if="allowEmpty"
+                    v-if="!multiple && allowEmpty"
                     role="option"
                     :aria-selected="!modelValue"
                     @click="clearSelection"
@@ -75,16 +101,25 @@
                     v-for="(vet, idx) in filteredVets"
                     :key="vet.id"
                     role="option"
-                    :aria-selected="vet.id === modelValue"
+                    :aria-selected="isSelected(vet.id)"
                     @click="selectVet(vet)"
                     @mouseenter="highlightedIndex = idx"
                     class="px-3.5 py-2.5 text-xs sm:text-sm flex items-center justify-between gap-2 cursor-pointer transition"
                     :class="[
                         idx === highlightedIndex ? 'bg-emerald-50 text-emerald-950' : '',
-                        vet.id === modelValue ? 'font-bold bg-emerald-50/60' : '',
+                        isSelected(vet.id) ? 'font-bold bg-emerald-50/60' : '',
                     ]"
                 >
-                    <span class="truncate text-stone-900">{{ vet.name }}</span>
+                    <div class="flex items-center gap-2 min-w-0">
+                        <input
+                            v-if="multiple"
+                            type="checkbox"
+                            :checked="isSelected(vet.id)"
+                            tabindex="-1"
+                            class="rounded border-stone-300 text-emerald-600 focus:ring-emerald-500 pointer-events-none"
+                        />
+                        <span class="truncate text-stone-900">{{ vet.name }}</span>
+                    </div>
                     <span class="shrink-0 px-2 py-0.5 rounded-md bg-stone-100 text-stone-600 text-[11px] font-medium">
                         {{ formatRole(vet.role) }}
                     </span>
@@ -99,10 +134,18 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 const props = defineProps({
     modelValue: {
-        type: String,
+        type: [String, Array],
         default: '',
     },
     vets: {
+        type: Array,
+        default: () => [],
+    },
+    multiple: {
+        type: Boolean,
+        default: false,
+    },
+    excludeIds: {
         type: Array,
         default: () => [],
     },
@@ -136,19 +179,34 @@ const isOpen = ref(false);
 const searchQuery = ref('');
 const highlightedIndex = ref(0);
 
-const selectedVet = computed(() =>
-    props.vets.find((v) => v.id === props.modelValue) || null
+const selectedIds = computed(() =>
+    Array.isArray(props.modelValue) ? props.modelValue : []
 );
+
+const selectedVet = computed(() =>
+    !props.multiple ? props.vets.find((v) => v.id === props.modelValue) || null : null
+);
+
+const selectedVets = computed(() =>
+    props.multiple ? props.vets.filter((v) => selectedIds.value.includes(v.id)) : []
+);
+
+const isSelected = (id) =>
+    props.multiple ? selectedIds.value.includes(id) : props.modelValue === id;
 
 const formatRole = (role) => {
     if (!role) return '';
     return String(role).replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 };
 
+const availableVets = computed(() =>
+    props.vets.filter((v) => !props.excludeIds.includes(v.id))
+);
+
 const filteredVets = computed(() => {
     const q = searchQuery.value.trim().toLowerCase();
-    if (!q) return props.vets;
-    return props.vets.filter((v) => {
+    if (!q) return availableVets.value;
+    return availableVets.value.filter((v) => {
         const name = (v.name || '').toLowerCase();
         const role = (v.role || '').toLowerCase();
         return name.includes(q) || role.includes(q);
@@ -182,12 +240,28 @@ const toggleDropdown = () => {
 };
 
 const selectVet = (vet) => {
+    if (props.multiple) {
+        const current = [...selectedIds.value];
+        const idx = current.indexOf(vet.id);
+        if (idx >= 0) {
+            current.splice(idx, 1);
+        } else {
+            current.push(vet.id);
+        }
+        emit('update:modelValue', current);
+        return;
+    }
+
     emit('update:modelValue', vet.id);
     closeDropdown();
 };
 
+const removeVet = (id) => {
+    emit('update:modelValue', selectedIds.value.filter((item) => item !== id));
+};
+
 const clearSelection = () => {
-    emit('update:modelValue', '');
+    emit('update:modelValue', props.multiple ? [] : '');
     closeDropdown();
 };
 

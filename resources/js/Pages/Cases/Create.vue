@@ -92,7 +92,7 @@
 
                         <div>
                             <label for="provisional_diagnosis" class="block text-xs font-bold text-stone-700 uppercase tracking-wider">
-                                Provisional / Working Diagnosis
+                                {{ $t('Provisional / Working Diagnosis') }}
                             </label>
                             <input
                                 id="provisional_diagnosis"
@@ -102,6 +102,21 @@
                                 class="mt-1.5 w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-xs sm:text-sm text-stone-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                             />
                         </div>
+                    </div>
+
+                    <!-- Additional Co-Attending Doctors -->
+                    <div v-if="canAssignDoctor">
+                        <label for="assigned_veterinarian_ids" class="block text-xs font-bold text-stone-700 uppercase tracking-wider">
+                            {{ $t('Additional Doctors') }}
+                        </label>
+                        <VetSelect
+                            input-id="assigned_veterinarian_ids"
+                            v-model="form.assigned_veterinarian_ids"
+                            :vets="vets"
+                            :multiple="true"
+                            :exclude-ids="form.primary_veterinarian_id ? [form.primary_veterinarian_id] : []"
+                            :error="form.errors.assigned_veterinarian_ids"
+                        />
                     </div>
 
                     <div class="pt-4 border-t border-stone-100 flex items-center justify-end space-x-3 rtl:space-x-reverse">
@@ -156,6 +171,7 @@ const form = useForm({
     priority: 'routine',
     case_type: 'outpatient',
     primary_veterinarian_id: '',
+    assigned_veterinarian_ids: [],
     provisional_diagnosis: '',
 });
 

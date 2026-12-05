@@ -15,7 +15,7 @@ class OpenCaseRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return $this->user()?->hasPermission('cases.create') ?? false;
     }
 
     protected function prepareForValidation(): void
@@ -26,6 +26,7 @@ class OpenCaseRequest extends FormRequest
 
         if (! $canAssignDoctor && $userId !== null) {
             $this->merge(['primary_veterinarian_id' => $userId]);
+            $this->request->remove('assigned_veterinarian_ids');
 
             return;
         }
@@ -45,6 +46,8 @@ class OpenCaseRequest extends FormRequest
         return [
             'patient_id' => ['required', 'string', 'uuid', 'exists:tenant.patients,id'],
             'primary_veterinarian_id' => ['required', 'string', 'uuid', 'exists:tenant.users,id'],
+            'assigned_veterinarian_ids' => ['sometimes', 'array'],
+            'assigned_veterinarian_ids.*' => ['string', 'uuid', 'exists:tenant.users,id'],
             'chief_complaint' => ['required', 'string', 'max:255'],
             'case_type' => ['nullable', new Enum(CaseType::class)],
             'priority' => ['nullable', new Enum(CasePriority::class)],

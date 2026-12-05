@@ -22,6 +22,10 @@
                     <p class="text-xs sm:text-sm text-stone-500 mt-1">
                         {{ $t('Problem umbrella for') }} <strong>{{ patient.name_or_tag }}</strong> ({{ $t(patient.species || 'Unknown') }}) &bull;
                         {{ $t('Attending:') }} <strong>{{ cCase.primary_veterinarian?.name || $t('Unassigned') }}</strong>
+                        <template v-if="cCase.assigned_veterinarians && cCase.assigned_veterinarians.length">
+                            &bull; {{ $t('Additional Doctors:') }}
+                            <strong>{{ cCase.assigned_veterinarians.map((v) => v.name).join(', ') }}</strong>
+                        </template>
                     </p>
                 </div>
 
@@ -39,6 +43,7 @@
                     </a>
 
                     <Link
+                        v-if="canEditCase"
                         :href="`/portal/cases/${cCase.id}/edit`"
                         class="px-3.5 py-2 rounded-xl text-xs font-bold text-stone-700 bg-white hover:bg-stone-50 border border-stone-200 shadow-2xs transition active:scale-95"
                     >
@@ -47,6 +52,7 @@
 
                     <!-- PRIMARY CTA FOR LEVEL 2: START NEW VISIT -->
                     <Link
+                        v-if="canCreateVisit"
                         :href="`/portal/visits/create?case_id=${cCase.id}`"
                         class="inline-flex items-center space-x-1.5 rtl:space-x-reverse px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition active:scale-95"
                     >
@@ -125,6 +131,7 @@
                     </div>
 
                     <Link
+                        v-if="canCreateVisit"
                         :href="`/portal/visits/create?case_id=${cCase.id}`"
                         class="inline-flex items-center space-x-1.5 rtl:space-x-reverse px-3 py-1.5 rounded-lg text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition"
                     >
@@ -141,6 +148,7 @@
                     </svg>
                     <p class="text-xs font-semibold">{{ $t('No visits recorded for this case yet.') }}</p>
                     <Link
+                        v-if="canCreateVisit"
                         :href="`/portal/visits/create?case_id=${cCase.id}`"
                         class="mt-3 inline-block px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition"
                     >
@@ -186,6 +194,18 @@ const props = defineProps({
     diagnoses: {
         type: Array,
         default: () => [],
+    },
+    canEditCase: {
+        type: Boolean,
+        default: true,
+    },
+    canCreateVisit: {
+        type: Boolean,
+        default: true,
+    },
+    canAssignDoctor: {
+        type: Boolean,
+        default: false,
     },
 });
 

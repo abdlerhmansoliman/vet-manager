@@ -76,20 +76,31 @@ class ClinicalCaseController extends Controller
      * Problem umbrella. Displays case details and timeline of visits as compact VisitCard tiles.
      * Strictly ZERO media galleries allowed here!
      */
-    public function show(ClinicalCase $case): Response
+    public function show(Request $request, ClinicalCase $case): Response
     {
         $case->load([
             'patient.client',
             'primaryVeterinarian',
+            'assignedVeterinarians:id,name,role',
             'diagnoses',
             'visits' => fn ($q) => $q->withCount('progressNotes')->orderByDesc('visit_date'),
         ]);
+
+        $user = $request->user();
+        $isAssigned = $case->isAssignedTo($user);
+        $canEditCase = ($user?->hasPermission('cases.update_any') ?? false)
+            || (($user?->hasPermission('cases.update_own') ?? false) && $isAssigned);
+        $canCreateVisit = ($user?->hasPermission('visits.create_any') ?? false)
+            || (($user?->hasPermission('visits.create_own') ?? false) && $isAssigned);
 
         return Inertia::render('Cases/Show', [
             'case' => $case,
             'patient' => $case->patient,
             'visits' => $case->visits,
             'diagnoses' => $case->diagnoses,
+            'canEditCase' => $canEditCase,
+            'canCreateVisit' => $canCreateVisit,
+            'canAssignDoctor' => $user?->hasPermission('cases.assign_doctor') ?? false,
         ]);
     }
 
@@ -98,7 +109,7 @@ class ClinicalCaseController extends Controller
      */
     public function edit(Request $request, ClinicalCase $case): Response
     {
-        $case->load(['patient', 'primaryVeterinarian']);
+        $case->load(['patient', 'primaryVeterinarian', 'assignedVeterinarians:id,name,role']);
 
         $vets = User::query()
             ->where('is_active', true)

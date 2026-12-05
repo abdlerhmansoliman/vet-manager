@@ -22,7 +22,7 @@ class ClinicalCaseController extends Controller
     public function index(Patient $patient): JsonResponse
     {
         $cases = $patient->cases()
-            ->with(['primaryVeterinarian', 'diagnoses'])
+            ->with(['primaryVeterinarian', 'assignedVeterinarians', 'diagnoses'])
             ->orderByDesc('admitted_at')
             ->get();
 
@@ -37,7 +37,7 @@ class ClinicalCaseController extends Controller
     public function store(OpenCaseRequest $request, OpenCaseAction $action): JsonResponse
     {
         $case = $action->execute($request->toDTO());
-        $case->load(['patient.client', 'primaryVeterinarian', 'diagnoses']);
+        $case->load(['patient.client', 'primaryVeterinarian', 'assignedVeterinarians', 'diagnoses']);
 
         return response()->json([
             'data' => ClinicalCaseTransformer::item($case),
@@ -49,7 +49,7 @@ class ClinicalCaseController extends Controller
      */
     public function show(ClinicalCase $case): JsonResponse
     {
-        $case->load(['patient.client', 'primaryVeterinarian', 'diagnoses']);
+        $case->load(['patient.client', 'primaryVeterinarian', 'assignedVeterinarians', 'diagnoses']);
 
         return response()->json([
             'data' => ClinicalCaseTransformer::item($case),

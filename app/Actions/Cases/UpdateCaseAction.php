@@ -34,6 +34,14 @@ class UpdateCaseAction
 
         $case->update($changes);
 
-        return $case->refresh()->load(['patient.client', 'primaryVeterinarian', 'diagnoses']);
+        if ($dto->assignedVeterinarianIds !== null) {
+            $additionalIds = array_values(array_filter(
+                $dto->assignedVeterinarianIds,
+                fn (string $id): bool => $id !== '' && $id !== $dto->primaryVeterinarianId
+            ));
+            $case->assignedVeterinarians()->sync($additionalIds);
+        }
+
+        return $case->refresh()->load(['patient.client', 'primaryVeterinarian', 'assignedVeterinarians', 'diagnoses']);
     }
 }

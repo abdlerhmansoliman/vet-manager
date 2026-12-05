@@ -651,5 +651,8 @@
     "Save Role Permissions": "حفظ صلاحيات الدور",
     "Create Custom Role": "إنشاء دور مخصص",
     "Role Key (slug)": "مفتاح الدور (slug)",
-    "Create Role": "إنشاء الدور"
+    "Create Role": "إنشاء الدور",
+    "Additional Doctors": "أطباء مشاركون",
+    "Additional Doctors:": "أطباء مشاركون:",
+    "Select additional doctors...": "اختر أطباء مشاركين..."
 }
