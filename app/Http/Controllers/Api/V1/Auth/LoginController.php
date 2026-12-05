@@ -27,7 +27,8 @@ class LoginController extends Controller
                 'name' => $result['tenant']->name,
                 'slug' => $result['tenant']->slug,
             ],
-            'capabilities' => $result['user']->role->capabilities(),
+            'capabilities' => $result['user']->capabilities(),
+            'permissions' => $result['user']->resolvedPermissions(),
         ]);
     }
 }

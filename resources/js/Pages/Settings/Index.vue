@@ -177,40 +177,58 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <label class="block text-xs font-semibold text-stone-700 mb-1">{{ $t('Timezone') }}</label>
-                                <select v-model="form.timezone" :disabled="!canManageClinic" class="w-full rounded-xl border border-stone-200 px-3 py-2 text-xs text-stone-900 focus:border-emerald-500 focus:ring-emerald-500 disabled:bg-stone-50">
-                                    <option v-for="tz in timezones" :key="tz" :value="tz">{{ tz }}</option>
-                                </select>
+                                <SearchableSelect
+                                    v-model="form.timezone"
+                                    :options="timezones"
+                                    :disabled="!canManageClinic"
+                                    :search-placeholder="$t('Search timezone...')"
+                                />
                             </div>
 
                             <div>
                                 <label class="block text-xs font-semibold text-stone-700 mb-1">{{ $t('Default Currency') }}</label>
-                                <select v-model="form.currency" :disabled="!canManageClinic" class="w-full rounded-xl border border-stone-200 px-3 py-2 text-xs text-stone-900 focus:border-emerald-500 focus:ring-emerald-500 disabled:bg-stone-50">
-                                    <option v-for="curr in currencies" :key="curr" :value="curr">{{ curr }}</option>
-                                </select>
+                                <SearchableSelect
+                                    v-model="form.currency"
+                                    :options="currencies"
+                                    :disabled="!canManageClinic"
+                                    :search-placeholder="$t('Search currency...')"
+                                />
                             </div>
 
                             <div>
                                 <label class="block text-xs font-semibold text-stone-700 mb-1">{{ $t('Weight Unit') }}</label>
-                                <select v-model="form.weight_unit" :disabled="!canManageClinic" class="w-full rounded-xl border border-stone-200 px-3 py-2 text-xs text-stone-900 focus:border-emerald-500 focus:ring-emerald-500 disabled:bg-stone-50">
-                                    <option value="kg">{{ $t('Kilograms (kg)') }}</option>
-                                    <option value="lb">{{ $t('Pounds (lb)') }}</option>
-                                </select>
+                                <SearchableSelect
+                                    v-model="form.weight_unit"
+                                    :options="[
+                                        { value: 'kg', label: trans('Kilograms (kg)') },
+                                        { value: 'lb', label: trans('Pounds (lb)') },
+                                    ]"
+                                    :disabled="!canManageClinic"
+                                />
                             </div>
 
                             <div>
                                 <label class="block text-xs font-semibold text-stone-700 mb-1">{{ $t('Temperature Unit') }}</label>
-                                <select v-model="form.temperature_unit" :disabled="!canManageClinic" class="w-full rounded-xl border border-stone-200 px-3 py-2 text-xs text-stone-900 focus:border-emerald-500 focus:ring-emerald-500 disabled:bg-stone-50">
-                                    <option value="C">{{ $t('Celsius (°C)') }}</option>
-                                    <option value="F">{{ $t('Fahrenheit (°F)') }}</option>
-                                </select>
+                                <SearchableSelect
+                                    v-model="form.temperature_unit"
+                                    :options="[
+                                        { value: 'C', label: trans('Celsius (°C)') },
+                                        { value: 'F', label: trans('Fahrenheit (°F)') },
+                                    ]"
+                                    :disabled="!canManageClinic"
+                                />
                             </div>
 
                             <div>
                                 <label class="block text-xs font-semibold text-stone-700 mb-1">{{ $t('Default Clinic Language') }}</label>
-                                <select v-model="form.default_locale" :disabled="!canManageClinic" class="w-full rounded-xl border border-stone-200 px-3 py-2 text-xs text-stone-900 focus:border-emerald-500 focus:ring-emerald-500 disabled:bg-stone-50">
-                                    <option value="en">{{ $t('English') }}</option>
-                                    <option value="ar">{{ $t('Arabic') }}</option>
-                                </select>
+                                <SearchableSelect
+                                    v-model="form.default_locale"
+                                    :options="[
+                                        { value: 'en', label: trans('English') },
+                                        { value: 'ar', label: trans('Arabic') },
+                                    ]"
+                                    :disabled="!canManageClinic"
+                                />
                             </div>
 
                             <div class="sm:col-span-2">
@@ -283,6 +301,8 @@
 import { ref, watch } from 'vue';
 import { Head, useForm, router } from '@inertiajs/vue3';
 import ClinicLayout from '@/Layouts/ClinicLayout.vue';
+import SearchableSelect from '@/Components/SearchableSelect.vue';
+import { trans } from 'laravel-vue-i18n';
 
 const props = defineProps({
     clinicSettings: {

@@ -26,6 +26,8 @@ class ProcessSyncMutationsJob implements ShouldQueue
      */
     private array $results = [];
 
+    private bool $canAssignCaseDoctor = false;
+
     /**
      * Create a new job instance.
      *
@@ -54,6 +56,8 @@ class ProcessSyncMutationsJob implements ShouldQueue
             $allResults = [];
             $chunks = array_chunk($this->mutations, 200);
             $tenantKey = $this->tenantId ?? 'global';
+            $actor = User::query()->find($this->userId);
+            $this->canAssignCaseDoctor = $actor?->hasPermission('cases.assign_doctor') ?? false;
 
             foreach ($chunks as $chunk) {
                 // 1. Pre-fetch existing IDs for this chunk to prevent N+1 queries
@@ -704,9 +708,11 @@ class ProcessSyncMutationsJob implements ShouldQueue
                 'updated_at' => $now,
             ];
 
-            $vetId = $payload['primary_veterinarian_id'] ?? $payload['veterinarian_id'] ?? $payload['vet_id'] ?? null;
-            if ($vetId && isset($existingVetIds[$vetId])) {
-                $updateData['primary_veterinarian_id'] = $vetId;
+            if ($this->canAssignCaseDoctor) {
+                $vetId = $payload['primary_veterinarian_id'] ?? $payload['veterinarian_id'] ?? $payload['vet_id'] ?? null;
+                if ($vetId && isset($existingVetIds[$vetId])) {
+                    $updateData['primary_veterinarian_id'] = $vetId;
+                }
             }
 
             if (! empty($payload['patient_id'])) {
@@ -743,8 +749,10 @@ class ProcessSyncMutationsJob implements ShouldQueue
             return;
         }
 
-        // Resolve primary veterinarian
-        $vetId = $payload['primary_veterinarian_id'] ?? $payload['veterinarian_id'] ?? $payload['vet_id'] ?? null;
+        // Resolve primary veterinarian (only users with cases.assign_doctor can assign another vet)
+        $vetId = $this->canAssignCaseDoctor
+            ? ($payload['primary_veterinarian_id'] ?? $payload['veterinarian_id'] ?? $payload['vet_id'] ?? null)
+            : null;
         if (! $vetId || ! isset($existingVetIds[$vetId])) {
             $vetId = $fallbackVetId;
         }

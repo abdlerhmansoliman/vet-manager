@@ -41,6 +41,14 @@
                         </button>
 
                         <Link
+                            v-if="$page.props.auth?.user?.permissions?.includes('roles.manage')"
+                            href="/portal/roles"
+                            class="inline-flex items-center gap-2 h-11 px-4 rounded-xl bg-white border border-stone-200 text-stone-700 font-bold text-xs shadow-2xs hover:bg-stone-50 hover:text-stone-900 transition active:scale-95"
+                        >
+                            <span>{{ $t('Roles & Permissions') }}</span>
+                        </Link>
+
+                        <Link
                             href="/portal/staff/create"
                             class="inline-flex items-center gap-2 h-11 px-4 rounded-xl bg-teal-700 text-white font-bold text-xs shadow-sm hover:bg-teal-800 transition active:scale-95"
                         >

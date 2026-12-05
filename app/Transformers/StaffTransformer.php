@@ -26,7 +26,8 @@ class StaffTransformer extends Transformer
                 ? VeterinarianProfileTransformer::item($item->profile)
                 : null,
             'active_cases_count' => 0, // Placeholder until Phase 4 (Clinical Cases)
-            'capabilities' => $item->role->capabilities(),
+            'capabilities' => $item->capabilities(),
+            'permissions' => $item->resolvedPermissions(),
             'created_at' => $item->created_at?->toIso8601String(),
         ];
     }

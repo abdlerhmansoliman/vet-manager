@@ -20,10 +20,19 @@ class OpenCaseRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $user = $this->user();
+        $userId = $user?->id ? (string) $user->id : null;
+        $canAssignDoctor = $user?->hasPermission('cases.assign_doctor') ?? false;
+
+        if (! $canAssignDoctor && $userId !== null) {
+            $this->merge(['primary_veterinarian_id' => $userId]);
+
+            return;
+        }
+
         if (! $this->has('primary_veterinarian_id') || empty($this->input('primary_veterinarian_id'))) {
-            $userId = $this->user()?->id;
-            if ($userId) {
-                $this->merge(['primary_veterinarian_id' => (string) $userId]);
+            if ($userId !== null) {
+                $this->merge(['primary_veterinarian_id' => $userId]);
             }
         }
     }

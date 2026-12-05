@@ -22,12 +22,25 @@ class UpdateCaseRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        if (! $this->has('primary_veterinarian_id') || empty($this->input('primary_veterinarian_id'))) {
-            $case = $this->route('case');
+        $user = $this->user();
+        $case = $this->route('case');
+        $canAssignDoctor = $user?->hasPermission('cases.assign_doctor') ?? false;
+
+        if (! $canAssignDoctor) {
             if ($case instanceof ClinicalCase && $case->primary_veterinarian_id) {
                 $this->merge(['primary_veterinarian_id' => (string) $case->primary_veterinarian_id]);
-            } elseif ($this->user()?->id) {
-                $this->merge(['primary_veterinarian_id' => (string) $this->user()->id]);
+            } elseif ($user?->id) {
+                $this->merge(['primary_veterinarian_id' => (string) $user->id]);
+            }
+
+            return;
+        }
+
+        if (! $this->has('primary_veterinarian_id') || empty($this->input('primary_veterinarian_id'))) {
+            if ($case instanceof ClinicalCase && $case->primary_veterinarian_id) {
+                $this->merge(['primary_veterinarian_id' => (string) $case->primary_veterinarian_id]);
+            } elseif ($user?->id) {
+                $this->merge(['primary_veterinarian_id' => (string) $user->id]);
             }
         }
     }

@@ -1119,3 +1119,24 @@ Downloads all entities updated on the clinic server since the doctor's last chec
 - **Path**: `/api/v1/inventory/movements`
 - **Query Parameters**: `product_id`, `movement_type` (`receive`, `dispense`, `dose_administration`, `wastage_discard`, `audit_adjustment`, `transfer`), `search`, `date_from`, `date_to`, `per_page`
 - **Response `200 OK`**: Paginated list of immutable `inventory_movement_ledger` entries with `product`, `batch`, `container_identifier`, `quantity`, `balance_after`, `recorded_by`, `witnessed_by`, and `reason`.
+
+---
+
+## 8. Dynamic Tenant-Native RBAC & Case Doctor Assignment
+
+### 8.1 Resolved Permissions in Auth & Staff Payloads
+- `POST /api/v1/auth/login`, `GET /api/v1/auth/me`, `GET /api/v1/staff`, and Inertia `auth.user` include:
+  - `permissions`: `string[]` (effective permission keys resolved from the tenant `roles`, `role_permissions`, and per-user `user_permissions` overrides).
+  - `capabilities`: `object` (boolean flags including `can_assign_case_doctor` and `can_manage_roles`).
+
+### 8.2 Case Doctor Assignment Enforcement (`cases.assign_doctor`)
+- `POST /api/v1/cases`, `PUT /api/v1/cases/{case}`, Portal case forms, and `POST /api/v1/sync/push` (`clinical_cases` mutations) enforce `cases.assign_doctor`:
+  - Users **with** `cases.assign_doctor` (`owner`, `head_vet` by default, or any custom role/user override) may assign or reassign `primary_veterinarian_id`.
+  - Users **without** `cases.assign_doctor` are automatically assigned to themselves on creation and cannot alter `primary_veterinarian_id` on update.
+
+### 8.3 Dynamic Roles & Permissions Management (`roles.manage`)
+- `GET /api/v1/roles` — List all clinic roles (system + custom) and canonical permissions.
+- `POST /api/v1/roles` — Create a custom role (`name`, `display_name`, `description`, `permissions[]`).
+- `PUT /api/v1/roles/{role}` — Update role metadata and sync `permissions[]` (flushes affected user permission caches).
+- `DELETE /api/v1/roles/{role}` — Delete a custom (non-system) role with no assigned users.
+

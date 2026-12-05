@@ -9,6 +9,7 @@ use App\Http\Controllers\Portal\DashboardController;
 use App\Http\Controllers\Portal\InventoryController;
 use App\Http\Controllers\Portal\PatientController;
 use App\Http\Controllers\Portal\PdfController;
+use App\Http\Controllers\Portal\RoleController;
 use App\Http\Controllers\Portal\SettingsController;
 use App\Http\Controllers\Portal\StaffController;
 use App\Http\Controllers\Portal\VisitController;
@@ -97,6 +98,12 @@ Route::middleware(['auth:web', 'tenant'])->group(function (): void {
     Route::post('/staff', [StaffController::class, 'store'])->name('portal.staff.store');
     Route::post('/staff/{user}/toggle-availability', [StaffController::class, 'toggleAvailability'])->name('portal.staff.toggle-availability');
     Route::post('/staff/{user}/toggle-duty', [StaffController::class, 'toggleAvailability'])->name('portal.staff.toggle-duty');
+
+    // Roles & Permissions Management
+    Route::get('/roles', [RoleController::class, 'index'])->name('portal.roles.index');
+    Route::post('/roles', [RoleController::class, 'store'])->name('portal.roles.store');
+    Route::put('/roles/{role}', [RoleController::class, 'update'])->name('portal.roles.update');
+    Route::delete('/roles/{role}', [RoleController::class, 'destroy'])->name('portal.roles.destroy');
 
     // Clinic Settings
     Route::get('/settings', [SettingsController::class, 'index'])->name('portal.settings.index');

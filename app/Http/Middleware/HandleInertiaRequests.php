@@ -66,6 +66,8 @@ class HandleInertiaRequests extends Middleware
                         'email' => $user->email,
                         'role' => is_object($user->role) ? $user->role->value : (string) $user->role,
                         'is_active' => (bool) $user->is_active,
+                        'permissions' => $user->resolvedPermissions(),
+                        'capabilities' => $user->capabilities(),
                     ];
                 },
             ],

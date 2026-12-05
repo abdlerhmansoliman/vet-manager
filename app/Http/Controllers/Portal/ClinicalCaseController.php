@@ -48,6 +48,7 @@ class ClinicalCaseController extends Controller
         return Inertia::render('Cases/Create', [
             'patient' => $patient,
             'vets' => $vets,
+            'canAssignDoctor' => $request->user()?->hasPermission('cases.assign_doctor') ?? false,
             'priorities' => ['routine', 'urgent', 'emergency_critical'],
             'caseTypes' => ['outpatient', 'inpatient', 'field_farm_visit'],
         ]);
@@ -95,7 +96,7 @@ class ClinicalCaseController extends Controller
     /**
      * Show form to edit case details, priority, and diagnoses.
      */
-    public function edit(ClinicalCase $case): Response
+    public function edit(Request $request, ClinicalCase $case): Response
     {
         $case->load(['patient', 'primaryVeterinarian']);
 
@@ -109,6 +110,7 @@ class ClinicalCaseController extends Controller
             'case' => $case,
             'patient' => $case->patient,
             'vets' => $vets,
+            'canAssignDoctor' => $request->user()?->hasPermission('cases.assign_doctor') ?? false,
             'priorities' => ['routine', 'urgent', 'emergency_critical'],
             'caseTypes' => ['outpatient', 'inpatient', 'field_farm_visit'],
             'statuses' => ['open', 'under_observation', 'critical_care', 'discharged', 'closed'],

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\StaffRole;
+use App\Models\Concerns\HasTenantRbac;
 use App\Services\Tenancy\TenantManager;
 use App\Services\Tenancy\TenantStaffSyncService;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -22,7 +23,7 @@ use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
-    use HasApiTokens, HasFactory, HasUuids, Notifiable;
+    use HasApiTokens, HasFactory, HasTenantRbac, HasUuids, Notifiable;
 
     protected $connection = 'tenant';
 
@@ -37,6 +38,7 @@ class User extends Authenticatable
         'email',
         'password',
         'role',
+        'role_id',
         'phone',
         'age',
         'pin',

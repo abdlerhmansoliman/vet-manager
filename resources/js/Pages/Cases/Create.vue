@@ -73,18 +73,21 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label for="primary_veterinarian_id" class="block text-xs font-bold text-stone-700 uppercase tracking-wider">
-                                Attending Veterinarian
+                                {{ $t('Attending Veterinarian') }}
                             </label>
-                            <select
-                                id="primary_veterinarian_id"
+                            <VetSelect
+                                v-if="canAssignDoctor"
+                                input-id="primary_veterinarian_id"
                                 v-model="form.primary_veterinarian_id"
-                                class="mt-1.5 w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-xs sm:text-sm text-stone-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                                :vets="vets"
+                                :error="form.errors.primary_veterinarian_id"
+                            />
+                            <div
+                                v-else
+                                class="mt-1.5 w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs sm:text-sm text-stone-600"
                             >
-                                <option value="">Assign attending doctor...</option>
-                                <option v-for="vet in vets" :key="vet.id" :value="vet.id">
-                                    {{ vet.name }} ({{ vet.role }})
-                                </option>
-                            </select>
+                                {{ $t('Auto-assigned to you') }}
+                            </div>
                         </div>
 
                         <div>
@@ -122,6 +125,7 @@
 <script setup>
 import { useForm, Link } from '@inertiajs/vue3';
 import ClinicLayout from '@/Layouts/ClinicLayout.vue';
+import VetSelect from '@/Components/VetSelect.vue';
 
 const props = defineProps({
     patient: {
@@ -131,6 +135,10 @@ const props = defineProps({
     vets: {
         type: Array,
         default: () => [],
+    },
+    canAssignDoctor: {
+        type: Boolean,
+        default: false,
     },
     priorities: {
         type: Array,

@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Models\User;
 use App\Services\Tenancy\TenantManager;
 use App\Services\Tenancy\TenantUserProvider;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\ServiceProvider;
 
@@ -28,6 +30,14 @@ class AppServiceProvider extends ServiceProvider
     {
         Auth::provider('tenant_eloquent', function (Application $app, array $config): TenantUserProvider {
             return new TenantUserProvider($app['hash'], $config['model']);
+        });
+
+        Gate::before(function ($user, string $ability): ?bool {
+            if ($user instanceof User && str_contains($ability, '.')) {
+                return $user->hasPermission($ability);
+            }
+
+            return null;
         });
 
         Queue::after(function (): void {
