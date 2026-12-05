@@ -28,6 +28,10 @@ class ProcessSyncMutationsJob implements ShouldQueue
 
     private bool $canAssignCaseDoctor = false;
 
+    private bool $canUpdateAnyCase = false;
+
+    private bool $canUpdateOwnCase = false;
+
     /**
      * Create a new job instance.
      *
@@ -58,6 +62,8 @@ class ProcessSyncMutationsJob implements ShouldQueue
             $tenantKey = $this->tenantId ?? 'global';
             $actor = User::query()->find($this->userId);
             $this->canAssignCaseDoctor = $actor?->hasPermission('cases.assign_doctor') ?? false;
+            $this->canUpdateAnyCase = $actor?->hasPermission('cases.update_any') ?? false;
+            $this->canUpdateOwnCase = $actor?->hasPermission('cases.update_own') ?? false;
 
             foreach ($chunks as $chunk) {
                 // 1. Pre-fetch existing IDs for this chunk to prevent N+1 queries
@@ -391,6 +397,20 @@ class ProcessSyncMutationsJob implements ShouldQueue
         $isPlaceholder = ! empty($payload['is_placeholder']) ? 1 : 0;
 
         if ($existing !== null) {
+            if (! $this->canUpdateAnyCase) {
+                $isAssigned = (string) ($existing->primary_veterinarian_id ?? '') === $this->userId;
+                if (! $isAssigned && Schema::hasTable('case_veterinarians')) {
+                    $isAssigned = DB::table('case_veterinarians')
+                        ->where('case_id', $caseId)
+                        ->where('user_id', $this->userId)
+                        ->exists();
+                }
+
+                if (! ($this->canUpdateOwnCase && $isAssigned)) {
+                    throw new \InvalidArgumentException('Forbidden: you do not have permission to update this clinical case.');
+                }
+            }
+
             $updateData = [
                 'updated_at' => $now,
             ];
@@ -490,6 +510,20 @@ class ProcessSyncMutationsJob implements ShouldQueue
         $isPlaceholder = ! empty($payload['is_placeholder']) ? 1 : 0;
 
         if ($existing !== null) {
+            if (! $this->canUpdateAnyCase) {
+                $isAssigned = (string) ($existing->primary_veterinarian_id ?? '') === $this->userId;
+                if (! $isAssigned && Schema::hasTable('case_veterinarians')) {
+                    $isAssigned = DB::table('case_veterinarians')
+                        ->where('case_id', $caseId)
+                        ->where('user_id', $this->userId)
+                        ->exists();
+                }
+
+                if (! ($this->canUpdateOwnCase && $isAssigned)) {
+                    throw new \InvalidArgumentException('Forbidden: you do not have permission to update this clinical case.');
+                }
+            }
+
             $updateData = [
                 'updated_at' => $now,
             ];
@@ -704,6 +738,20 @@ class ProcessSyncMutationsJob implements ShouldQueue
         $now = now();
 
         if ($existing !== null) {
+            if (! $this->canUpdateAnyCase) {
+                $isAssigned = (string) ($existing->primary_veterinarian_id ?? '') === $this->userId;
+                if (! $isAssigned && Schema::hasTable('case_veterinarians')) {
+                    $isAssigned = DB::table('case_veterinarians')
+                        ->where('case_id', $caseId)
+                        ->where('user_id', $this->userId)
+                        ->exists();
+                }
+
+                if (! ($this->canUpdateOwnCase && $isAssigned)) {
+                    throw new \InvalidArgumentException('Forbidden: you do not have permission to update this clinical case.');
+                }
+            }
+
             $updateData = [
                 'updated_at' => $now,
             ];
@@ -744,6 +792,22 @@ class ProcessSyncMutationsJob implements ShouldQueue
             }
 
             DB::table('cases')->where('id', $caseId)->update($updateData);
+            if ($this->canAssignCaseDoctor && array_key_exists('assigned_veterinarian_ids', $payload) && is_array($payload['assigned_veterinarian_ids']) && Schema::hasTable('case_veterinarians')) {
+                $targetPrimary = $updateData['primary_veterinarian_id'] ?? $existing->primary_veterinarian_id;
+                $extraIds = array_values(array_unique(array_filter(
+                    array_map('strval', $payload['assigned_veterinarian_ids']),
+                    fn (string $id): bool => $id !== '' && $id !== (string) $targetPrimary && isset($existingVetIds[$id])
+                )));
+                DB::table('case_veterinarians')->where('case_id', $caseId)->delete();
+                foreach ($extraIds as $extraId) {
+                    DB::table('case_veterinarians')->insert([
+                        'case_id' => $caseId,
+                        'user_id' => $extraId,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ]);
+                }
+            }
             $existingCaseIds[$caseId] = true;
 
             return;

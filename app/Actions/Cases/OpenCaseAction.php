@@ -17,7 +17,7 @@ class OpenCaseAction
     {
         $caseNumber = $this->generateCaseNumber();
 
-        return ClinicalCase::create([
+        $case = ClinicalCase::create([
             'case_number' => $caseNumber,
             'patient_id' => $dto->patientId,
             'primary_veterinarian_id' => $dto->primaryVeterinarianId,
@@ -28,6 +28,17 @@ class OpenCaseAction
             'provisional_diagnosis' => $dto->provisionalDiagnosis,
             'admitted_at' => now(),
         ]);
+
+        $additionalIds = array_values(array_filter(
+            $dto->assignedVeterinarianIds,
+            fn (string $id): bool => $id !== '' && $id !== $dto->primaryVeterinarianId
+        ));
+
+        if ($additionalIds !== []) {
+            $case->assignedVeterinarians()->sync($additionalIds);
+        }
+
+        return $case;
     }
 
     private function generateCaseNumber(): string

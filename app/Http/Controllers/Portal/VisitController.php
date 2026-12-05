@@ -278,6 +278,8 @@ class VisitController extends Controller
      */
     public function sign(Visit $visit, Request $request): RedirectResponse
     {
+        abort_unless($request->user()?->hasPermission('visits.sign') ?? false, 403);
+
         if ($visit->is_signed) {
             return back()->withErrors(['sign' => __('Visit is already signed and legally locked.')]);
         }

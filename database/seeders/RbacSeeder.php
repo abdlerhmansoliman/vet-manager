@@ -22,7 +22,18 @@ class RbacSeeder extends Seeder
     public static function canonicalPermissions(): array
     {
         return [
-            ['name' => 'cases.assign_doctor', 'group' => 'cases', 'description' => 'Assign or reassign attending veterinarian on clinical cases'],
+            ['name' => 'cases.assign_doctor', 'group' => 'cases', 'description' => 'Assign or add attending veterinarians on clinical cases'],
+            ['name' => 'cases.create', 'group' => 'cases', 'description' => 'Open new clinical cases'],
+            ['name' => 'cases.update_own', 'group' => 'cases', 'description' => 'Edit clinical cases assigned to you'],
+            ['name' => 'cases.update_any', 'group' => 'cases', 'description' => 'Edit any clinical case in the clinic'],
+            ['name' => 'visits.create_own', 'group' => 'visits', 'description' => 'Start visits on cases assigned to you'],
+            ['name' => 'visits.create_any', 'group' => 'visits', 'description' => 'Start visits on any case in the clinic'],
+            ['name' => 'visits.update_own', 'group' => 'visits', 'description' => 'Edit visits on cases assigned to you'],
+            ['name' => 'visits.update_any', 'group' => 'visits', 'description' => 'Edit any visit in the clinic'],
+            ['name' => 'visits.sign', 'group' => 'visits', 'description' => 'Sign and lock clinical visits'],
+            ['name' => 'patients.create', 'group' => 'patients', 'description' => 'Register new animal patients'],
+            ['name' => 'patients.update_demographics', 'group' => 'patients', 'description' => 'Edit patient demographics and owner details'],
+            ['name' => 'patients.update_clinical', 'group' => 'patients', 'description' => 'Edit patient allergies, microchip, and clinical alerts'],
             ['name' => 'staff.manage', 'group' => 'staff', 'description' => 'Create, update, activate/deactivate, and delete staff members'],
             ['name' => 'roles.manage', 'group' => 'staff', 'description' => 'Create custom roles and manage role permissions'],
             ['name' => 'clinic.manage_settings', 'group' => 'clinic', 'description' => 'Update clinic branding, logo, and general settings'],

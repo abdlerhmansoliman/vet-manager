@@ -7,6 +7,7 @@ namespace App\Http\Requests\Patient;
 use App\DTOs\Patient\UpdatePatientDTO;
 use App\Enums\PatientGender;
 use App\Enums\PatientStatus;
+use App\Models\Patient;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Enum;
@@ -15,7 +16,10 @@ class UpdatePatientRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        $user = $this->user();
+
+        return ($user?->hasPermission('patients.update_demographics') ?? false)
+            || ($user?->hasPermission('patients.update_clinical') ?? false);
     }
 
     protected function prepareForValidation(): void
@@ -31,6 +35,37 @@ class UpdatePatientRequest extends FormRequest
         } elseif ($this->has('allergies') && is_string($this->input('allergies'))) {
             $allergies = array_values(array_filter(array_map('trim', explode(',', (string) $this->input('allergies')))));
             $this->merge(['allergies' => $allergies]);
+        }
+
+        $user = $this->user();
+        $patient = $this->route('patient');
+        if ($patient instanceof Patient && $user !== null) {
+            if (! $user->hasPermission('patients.update_clinical')) {
+                $this->merge([
+                    'species' => $patient->species,
+                    'microchip_number' => $patient->microchip_number,
+                    'ear_tag_id' => $patient->ear_tag_id,
+                    'current_weight_kg' => $patient->current_weight_kg,
+                    'history' => $patient->history,
+                    'allergies' => $patient->allergies ?? [],
+                ]);
+            }
+
+            if (! $user->hasPermission('patients.update_demographics')) {
+                $this->merge([
+                    'client_id' => $patient->client_id,
+                    'name_or_tag' => $patient->name_or_tag,
+                    'species' => $this->input('species', $patient->species),
+                    'gender' => is_object($patient->gender) ? $patient->gender->value : $patient->gender,
+                    'status' => is_object($patient->status) ? $patient->status->value : $patient->status,
+                    'breed' => $patient->breed,
+                    'age' => $patient->age,
+                    'date_of_birth' => $patient->date_of_birth?->format('Y-m-d'),
+                    'is_approximate_age' => $patient->is_approximate_age,
+                    'coat_color_markings' => $patient->coat_color_markings,
+                    'notes' => $patient->notes,
+                ]);
+            }
         }
     }
 

@@ -5,13 +5,38 @@ declare(strict_types=1);
 namespace App\Http\Requests\Visits;
 
 use App\DTOs\Visits\UpdateVisitDTO;
+use App\Models\ClinicalCase;
+use App\Models\User;
+use App\Models\Visit;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateVisitRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        $user = $this->user();
+        if (! $user instanceof User) {
+            return false;
+        }
+
+        if ($this->boolean('is_signed') && ! $user->hasPermission('visits.sign')) {
+            return false;
+        }
+
+        if ($user->hasPermission('visits.update_any')) {
+            return true;
+        }
+
+        $visit = $this->route('visit');
+        if (! $visit instanceof Visit) {
+            return false;
+        }
+
+        $case = $visit->case;
+
+        return $user->hasPermission('visits.update_own')
+            && $case instanceof ClinicalCase
+            && $case->isAssignedTo($user);
     }
 
     /**
