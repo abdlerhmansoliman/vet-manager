@@ -22,6 +22,11 @@ class ProcessSyncMutationsJob implements ShouldQueue
     use Queueable;
 
     /**
+     * @var array<int, array<string, mixed>>
+     */
+    private array $results = [];
+
+    /**
      * Create a new job instance.
      *
      * @param  array<int, array<string, mixed>>  $mutations
@@ -287,11 +292,23 @@ class ProcessSyncMutationsJob implements ShouldQueue
                 }
             }
 
+            $this->results = $allResults;
+
             // 3. Fire broadcast event passing the batch ID and final results array on PrivateChannel
             SyncBatchCompletedEvent::dispatch($this->batchId, $allResults, (string) ($this->tenantId ?? ''), $this->userId);
         } finally {
             $tenantManager->reset();
         }
+    }
+
+    /**
+     * Get the processed mutation results for synchronous execution.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getResults(): array
+    {
+        return $this->results;
     }
 
     /**
@@ -335,7 +352,7 @@ class ProcessSyncMutationsJob implements ShouldQueue
                 'is_system_default' => (bool) ($payload['is_system_default'] ?? false),
                 'is_active' => (bool) ($payload['is_active'] ?? true),
                 'created_at' => $payload['created_at'] ?? $now,
-                'updated_at' => $payload['updated_at'] ?? $now,
+                'updated_at' => $now,
             ],
             ['id'],
             [
@@ -369,6 +386,36 @@ class ProcessSyncMutationsJob implements ShouldQueue
         $now = now();
         $isPlaceholder = ! empty($payload['is_placeholder']) ? 1 : 0;
 
+        if ($existing !== null) {
+            $updateData = [
+                'updated_at' => $now,
+            ];
+            $updatableFields = [
+                'client_type',
+                'name',
+                'contact_person',
+                'phone_primary',
+                'phone_secondary',
+                'physical_address',
+                'notes',
+            ];
+            foreach ($updatableFields as $field) {
+                if (array_key_exists($field, $payload)) {
+                    $updateData[$field] = $payload[$field];
+                }
+            }
+            if (array_key_exists('is_placeholder', $payload)) {
+                $updateData['is_placeholder'] = $isPlaceholder;
+            } elseif (array_key_exists('name', $payload)) {
+                $updateData['is_placeholder'] = 0;
+            }
+
+            DB::table('clients')->where('id', $clientId)->update($updateData);
+            $existingClientIds[$clientId] = true;
+
+            return;
+        }
+
         DB::table('clients')->upsert(
             [
                 'id' => $clientId,
@@ -381,7 +428,7 @@ class ProcessSyncMutationsJob implements ShouldQueue
                 'notes' => $payload['notes'] ?? null,
                 'is_placeholder' => $isPlaceholder,
                 'created_at' => $payload['created_at'] ?? $now,
-                'updated_at' => $payload['updated_at'] ?? $now,
+                'updated_at' => $now,
             ],
             ['id'],
             [
@@ -430,6 +477,85 @@ class ProcessSyncMutationsJob implements ShouldQueue
         }
 
         $now = now();
+        $genderMap = [
+            'male_neutered' => 'neutered_male',
+            'male_intact' => 'intact_male',
+            'female_spayed' => 'spayed_female',
+            'female_intact' => 'intact_female',
+        ];
+        $isPlaceholder = ! empty($payload['is_placeholder']) ? 1 : 0;
+
+        if ($existing !== null) {
+            $updateData = [
+                'updated_at' => $now,
+            ];
+
+            if (! empty($payload['client_id'])) {
+                $clientId = (string) $payload['client_id'];
+                if (! isset($existingClientIds[$clientId])) {
+                    DB::table('clients')->upsert(
+                        [
+                            'id' => $clientId,
+                            'client_type' => 'individual',
+                            'name' => 'Auto-Registered Client',
+                            'phone_primary' => 'N/A',
+                            'is_placeholder' => 1,
+                            'created_at' => $now,
+                            'updated_at' => $now,
+                        ],
+                        ['id'],
+                        ['updated_at']
+                    );
+                    $existingClientIds[$clientId] = true;
+                }
+                $updateData['client_id'] = $clientId;
+            }
+
+            $directFields = [
+                'name_or_tag',
+                'species',
+                'breed',
+                'date_of_birth',
+                'microchip_number',
+                'ear_tag_id',
+                'coat_color_markings',
+                'current_weight_kg',
+                'weight_recorded_at',
+                'history',
+                'notes',
+                'status',
+            ];
+            foreach ($directFields as $field) {
+                if (array_key_exists($field, $payload)) {
+                    $updateData[$field] = $payload[$field];
+                }
+            }
+            if (array_key_exists('age', $payload)) {
+                $updateData['age'] = $payload['age'] !== null ? (int) $payload['age'] : null;
+            }
+            if (array_key_exists('is_approximate_age', $payload)) {
+                $updateData['is_approximate_age'] = ! empty($payload['is_approximate_age']) ? 1 : 0;
+            }
+            if (array_key_exists('gender', $payload)) {
+                $gender = $payload['gender'] ?? 'unknown';
+                $updateData['gender'] = $genderMap[$gender] ?? $gender;
+            }
+            if (array_key_exists('allergies', $payload)) {
+                $allergies = $payload['allergies'];
+                $updateData['allergies'] = is_array($allergies) ? json_encode($allergies) : $allergies;
+            }
+            if (array_key_exists('is_placeholder', $payload)) {
+                $updateData['is_placeholder'] = $isPlaceholder;
+            } elseif (array_key_exists('name_or_tag', $payload)) {
+                $updateData['is_placeholder'] = 0;
+            }
+
+            DB::table('patients')->where('id', $patientId)->update($updateData);
+            $existingPatientIds[$patientId] = true;
+
+            return;
+        }
+
         $clientId = $payload['client_id'] ?? null;
 
         // Auto-provision placeholder client if missing to satisfy foreign key constraints
@@ -508,7 +634,7 @@ class ProcessSyncMutationsJob implements ShouldQueue
                 'allergies' => $allergies,
                 'is_placeholder' => $isPlaceholder,
                 'created_at' => $payload['created_at'] ?? $now,
-                'updated_at' => $payload['updated_at'] ?? $now,
+                'updated_at' => $now,
             ],
             ['id'],
             [
@@ -572,6 +698,50 @@ class ProcessSyncMutationsJob implements ShouldQueue
         }
 
         $now = now();
+
+        if ($existing !== null) {
+            $updateData = [
+                'updated_at' => $now,
+            ];
+
+            $vetId = $payload['primary_veterinarian_id'] ?? $payload['veterinarian_id'] ?? $payload['vet_id'] ?? null;
+            if ($vetId && isset($existingVetIds[$vetId])) {
+                $updateData['primary_veterinarian_id'] = $vetId;
+            }
+
+            if (! empty($payload['patient_id'])) {
+                $patientId = (string) $payload['patient_id'];
+                if (isset($existingPatientIds[$patientId])) {
+                    $updateData['patient_id'] = $patientId;
+                }
+            }
+
+            $directFields = [
+                'case_type',
+                'status',
+                'priority',
+                'chief_complaint',
+                'provisional_diagnosis',
+                'final_diagnosis',
+                'admitted_at',
+                'discharged_at',
+            ];
+            foreach ($directFields as $field) {
+                if (array_key_exists($field, $payload)) {
+                    $updateData[$field] = $payload[$field];
+                }
+            }
+            if (array_key_exists('is_placeholder', $payload)) {
+                $updateData['is_placeholder'] = ! empty($payload['is_placeholder']) ? 1 : 0;
+            } elseif (array_key_exists('chief_complaint', $payload)) {
+                $updateData['is_placeholder'] = 0;
+            }
+
+            DB::table('cases')->where('id', $caseId)->update($updateData);
+            $existingCaseIds[$caseId] = true;
+
+            return;
+        }
 
         // Resolve primary veterinarian
         $vetId = $payload['primary_veterinarian_id'] ?? $payload['veterinarian_id'] ?? $payload['vet_id'] ?? null;
@@ -678,7 +848,7 @@ class ProcessSyncMutationsJob implements ShouldQueue
                 'is_placeholder' => $isPlaceholder,
                 'admitted_at' => $payload['admitted_at'] ?? $now,
                 'created_at' => $payload['created_at'] ?? $now,
-                'updated_at' => $payload['updated_at'] ?? $now,
+                'updated_at' => $now,
             ],
             ['id'],
             [
@@ -848,7 +1018,7 @@ class ProcessSyncMutationsJob implements ShouldQueue
             'is_signed' => $isSigned ? 1 : 0,
             'signed_at' => $signedAt,
             'created_at' => $payload['created_at'] ?? $now,
-            'updated_at' => $payload['updated_at'] ?? $now,
+            'updated_at' => $now,
         ];
 
         $updateColumns = [
@@ -938,6 +1108,45 @@ class ProcessSyncMutationsJob implements ShouldQueue
         }
 
         $now = now();
+
+        if ($existingVisit !== null) {
+            $updateData = [
+                'updated_at' => $now,
+            ];
+
+            if (! empty($payload['case_id']) && isset($existingCaseIds[$payload['case_id']])) {
+                $updateData['case_id'] = $payload['case_id'];
+            }
+
+            $directFields = [
+                'title',
+                'visit_type',
+                'status',
+                'reason_for_visit',
+                'visit_date',
+            ];
+            foreach ($directFields as $field) {
+                if (array_key_exists($field, $payload)) {
+                    $updateData[$field] = $payload[$field];
+                }
+            }
+
+            // Fix F6/F7: Strip signed_by and signed_at from client payload.
+            // Server MUST securely assign $actor->id and now() during lock transition.
+            if (array_key_exists('is_signed', $payload)) {
+                $isSigned = ! empty($payload['is_signed']);
+                $updateData['is_signed'] = $isSigned ? 1 : 0;
+                if ($isSigned) {
+                    $updateData['signed_at'] = $now;
+                    $updateData['signed_by'] = $this->userId !== '' ? $this->userId : $fallbackVetId;
+                }
+            }
+
+            DB::table('visits')->where('id', $visitId)->update($updateData);
+
+            return;
+        }
+
         $caseId = $payload['case_id'] ?? null;
 
         // Auto-provision case if missing to satisfy foreign key constraint
@@ -1031,7 +1240,7 @@ class ProcessSyncMutationsJob implements ShouldQueue
                 'reason_for_visit' => $payload['reason_for_visit'] ?? null,
                 'visit_date' => $payload['visit_date'] ?? $now,
                 'created_at' => $payload['created_at'] ?? $now,
-                'updated_at' => $payload['updated_at'] ?? $now,
+                'updated_at' => $now,
             ],
             ['id'],
             [
@@ -1088,12 +1297,54 @@ class ProcessSyncMutationsJob implements ShouldQueue
         }
 
         $now = now();
+
+        if ($existingVisit !== null) {
+            $updateData = [
+                'updated_at' => $now,
+            ];
+
+            if (! empty($payload['case_id']) && isset($existingCaseIds[$payload['case_id']])) {
+                $updateData['case_id'] = $payload['case_id'];
+            }
+
+            $directFields = [
+                'title',
+                'visit_type',
+                'status',
+                'reason_for_visit',
+                'visit_date',
+            ];
+            foreach ($directFields as $field) {
+                if (array_key_exists($field, $payload)) {
+                    $updateData[$field] = $payload[$field];
+                }
+            }
+
+            // Fix F6/F7: Strip signed_by and signed_at from client payload.
+            // Server MUST securely assign $actor->id and now() during lock transition.
+            if (array_key_exists('is_signed', $payload)) {
+                $isSigned = ! empty($payload['is_signed']);
+                $updateData['is_signed'] = $isSigned ? 1 : 0;
+                if ($isSigned) {
+                    $updateData['signed_at'] = $now;
+                    $updateData['signed_by'] = $this->userId !== '' ? $this->userId : $fallbackVetId;
+                }
+            }
+
+            DB::table('visits')->where('id', $visitId)->update($updateData);
+
+            return;
+        }
+
         $caseId = $payload['case_id'] ?? null;
         $patientId = $payload['patient_id'] ?? null;
         if (! $patientId && $caseId) {
             $patientId = DB::table('cases')->where('id', $caseId)->value('patient_id');
         }
         $productId = $payload['product_id'] ?? null;
+        if (! $existing && (empty($productId) || ! is_string($productId))) {
+            throw new \DomainException("Dose administration {$doseId} rejected: inventory product_id is required.");
+        }
         $administeredBy = $payload['administered_by_user_id'] ?? $payload['vet_id'] ?? $fallbackVetId;
         $doseAmount = (string) ($payload['dose_amount_base_units'] ?? $payload['dose_amount'] ?? $payload['dose_quantity'] ?? '');
         if ($doseAmount === '') {
@@ -1107,7 +1358,7 @@ class ProcessSyncMutationsJob implements ShouldQueue
             $updateData = [
                 'route_administered' => $route,
                 'clinical_notes' => $notes,
-                'updated_at' => $payload['updated_at'] ?? $now,
+                'updated_at' => $now,
             ];
             if ($visitId !== null && Schema::connection('tenant')->hasColumn('dose_administrations', 'visit_id')) {
                 $updateData['visit_id'] = $visitId;
@@ -1128,7 +1379,7 @@ class ProcessSyncMutationsJob implements ShouldQueue
             'route_administered' => $route,
             'clinical_notes' => $notes,
             'created_at' => $payload['created_at'] ?? $now,
-            'updated_at' => $payload['updated_at'] ?? $now,
+            'updated_at' => $now,
         ];
         if (Schema::connection('tenant')->hasColumn('dose_administrations', 'visit_id')) {
             $insertData['visit_id'] = $visitId;
