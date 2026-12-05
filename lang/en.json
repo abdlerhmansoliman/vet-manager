@@ -620,5 +620,17 @@
     "eMAR Daily Log": "eMAR Daily Log",
     "licensed": "licensed",
     "patient(s)": "patient(s)",
-    "used": "used"
+    "used": "used",
+    "Attending Veterinarian": "Attending Veterinarian",
+    "Primary Veterinarian": "Primary Veterinarian",
+    "Assign attending doctor...": "Assign attending doctor...",
+    "Search doctor by name or role...": "Search doctor by name or role...",
+    "Auto-assign to me": "Auto-assign to me",
+    "Auto-assigned to you": "Auto-assigned to you",
+    "No matching doctors found.": "No matching doctors found.",
+    "Select an option...": "Select an option...",
+    "Search...": "Search...",
+    "No matching options found.": "No matching options found.",
+    "Search timezone...": "Search timezone...",
+    "Search currency...": "Search currency..."
 }

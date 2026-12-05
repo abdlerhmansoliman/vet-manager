@@ -83,6 +83,62 @@ enum StaffRole: string
         return in_array($this, [self::Owner, self::Counter, self::Receptionist], true);
     }
 
+    public function canAssignCaseDoctor(): bool
+    {
+        return in_array($this, [self::Owner, self::HeadVet], true);
+    }
+
+    public function canManageRoles(): bool
+    {
+        return $this === self::Owner;
+    }
+
+    /**
+     * Canonical permission keys seeded by default for this role.
+     *
+     * @return list<string>
+     */
+    public function defaultPermissions(): array
+    {
+        $permissions = [];
+
+        if ($this->canManageStaff()) {
+            $permissions[] = 'staff.manage';
+            $permissions[] = 'clinic.manage_settings';
+            $permissions[] = 'inventory.edit_batches';
+        }
+
+        if ($this->canAssignCaseDoctor()) {
+            $permissions[] = 'cases.assign_doctor';
+        }
+
+        if ($this->canManageRoles()) {
+            $permissions[] = 'roles.manage';
+        }
+
+        if ($this->canWitnessControlledSubstances()) {
+            $permissions[] = 'clinical.witness_controlled';
+        }
+
+        if ($this->canAccessOwnerDashboard()) {
+            $permissions[] = 'dashboard.owner';
+        }
+
+        if ($this->canPrescribeMedication()) {
+            $permissions[] = 'clinical.prescribe';
+        }
+
+        if ($this->canPerformSurgery()) {
+            $permissions[] = 'clinical.surgery';
+        }
+
+        if ($this->canManageBilling()) {
+            $permissions[] = 'billing.manage';
+        }
+
+        return $permissions;
+    }
+
     /**
      * Get the capability matrix for client-side adaptive UI routing.
      *
@@ -97,6 +153,8 @@ enum StaffRole: string
             'can_prescribe_medication' => $this->canPrescribeMedication(),
             'can_perform_surgery' => $this->canPerformSurgery(),
             'can_manage_billing' => $this->canManageBilling(),
+            'can_assign_case_doctor' => $this->canAssignCaseDoctor(),
+            'can_manage_roles' => $this->canManageRoles(),
             'is_doctor' => $this->isDoctor(),
             'is_assistant' => $this->isAssistant(),
             'is_counter' => $this->isCounter(),

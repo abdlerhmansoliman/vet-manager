@@ -32,7 +32,8 @@ class MeController extends Controller
                 'name' => $tenant->name,
                 'slug' => $tenant->slug,
             ],
-            'capabilities' => $user->role->capabilities(),
+            'capabilities' => $user->capabilities(),
+            'permissions' => $user->resolvedPermissions(),
         ]);
     }
 }

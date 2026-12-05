@@ -24,6 +24,7 @@ use App\Http\Controllers\Api\V1\Media\MediaController;
 use App\Http\Controllers\Api\V1\Patient\PatientController;
 use App\Http\Controllers\Api\V1\Reports\PdfController;
 use App\Http\Controllers\Api\V1\Species\SpeciesController;
+use App\Http\Controllers\Api\V1\Staff\RoleController;
 use App\Http\Controllers\Api\V1\Staff\StaffController;
 use App\Http\Controllers\Api\V1\Sync\SyncController;
 use App\Http\Controllers\Api\V1\Visits\VisitController;
@@ -81,6 +82,12 @@ Route::middleware('tenant')->group(function (): void {
             Route::patch('/staff/{user}/status', [StaffController::class, 'updateStatus']);
             Route::patch('/staff/{user}/availability', [StaffController::class, 'updateAvailability']);
             Route::delete('/staff/{user}', [StaffController::class, 'destroy']);
+
+            // Dynamic RBAC Roles & Permissions Management
+            Route::get('/roles', [RoleController::class, 'index']);
+            Route::post('/roles', [RoleController::class, 'store']);
+            Route::put('/roles/{role}', [RoleController::class, 'update']);
+            Route::delete('/roles/{role}', [RoleController::class, 'destroy']);
 
             // Animal Species Taxonomy (Dynamic)
             Route::get('/species', [SpeciesController::class, 'index']);

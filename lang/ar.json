@@ -620,5 +620,17 @@
     "eMAR Daily Log": "سجل إعطاء الأدوية (eMAR)",
     "licensed": "مرخص",
     "patient(s)": "مريض",
-    "used": "مستخدم"
+    "used": "مستخدم",
+    "Attending Veterinarian": "الطبيب البيطري المسؤول",
+    "Primary Veterinarian": "الطبيب البيطري الأساسي",
+    "Assign attending doctor...": "تعيين الطبيب المسؤول...",
+    "Search doctor by name or role...": "ابحث عن طبيب بالاسم أو الدور...",
+    "Auto-assign to me": "تعيين تلقائي لي",
+    "Auto-assigned to you": "يُعيّن تلقائياً لك",
+    "No matching doctors found.": "لا يوجد أطباء مطابقون للبحث.",
+    "Select an option...": "اختر خياراً...",
+    "Search...": "بحث...",
+    "No matching options found.": "لا توجد نتائج مطابقة.",
+    "Search timezone...": "ابحث عن المنطقة الزمنية...",
+    "Search currency...": "ابحث عن العملة..."
 }
