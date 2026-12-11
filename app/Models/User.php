@@ -128,6 +128,16 @@ class User extends Authenticatable
     }
 
     /**
+     * Tenant-isolated database notifications for this user.
+     *
+     * @return MorphMany<TenantDatabaseNotification, $this>
+     */
+    public function notifications(): MorphMany
+    {
+        return $this->morphMany(TenantDatabaseNotification::class, 'notifiable')->latest();
+    }
+
+    /**
      * Verify a 4-digit PIN for controlled substance witnessing with brute-force lockout.
      */
     public function verifyPin(string $pin): bool

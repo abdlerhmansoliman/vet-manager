@@ -16,6 +16,10 @@ use Illuminate\Validation\ValidationException;
 
 class BatchDeductionService
 {
+    public function __construct(
+        private readonly ?InventoryStockAlertService $stockAlertService = null,
+    ) {}
+
     /**
      * Deduct stock directly from inventory batches using FEFO (First-Expired, First-Out) with BCMath scale 4.
      * Bypasses individual physical containers for practical clinical dispensing.
@@ -204,6 +208,9 @@ class BatchDeductionService
             }
 
             $remainingStock = $lockedProduct->calculateTotalStock();
+
+            ($this->stockAlertService ?? app(InventoryStockAlertService::class))
+                ->evaluateAfterDeduction($lockedProduct);
 
             return [
                 'product' => $lockedProduct,

@@ -7,14 +7,24 @@ namespace App\Actions\Cases;
 use App\DTOs\Cases\OpenCaseDTO;
 use App\Enums\CaseStatus;
 use App\Models\ClinicalCase;
+use App\Models\User;
+use App\Notifications\CaseAssignedNotification;
+use App\Services\Notifications\TenantNotificationDispatcher;
 
 class OpenCaseAction
 {
+    public function __construct(
+        private readonly ?TenantNotificationDispatcher $dispatcher = null,
+    ) {}
+
     /**
      * Open a new clinical case for a patient, assigning a unique case number.
      */
-    public function execute(OpenCaseDTO $dto): ClinicalCase
+    public function execute(OpenCaseDTO $dto, ?User $actor = null): ClinicalCase
     {
+        $actor ??= auth()->user();
+        $actorId = $actor instanceof User ? (string) $actor->id : '';
+
         $caseNumber = $this->generateCaseNumber();
 
         $case = ClinicalCase::create([
@@ -38,7 +48,50 @@ class OpenCaseAction
             $case->assignedVeterinarians()->sync($additionalIds);
         }
 
+        $this->notifyAssignedVeterinarians($case, $dto->primaryVeterinarianId, $additionalIds, $actorId);
+
         return $case;
+    }
+
+    /**
+     * @param  list<string>  $additionalIds
+     */
+    private function notifyAssignedVeterinarians(
+        ClinicalCase $case,
+        string $primaryVetId,
+        array $additionalIds,
+        string $actorId
+    ): void {
+        $dispatcher = $this->dispatcher ?? app(TenantNotificationDispatcher::class);
+        $case->loadMissing('patient');
+        $patientName = (string) ($case->patient?->name_or_tag ?? 'Patient');
+        $caseNumber = (string) $case->case_number;
+        $caseId = (string) $case->id;
+
+        if ($primaryVetId !== '' && $primaryVetId !== $actorId) {
+            $primaryVet = User::query()->find($primaryVetId);
+            if ($primaryVet instanceof User) {
+                $dispatcher->send(
+                    $primaryVet,
+                    new CaseAssignedNotification($caseId, $caseNumber, $patientName, 'primary')
+                );
+            }
+        }
+
+        $collaboratorIds = array_values(array_filter(
+            $additionalIds,
+            fn (string $id): bool => $id !== '' && $id !== $actorId && $id !== $primaryVetId
+        ));
+
+        if ($collaboratorIds !== []) {
+            $collaborators = User::query()->whereIn('id', $collaboratorIds)->get();
+            foreach ($collaborators as $collaborator) {
+                $dispatcher->send(
+                    $collaborator,
+                    new CaseAssignedNotification($caseId, $caseNumber, $patientName, 'collaborator')
+                );
+            }
+        }
     }
 
     private function generateCaseNumber(): string

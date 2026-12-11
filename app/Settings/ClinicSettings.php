@@ -37,6 +37,8 @@ class ClinicSettings extends Settings
 
     public int $default_low_stock_threshold = 5;
 
+    public string $low_stock_threshold = '5.0000';
+
     public bool $notify_on_emergency_triage = true;
 
     public bool $notify_on_low_stock = true;
@@ -78,6 +80,7 @@ class ClinicSettings extends Settings
             'auto_deduct_inventory' => $this->auto_deduct_inventory,
             'allow_negative_stock' => $this->allow_negative_stock,
             'default_low_stock_threshold' => $this->default_low_stock_threshold,
+            'low_stock_threshold' => $this->low_stock_threshold,
             'notify_on_emergency_triage' => $this->notify_on_emergency_triage,
             'notify_on_low_stock' => $this->notify_on_low_stock,
             'notify_on_visit_signed' => $this->notify_on_visit_signed,

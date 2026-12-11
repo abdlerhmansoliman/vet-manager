@@ -654,5 +654,22 @@
     "Create Role": "إنشاء الدور",
     "Additional Doctors": "أطباء مشاركون",
     "Additional Doctors:": "أطباء مشاركون:",
-    "Select additional doctors...": "اختر أطباء مشاركين..."
+    "Select additional doctors...": "اختر أطباء مشاركين...",
+    "Notifications": "الإشعارات",
+    "Mark all read": "تحديد الكل كمقروء",
+    "Loading notifications...": "جاري تحميل الإشعارات...",
+    "No notifications yet": "لا توجد إشعارات بعد",
+    "Case assignments, stock alerts, and sync updates will appear here.": "ستظهر هنا تنبيهات إسناد الحالات، المخزون، وحالة المزامنة.",
+    "View all notifications": "عرض كافة الإشعارات",
+    "Dismiss": "إغلاق",
+    "Unread": "غير مقروء",
+    "Mark as read": "تحديد كمقروء",
+    "Page": "صفحة",
+    "Previous": "السابق",
+    "Next": "التالي",
+    "Remaining Stock": "الرصيد المتبقي",
+    "Alert Threshold": "حد التنبيه",
+    "Batch Number": "رقم التشغيلة",
+    "Reason": "السبب",
+    "All notifications marked as read.": "تم تحديد جميع الإشعارات كمقروءة."
 }

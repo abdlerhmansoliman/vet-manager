@@ -12,10 +12,15 @@ use App\Models\InventoryContainer;
 use App\Models\InventoryMovementLedger;
 use App\Models\InventoryProduct;
 use App\Models\User;
+use App\Services\Inventory\InventoryStockAlertService;
 use Illuminate\Support\Facades\DB;
 
 class ReceiveStockAction
 {
+    public function __construct(
+        private readonly ?InventoryStockAlertService $stockAlertService = null,
+    ) {}
+
     /**
      * Receive a batch of containers into pharmaceutical inventory.
      *
@@ -24,7 +29,10 @@ class ReceiveStockAction
     public function execute(ReceiveStockDTO $dto, User $actor): array
     {
         return DB::connection('tenant')->transaction(function () use ($dto, $actor): array {
-            $product = InventoryProduct::query()->findOrFail($dto->productId);
+            $product = InventoryProduct::query()
+                ->where('id', $dto->productId)
+                ->lockForUpdate()
+                ->firstOrFail();
 
             // Default base_quantity_per_container to packaging_factor if omitted
             $baseQuantityPerContainer = $dto->baseQuantityPerContainer;
@@ -96,6 +104,9 @@ class ReceiveStockAction
                     'created_at' => now(),
                 ]);
             }
+
+            ($this->stockAlertService ?? app(InventoryStockAlertService::class))
+                ->evaluateAfterReplenishment($product);
 
             return [
                 'batch' => $batch,

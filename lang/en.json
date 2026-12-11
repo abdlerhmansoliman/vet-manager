@@ -654,5 +654,22 @@
     "Create Role": "Create Role",
     "Additional Doctors": "Additional Doctors",
     "Additional Doctors:": "Additional Doctors:",
-    "Select additional doctors...": "Select additional doctors..."
+    "Select additional doctors...": "Select additional doctors...",
+    "Notifications": "Notifications",
+    "Mark all read": "Mark all read",
+    "Loading notifications...": "Loading notifications...",
+    "No notifications yet": "No notifications yet",
+    "Case assignments, stock alerts, and sync updates will appear here.": "Case assignments, stock alerts, and sync updates will appear here.",
+    "View all notifications": "View all notifications",
+    "Dismiss": "Dismiss",
+    "Unread": "Unread",
+    "Mark as read": "Mark as read",
+    "Page": "Page",
+    "Previous": "Previous",
+    "Next": "Next",
+    "Remaining Stock": "Remaining Stock",
+    "Alert Threshold": "Alert Threshold",
+    "Batch Number": "Batch Number",
+    "Reason": "Reason",
+    "All notifications marked as read.": "All notifications marked as read."
 }

@@ -1140,3 +1140,31 @@ Downloads all entities updated on the clinic server since the doctor's last chec
 - `PUT /api/v1/roles/{role}` — Update role metadata and sync `permissions[]` (flushes affected user permission caches).
 - `DELETE /api/v1/roles/{role}` — Delete a custom (non-system) role with no assigned users.
 
+---
+
+## 9. Clinic Settings (`low_stock_threshold`) & Internal Real-Time Notifications
+
+### 9.1 Clinic Settings (`GET / PUT / PATCH`)
+- `GET /api/v1/clinic/settings` — Returns active clinic settings including `low_stock_threshold` (`string`, 4-decimal scale, default `"5.0000"`, `"0.0000"` disables low-stock alerts) and legacy `default_low_stock_threshold` (`int`).
+- `PUT /api/v1/clinic/settings` & `PATCH /api/v1/clinic/settings` — Restricted to `Owner` and `HeadVet` roles (`canManageStaff`). `PATCH` supports partial updates (e.g., `{"low_stock_threshold": "2.5000"}`, validated as `numeric|min:0|max:99999999.9999`).
+
+### 9.2 Tenant-Isolated Notifications REST API
+All endpoints require `X-Tenant-ID` and `Authorization: Bearer <token>`:
+- `GET /api/v1/notifications` — Paginated list (`per_page` 1..50, optional `unread_only=1`) + `unread_count`.
+  Each item returns `{ id, type, title, body, entity_type, entity_id, meta, read_at, created_at }`, where `meta.translations` includes `ar` and `en` localized strings.
+- `POST /api/v1/notifications/{id}/read` (also `PATCH`) — Marks a single notification owned by the authenticated user as read (`404` otherwise) and returns `{ data, unread_count }`.
+- `POST /api/v1/notifications/read-all` — Marks all unread notifications for the authenticated user as read and returns `{ message, unread_count: 0 }`.
+- `POST /api/v1/broadcasting/auth` — Authorizes Reverb private channel subscriptions only when the authenticated user matches `{userId}` AND the active resolved tenant matches `{tenantId}`.
+
+### 9.3 Real-Time Reverb Broadcast Contract & Web Portal Endpoints
+- **Channel**: `private-tenant.{tenantId}.user.{userId}`
+- **Event Name**: `TenantNotificationCreated`
+- **Supported `type` values**: `case_assigned`, `sync_mutation_rejected`, `low_stock`, `negative_stock`, `batch_expiring_soon`
+- **Supported `entity_type` values**: `case`, `sync_log`, `inventory_product`, `inventory_batch`
+- **Web Portal Session Endpoints** (`middleware: ['web', 'auth:web', 'tenant']`):
+  - `GET /portal/notifications` — Renders Inertia `Notifications/Index` or returns JSON `{ data, unread_count, meta }` for topbar `NotificationBell.vue`.
+  - `POST /portal/notifications/{id}/read` & `POST /portal/notifications/read-all` — Marks notification(s) read.
+  - `POST /portal/broadcasting/auth` — Session-authenticated Reverb channel authorization for `useNotifications.js`.
+- **Scheduled Command**: `php artisan inventory:check-expiring-batches {--days=30} {--tenant=}` (scheduled daily at `08:00` across active tenants).
+
+

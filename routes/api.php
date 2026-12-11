@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\V1\Inventory\InventoryStockController;
 use App\Http\Controllers\Api\V1\Inventory\InventoryWasteController;
 use App\Http\Controllers\Api\V1\Inventory\ProductController;
 use App\Http\Controllers\Api\V1\Media\MediaController;
+use App\Http\Controllers\Api\V1\Notifications\NotificationController;
 use App\Http\Controllers\Api\V1\Patient\PatientController;
 use App\Http\Controllers\Api\V1\Reports\PdfController;
 use App\Http\Controllers\Api\V1\Species\SpeciesController;
@@ -31,6 +32,7 @@ use App\Http\Controllers\Api\V1\Visits\VisitController;
 use App\Models\Tenant;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
@@ -70,9 +72,15 @@ Route::middleware('tenant')->group(function (): void {
 
             // Clinic Settings (Spatie Tenant Settings + Contact Info)
             Route::get('/clinic/settings', [ClinicSettingsController::class, 'show']);
-            Route::put('/clinic/settings', [ClinicSettingsController::class, 'update']);
+            Route::match(['PUT', 'PATCH'], '/clinic/settings', [ClinicSettingsController::class, 'update']);
             Route::post('/clinic/logo', [ClinicSettingsController::class, 'uploadLogo']);
             Route::delete('/clinic/logo', [ClinicSettingsController::class, 'deleteLogo']);
+
+            // Tenant-Isolated Internal Notifications & Reverb Channel Authorization
+            Route::get('/notifications', [NotificationController::class, 'index']);
+            Route::match(['POST', 'PATCH'], '/notifications/{id}/read', [NotificationController::class, 'markAsRead']);
+            Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead']);
+            Route::post('/broadcasting/auth', fn (Request $request) => Broadcast::auth($request));
 
             // Staff & Veterinarian Profile Management (Full CRUD)
             Route::get('/staff', [StaffController::class, 'index']);
