@@ -17,24 +17,54 @@ class UpdateClinicSettingsAction
      */
     public function execute(Tenant $tenant, ClinicSettings $settings, array $data): array
     {
-        $tenant->update([
-            'name' => trim((string) $data['name']),
-            'phone' => $this->nullableTrim($data['phone'] ?? null),
-            'email' => isset($data['email']) && trim((string) $data['email']) !== ''
-                ? strtolower(trim((string) $data['email']))
-                : null,
-            'address' => $this->nullableTrim($data['address'] ?? null),
-        ]);
+        $tenantUpdates = [];
 
-        $settings->website = $this->nullableTrim($data['website'] ?? null);
-        $settings->license_number = $this->nullableTrim($data['license_number'] ?? null);
-        $settings->tax_id = $this->nullableTrim($data['tax_id'] ?? null);
-        $settings->pdf_footer_note = $this->nullableTrim($data['pdf_footer_note'] ?? null);
-        $settings->timezone = (string) $data['timezone'];
-        $settings->currency = strtoupper(trim((string) $data['currency']));
-        $settings->weight_unit = (string) $data['weight_unit'];
-        $settings->temperature_unit = (string) $data['temperature_unit'];
-        $settings->default_locale = (string) $data['default_locale'];
+        if (array_key_exists('name', $data)) {
+            $tenantUpdates['name'] = trim((string) $data['name']);
+        }
+        if (array_key_exists('phone', $data)) {
+            $tenantUpdates['phone'] = $this->nullableTrim($data['phone']);
+        }
+        if (array_key_exists('email', $data)) {
+            $tenantUpdates['email'] = $data['email'] !== null && trim((string) $data['email']) !== ''
+                ? strtolower(trim((string) $data['email']))
+                : null;
+        }
+        if (array_key_exists('address', $data)) {
+            $tenantUpdates['address'] = $this->nullableTrim($data['address']);
+        }
+
+        if ($tenantUpdates !== []) {
+            $tenant->update($tenantUpdates);
+        }
+
+        if (array_key_exists('website', $data)) {
+            $settings->website = $this->nullableTrim($data['website']);
+        }
+        if (array_key_exists('license_number', $data)) {
+            $settings->license_number = $this->nullableTrim($data['license_number']);
+        }
+        if (array_key_exists('tax_id', $data)) {
+            $settings->tax_id = $this->nullableTrim($data['tax_id']);
+        }
+        if (array_key_exists('pdf_footer_note', $data)) {
+            $settings->pdf_footer_note = $this->nullableTrim($data['pdf_footer_note']);
+        }
+        if (array_key_exists('timezone', $data)) {
+            $settings->timezone = (string) $data['timezone'];
+        }
+        if (array_key_exists('currency', $data)) {
+            $settings->currency = strtoupper(trim((string) $data['currency']));
+        }
+        if (array_key_exists('weight_unit', $data)) {
+            $settings->weight_unit = (string) $data['weight_unit'];
+        }
+        if (array_key_exists('temperature_unit', $data)) {
+            $settings->temperature_unit = (string) $data['temperature_unit'];
+        }
+        if (array_key_exists('default_locale', $data)) {
+            $settings->default_locale = (string) $data['default_locale'];
+        }
 
         if (array_key_exists('require_pin_to_sign', $data)) {
             $settings->require_pin_to_sign = (bool) $data['require_pin_to_sign'];
@@ -45,9 +75,22 @@ class UpdateClinicSettingsAction
         if (array_key_exists('allow_negative_stock', $data)) {
             $settings->allow_negative_stock = (bool) $data['allow_negative_stock'];
         }
-        if (array_key_exists('default_low_stock_threshold', $data)) {
+
+        if (array_key_exists('low_stock_threshold', $data)) {
+            $normalizedThreshold = $this->normalizeDecimal($data['low_stock_threshold']);
+            $settings->low_stock_threshold = $normalizedThreshold;
+            if (! array_key_exists('default_low_stock_threshold', $data)) {
+                $settings->default_low_stock_threshold = (int) bcadd($normalizedThreshold, '0', 0);
+            }
+        } elseif (array_key_exists('default_low_stock_threshold', $data)) {
+            $settings->default_low_stock_threshold = (int) $data['default_low_stock_threshold'];
+            $settings->low_stock_threshold = $this->normalizeDecimal($data['default_low_stock_threshold']);
+        }
+
+        if (array_key_exists('default_low_stock_threshold', $data) && array_key_exists('low_stock_threshold', $data)) {
             $settings->default_low_stock_threshold = (int) $data['default_low_stock_threshold'];
         }
+
         if (array_key_exists('notify_on_emergency_triage', $data)) {
             $settings->notify_on_emergency_triage = (bool) $data['notify_on_emergency_triage'];
         }
@@ -94,5 +137,16 @@ class UpdateClinicSettingsAction
         $trimmed = trim((string) $value);
 
         return $trimmed !== '' ? $trimmed : null;
+    }
+
+    private function normalizeDecimal(mixed $value): string
+    {
+        $raw = trim((string) $value);
+
+        if (preg_match('/^\d+(\.\d+)?$/', $raw) === 1) {
+            return bcadd($raw, '0', 4);
+        }
+
+        return number_format((float) $raw, 4, '.', '');
     }
 }

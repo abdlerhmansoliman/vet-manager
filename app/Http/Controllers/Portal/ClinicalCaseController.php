@@ -59,7 +59,7 @@ class ClinicalCaseController extends Controller
      */
     public function store(OpenCaseRequest $request, OpenCaseAction $action): RedirectResponse
     {
-        $case = $action->execute($request->toDTO());
+        $case = $action->execute($request->toDTO(), $request->user('web'));
         $case->loadMissing('patient');
 
         return redirect()->route('portal.cases.show', $case->id)->with(
@@ -133,7 +133,7 @@ class ClinicalCaseController extends Controller
      */
     public function update(ClinicalCase $case, UpdateCaseRequest $request, UpdateCaseAction $action): RedirectResponse
     {
-        $updated = $action->execute($case, $request->toDTO());
+        $updated = $action->execute($case, $request->toDTO(), $request->user('web'));
 
         return redirect()->route('portal.cases.show', $updated->id)->with(
             'success',

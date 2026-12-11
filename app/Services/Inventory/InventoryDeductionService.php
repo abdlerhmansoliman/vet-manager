@@ -17,6 +17,10 @@ use Illuminate\Validation\ValidationException;
 
 class InventoryDeductionService
 {
+    public function __construct(
+        private readonly ?InventoryStockAlertService $stockAlertService = null,
+    ) {}
+
     /**
      * Execute a high-precision fractional inventory deduction using FEFO and open-container priority.
      *
@@ -291,6 +295,9 @@ class InventoryDeductionService
             }
 
             $remainingStock = $lockedProduct->calculateTotalStock();
+
+            ($this->stockAlertService ?? app(InventoryStockAlertService::class))
+                ->evaluateAfterDeduction($lockedProduct);
 
             return [
                 'product' => $lockedProduct,

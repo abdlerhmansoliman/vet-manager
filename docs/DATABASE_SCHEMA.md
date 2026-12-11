@@ -1053,3 +1053,18 @@ When a clinic subscribes, the `CreateTenantDatabaseAction` executes:
 3. Runs the tenant migrations path:
    `php artisan migrate --database=tenant --path=database/migrations/tenant`
 4. Seeds base clinical data (default inventory categories, veterinary vital range norms, Spatie roles).
+
+---
+
+## 9. Tenant Notifications & Stock Alert Tracking (`2026_12_11_000001`)
+
+- **`notifications` (Tenant DB)**:
+  - `id` (`CHAR(36)` PK UUID)
+  - `type` (`VARCHAR(255)`)
+  - `notifiable_type`, `notifiable_id` (`uuidMorphs` indexed with `read_at` via `idx_notifications_notifiable_read`)
+  - `data` (`TEXT` JSON payload: `type`, `title`, `body`, `entity_type`, `entity_id`, `meta`)
+  - `read_at` (`TIMESTAMP NULL`), `created_at`, `updated_at`
+- **`inventory_products.low_stock_notified_at` (`TIMESTAMP NULL`)**: Anti-spam timestamp set inside the locked deduction transaction when unexpired available stock drops `<= effective_threshold`, and reset to `NULL` inside `ReceiveStockAction` when stock rises strictly above the effective threshold (`reorder_threshold > 0 ? reorder_threshold : settings.low_stock_threshold`).
+- **`inventory_batches.expiry_notified_at` (`TIMESTAMP NULL`)**: Indexed (`idx_batches_expiry_notified`) anti-spam timestamp set by `inventory:check-expiring-batches` when notifying active batches expiring within 30 days.
+- **`settings` (`group = 'clinic'`, `name = 'low_stock_threshold'`)**: Default `'5.0000'` (`decimal(12,4)` string); `'0.0000'` disables low-stock alerts.
+

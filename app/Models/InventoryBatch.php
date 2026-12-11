@@ -29,6 +29,7 @@ class InventoryBatch extends Model
         'cost_per_base_unit',
         'initial_base_quantity',
         'current_base_balance',
+        'expiry_notified_at',
     ];
 
     /**
@@ -41,6 +42,7 @@ class InventoryBatch extends Model
             'cost_per_base_unit' => 'string',
             'initial_base_quantity' => 'string',
             'current_base_balance' => 'string',
+            'expiry_notified_at' => 'datetime',
         ];
     }
 

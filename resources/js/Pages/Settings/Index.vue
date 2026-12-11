@@ -262,7 +262,7 @@
 
                             <div class="p-3 rounded-xl border border-stone-200 bg-stone-50/50 flex items-center justify-between gap-2">
                                 <span class="font-medium text-stone-800">{{ $t('Low Stock Alert Threshold') }}</span>
-                                <input v-model.number="form.default_low_stock_threshold" type="number" min="0" :disabled="!canManageClinic" class="w-20 rounded-lg border border-stone-200 px-2 py-1 text-xs text-stone-900" />
+                                <input v-model="form.low_stock_threshold" type="number" min="0" step="0.0001" :disabled="!canManageClinic" class="w-24 rounded-lg border border-stone-200 px-2 py-1 text-xs text-stone-900 font-mono" />
                             </div>
 
                             <label class="flex items-center gap-2.5 p-3 rounded-xl border border-stone-200 bg-stone-50/50 cursor-pointer">
@@ -340,7 +340,7 @@ const buildFormData = (s) => ({
     require_pin_to_sign: Boolean(s.require_pin_to_sign),
     auto_deduct_inventory: s.auto_deduct_inventory !== undefined ? Boolean(s.auto_deduct_inventory) : true,
     allow_negative_stock: Boolean(s.allow_negative_stock),
-    default_low_stock_threshold: s.default_low_stock_threshold ?? 5,
+    low_stock_threshold: s.low_stock_threshold ?? String(s.default_low_stock_threshold ?? '5.0000'),
     notify_on_emergency_triage: s.notify_on_emergency_triage !== undefined ? Boolean(s.notify_on_emergency_triage) : true,
     notify_on_low_stock: s.notify_on_low_stock !== undefined ? Boolean(s.notify_on_low_stock) : true,
     notify_on_visit_signed: s.notify_on_visit_signed !== undefined ? Boolean(s.notify_on_visit_signed) : true,

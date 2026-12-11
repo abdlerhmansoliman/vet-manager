@@ -7,12 +7,15 @@ use App\Http\Controllers\Portal\ClientController;
 use App\Http\Controllers\Portal\ClinicalCaseController;
 use App\Http\Controllers\Portal\DashboardController;
 use App\Http\Controllers\Portal\InventoryController;
+use App\Http\Controllers\Portal\NotificationController;
 use App\Http\Controllers\Portal\PatientController;
 use App\Http\Controllers\Portal\PdfController;
 use App\Http\Controllers\Portal\RoleController;
 use App\Http\Controllers\Portal\SettingsController;
 use App\Http\Controllers\Portal\StaffController;
 use App\Http\Controllers\Portal\VisitController;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -30,8 +33,11 @@ use Illuminate\Support\Facades\Route;
 Route::group([], function (): void {
     Route::get('/login', [AuthController::class, 'create'])->name('portal.login');
     Route::post('/login', [AuthController::class, 'authenticate']);
+    Route::get('/login/discover', fn () => redirect()->route('portal.login'));
     Route::post('/login/discover', [AuthController::class, 'discover'])->name('portal.login.discover');
+    Route::get('/login/select-clinic', fn () => redirect()->route('portal.login'));
     Route::post('/login/select-clinic', [AuthController::class, 'clinicSelected'])->name('portal.login.clinic-selected');
+    Route::get('/login/authenticate', fn () => redirect()->route('portal.login'));
     Route::post('/login/authenticate', [AuthController::class, 'authenticate'])->name('portal.login.authenticate');
 });
 
@@ -110,4 +116,10 @@ Route::middleware(['auth:web', 'tenant'])->group(function (): void {
     Route::put('/settings/clinic', [SettingsController::class, 'updateClinic'])->name('portal.settings.clinic.update');
     Route::post('/settings/clinic/logo', [SettingsController::class, 'uploadLogo'])->name('portal.settings.clinic.logo.store');
     Route::delete('/settings/clinic/logo', [SettingsController::class, 'deleteLogo'])->name('portal.settings.clinic.logo.destroy');
+
+    // Internal Real-Time Notifications & Reverb Channel Authorization
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('portal.notifications.index');
+    Route::post('/notifications/{id}/read', [NotificationController::class, 'markAsRead'])->name('portal.notifications.read');
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead'])->name('portal.notifications.read-all');
+    Route::post('/broadcasting/auth', fn (Request $request) => Broadcast::auth($request))->name('portal.broadcasting.auth');
 });

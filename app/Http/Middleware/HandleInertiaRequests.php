@@ -10,6 +10,7 @@ use App\Services\Tenancy\TenantManager;
 use App\Settings\ClinicSettings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -125,6 +126,28 @@ class HandleInertiaRequests extends Middleware
                     ])
                     ->toArray();
             },
+            'unreadNotificationsCount' => function () use ($request): int {
+                if (! app(TenantManager::class)->isResolved()) {
+                    return 0;
+                }
+
+                try {
+                    $user = $request->user('web');
+                    if (! $user || ! Schema::connection('tenant')->hasTable('notifications')) {
+                        return 0;
+                    }
+
+                    return $user->unreadNotifications()->count();
+                } catch (\Throwable) {
+                    return 0;
+                }
+            },
+            'reverb' => fn (): array => [
+                'key' => (string) (config('broadcasting.connections.reverb.key') ?? ''),
+                'host' => (string) (config('broadcasting.connections.reverb.options.host') ?? ''),
+                'port' => (int) (config('broadcasting.connections.reverb.options.port') ?? 8080),
+                'scheme' => (string) (config('broadcasting.connections.reverb.options.scheme') ?? 'http'),
+            ],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),

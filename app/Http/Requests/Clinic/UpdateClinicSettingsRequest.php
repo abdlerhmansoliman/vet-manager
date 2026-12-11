@@ -29,8 +29,10 @@ class UpdateClinicSettingsRequest extends FormRequest
      */
     public function rules(): array
     {
+        $required = $this->isMethod('PATCH') ? 'sometimes' : 'required';
+
         return [
-            'name' => ['required', 'string', 'max:255'],
+            'name' => [$required, 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:50'],
             'email' => ['nullable', 'email', 'max:255'],
             'address' => ['nullable', 'string', 'max:1000'],
@@ -38,15 +40,16 @@ class UpdateClinicSettingsRequest extends FormRequest
             'license_number' => ['nullable', 'string', 'max:100'],
             'tax_id' => ['nullable', 'string', 'max:100'],
             'pdf_footer_note' => ['nullable', 'string', 'max:500'],
-            'timezone' => ['required', 'string', 'timezone:all'],
-            'currency' => ['required', 'string', 'max:10'],
-            'weight_unit' => ['required', 'string', Rule::in(['kg', 'lb'])],
-            'temperature_unit' => ['required', 'string', Rule::in(['C', 'F'])],
-            'default_locale' => ['required', 'string', Rule::in(['en', 'ar'])],
+            'timezone' => [$required, 'string', 'timezone:all'],
+            'currency' => [$required, 'string', 'max:10'],
+            'weight_unit' => [$required, 'string', Rule::in(['kg', 'lb'])],
+            'temperature_unit' => [$required, 'string', Rule::in(['C', 'F'])],
+            'default_locale' => [$required, 'string', Rule::in(['en', 'ar'])],
             'require_pin_to_sign' => ['sometimes', 'boolean'],
             'auto_deduct_inventory' => ['sometimes', 'boolean'],
             'allow_negative_stock' => ['sometimes', 'boolean'],
             'default_low_stock_threshold' => ['sometimes', 'integer', 'min:0', 'max:10000'],
+            'low_stock_threshold' => ['sometimes', 'numeric', 'min:0', 'max:99999999.9999'],
             'notify_on_emergency_triage' => ['sometimes', 'boolean'],
             'notify_on_low_stock' => ['sometimes', 'boolean'],
             'notify_on_visit_signed' => ['sometimes', 'boolean'],

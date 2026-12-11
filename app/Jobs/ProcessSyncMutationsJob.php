@@ -6,9 +6,13 @@ namespace App\Jobs;
 
 use App\Enums\StockMovementType;
 use App\Events\SyncBatchCompletedEvent;
+use App\Models\ClinicalCase;
 use App\Models\InventoryProduct;
 use App\Models\User;
+use App\Notifications\CaseAssignedNotification;
+use App\Notifications\SyncMutationRejectedNotification;
 use App\Services\Inventory\BatchDeductionService;
+use App\Services\Notifications\TenantNotificationDispatcher;
 use App\Services\Tenancy\TenantManager;
 use Carbon\Carbon;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -58,6 +62,8 @@ class ProcessSyncMutationsJob implements ShouldQueue
             }
 
             $allResults = [];
+            $pendingCaseAssignments = [];
+            $pendingRejections = [];
             $chunks = array_chunk($this->mutations, 200);
             $tenantKey = $this->tenantId ?? 'global';
             $actor = User::query()->find($this->userId);
@@ -103,6 +109,13 @@ class ProcessSyncMutationsJob implements ShouldQueue
                         $vet = $payload['primary_veterinarian_id'] ?? $payload['veterinarian_id'] ?? $payload['vet_id'] ?? null;
                         if (! empty($vet)) {
                             $vetIds[] = (string) $vet;
+                        }
+                        if (! empty($payload['assigned_veterinarian_ids']) && is_array($payload['assigned_veterinarian_ids'])) {
+                            foreach ($payload['assigned_veterinarian_ids'] as $assignedVetId) {
+                                if (! empty($assignedVetId)) {
+                                    $vetIds[] = (string) $assignedVetId;
+                                }
+                            }
                         }
                     } elseif (in_array($entityType, ['progress_note', 'progress_notes', 'clinical_progress_note', 'clinical_progress_notes'], true)) {
                         $case = $payload['clinical_case_id'] ?? $payload['case_id'] ?? null;
@@ -151,13 +164,15 @@ class ProcessSyncMutationsJob implements ShouldQueue
 
                 // 2. Wrap the processing of each chunk in its own DB::transaction()
                 try {
+                    $chunkAssignments = [];
                     $chunkResults = DB::transaction(function () use (
                         $chunk,
                         $fallbackVetId,
                         &$existingClientIds,
                         &$existingPatientIds,
                         &$existingCaseIds,
-                        &$existingVetIds
+                        &$existingVetIds,
+                        &$chunkAssignments
                     ): array {
                         $results = [];
 
@@ -189,6 +204,7 @@ class ProcessSyncMutationsJob implements ShouldQueue
                             $idempotencyKey = $mutation['idempotency_key'] ?? null;
 
                             try {
+                                $mutationAssignments = [];
                                 $res = DB::transaction(function () use (
                                     $action,
                                     $targetId,
@@ -201,7 +217,8 @@ class ProcessSyncMutationsJob implements ShouldQueue
                                     &$existingClientIds,
                                     &$existingPatientIds,
                                     &$existingCaseIds,
-                                    &$existingVetIds
+                                    &$existingVetIds,
+                                    &$mutationAssignments
                                 ): array {
                                     // Fix F5: Idempotency deduplication using tenant DB sync_mutation_receipts table
                                     if ($idempotencyKey !== null && $idempotencyKey !== '') {
@@ -223,7 +240,7 @@ class ProcessSyncMutationsJob implements ShouldQueue
                                     match ($entityType) {
                                         'client', 'clients' => $this->applyClientMutation($action, $targetId, $payload, $existingClientIds),
                                         'patient', 'patients' => $this->applyPatientMutation($action, $targetId, $payload, $existingClientIds, $existingPatientIds),
-                                        'case', 'cases', 'clinical_case', 'clinical_cases' => $this->applyCaseMutation($action, $targetId, $payload, $fallbackVetId, $existingClientIds, $existingPatientIds, $existingCaseIds, $existingVetIds),
+                                        'case', 'cases', 'clinical_case', 'clinical_cases' => $this->applyCaseMutation($action, $targetId, $payload, $fallbackVetId, $existingClientIds, $existingPatientIds, $existingCaseIds, $existingVetIds, $mutationAssignments),
                                         'visit', 'visits' => $this->applyVisitMutation($action, $targetId, $payload, $fallbackVetId, $existingClientIds, $existingPatientIds, $existingCaseIds),
                                         'progress_note', 'progress_notes', 'clinical_progress_note', 'clinical_progress_notes' => $this->applyProgressNoteMutation($action, $targetId, $payload, $fallbackVetId, $existingClientIds, $existingPatientIds, $existingCaseIds, $existingVetIds),
                                         'dose', 'doses', 'dose_administration', 'dose_administrations' => $this->applyDoseMutation($action, $targetId, $payload, $fallbackVetId),
@@ -254,6 +271,9 @@ class ProcessSyncMutationsJob implements ShouldQueue
                                 });
 
                                 $results[] = $res;
+                                foreach ($mutationAssignments as $assignment) {
+                                    $chunkAssignments[] = $assignment;
+                                }
                             } catch (\DomainException $e) {
                                 $results[] = [
                                     'mutation_id' => $mutationId,
@@ -287,6 +307,13 @@ class ProcessSyncMutationsJob implements ShouldQueue
 
                     foreach ($chunkResults as $res) {
                         $allResults[] = $res;
+                        if (($res['status'] ?? '') === 'rejected') {
+                            $pendingRejections[] = $res;
+                        }
+                    }
+
+                    foreach ($chunkAssignments as $assignment) {
+                        $pendingCaseAssignments[] = $assignment;
                     }
                 } catch (\Throwable $e) {
                     // Fallback if chunk transaction initialization fails
@@ -303,6 +330,8 @@ class ProcessSyncMutationsJob implements ShouldQueue
             }
 
             $this->results = $allResults;
+
+            $this->dispatchPostSyncNotifications($actor, $pendingCaseAssignments, $pendingRejections);
 
             // 3. Fire broadcast event passing the batch ID and final results array on PrivateChannel
             SyncBatchCompletedEvent::dispatch($this->batchId, $allResults, (string) ($this->tenantId ?? ''), $this->userId);
@@ -708,6 +737,7 @@ class ProcessSyncMutationsJob implements ShouldQueue
      * @param  array<string, bool>  $existingPatientIds
      * @param  array<string, bool>  $existingCaseIds
      * @param  array<string, bool>  $existingVetIds
+     * @param  list<array{case_id: string, user_id: string, role: string}>  $mutationAssignments
      */
     private function applyCaseMutation(
         string $action,
@@ -717,7 +747,8 @@ class ProcessSyncMutationsJob implements ShouldQueue
         array &$existingClientIds,
         array &$existingPatientIds,
         array &$existingCaseIds,
-        array &$existingVetIds
+        array &$existingVetIds,
+        array &$mutationAssignments = []
     ): void {
         $existing = DB::table('cases')->where('id', $caseId)->first();
 
@@ -752,14 +783,32 @@ class ProcessSyncMutationsJob implements ShouldQueue
                 }
             }
 
+            $previousPrimaryId = (string) ($existing->primary_veterinarian_id ?? '');
+            $previousCollaboratorIds = Schema::hasTable('case_veterinarians')
+                ? DB::table('case_veterinarians')
+                    ->where('case_id', $caseId)
+                    ->pluck('user_id')
+                    ->map(fn ($id): string => (string) $id)
+                    ->all()
+                : [];
+
             $updateData = [
                 'updated_at' => $now,
             ];
 
+            $notifiedPrimary = null;
             if ($this->canAssignCaseDoctor) {
                 $vetId = $payload['primary_veterinarian_id'] ?? $payload['veterinarian_id'] ?? $payload['vet_id'] ?? null;
                 if ($vetId && isset($existingVetIds[$vetId])) {
                     $updateData['primary_veterinarian_id'] = $vetId;
+                    if ((string) $vetId !== $previousPrimaryId && (string) $vetId !== $this->userId) {
+                        $mutationAssignments[] = [
+                            'case_id' => $caseId,
+                            'user_id' => (string) $vetId,
+                            'role' => 'primary',
+                        ];
+                        $notifiedPrimary = (string) $vetId;
+                    }
                 }
             }
 
@@ -806,6 +855,15 @@ class ProcessSyncMutationsJob implements ShouldQueue
                         'created_at' => $now,
                         'updated_at' => $now,
                     ]);
+                    if (! in_array($extraId, $previousCollaboratorIds, true)
+                        && $extraId !== $this->userId
+                        && $extraId !== $notifiedPrimary) {
+                        $mutationAssignments[] = [
+                            'case_id' => $caseId,
+                            'user_id' => $extraId,
+                            'role' => 'collaborator',
+                        ];
+                    }
                 }
             }
             $existingCaseIds[$caseId] = true;
@@ -814,12 +872,12 @@ class ProcessSyncMutationsJob implements ShouldQueue
         }
 
         // Resolve primary veterinarian (only users with cases.assign_doctor can assign another vet)
-        $vetId = $this->canAssignCaseDoctor
+        $requestedVetId = $this->canAssignCaseDoctor
             ? ($payload['primary_veterinarian_id'] ?? $payload['veterinarian_id'] ?? $payload['vet_id'] ?? null)
             : null;
-        if (! $vetId || ! isset($existingVetIds[$vetId])) {
-            $vetId = $fallbackVetId;
-        }
+        $vetId = ($requestedVetId && isset($existingVetIds[$requestedVetId]))
+            ? (string) $requestedVetId
+            : $fallbackVetId;
 
         // Auto-provision placeholder patient if missing (Requirement 4)
         $patientId = $payload['patient_id'] ?? null;
@@ -939,6 +997,38 @@ class ProcessSyncMutationsJob implements ShouldQueue
         );
 
         $existingCaseIds[$caseId] = true;
+
+        $notifiedPrimary = null;
+        if ($this->canAssignCaseDoctor && $requestedVetId && isset($existingVetIds[$requestedVetId]) && (string) $requestedVetId !== $this->userId) {
+            $mutationAssignments[] = [
+                'case_id' => $caseId,
+                'user_id' => (string) $requestedVetId,
+                'role' => 'primary',
+            ];
+            $notifiedPrimary = (string) $requestedVetId;
+        }
+
+        if ($this->canAssignCaseDoctor && ! empty($payload['assigned_veterinarian_ids']) && is_array($payload['assigned_veterinarian_ids']) && Schema::hasTable('case_veterinarians')) {
+            $extraIds = array_values(array_unique(array_filter(
+                array_map('strval', $payload['assigned_veterinarian_ids']),
+                fn (string $id): bool => $id !== '' && $id !== $vetId && isset($existingVetIds[$id])
+            )));
+            foreach ($extraIds as $extraId) {
+                DB::table('case_veterinarians')->insertOrIgnore([
+                    'case_id' => $caseId,
+                    'user_id' => $extraId,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
+                if ($extraId !== $this->userId && $extraId !== $notifiedPrimary) {
+                    $mutationAssignments[] = [
+                        'case_id' => $caseId,
+                        'user_id' => $extraId,
+                        'role' => 'collaborator',
+                    ];
+                }
+            }
+        }
     }
 
     /**
@@ -1474,6 +1564,72 @@ class ProcessSyncMutationsJob implements ShouldQueue
                     reason: $reason,
                     idempotencyKey: "sync:dose:{$doseId}",
                     allowNegativeBalance: true
+                );
+            }
+        }
+    }
+
+    /**
+     * Dispatch committed case assignment and rejected-mutation notifications inside active tenant context.
+     *
+     * @param  list<array{case_id: string, user_id: string, role: string}>  $pendingCaseAssignments
+     * @param  list<array<string, mixed>>  $pendingRejections
+     */
+    private function dispatchPostSyncNotifications(
+        ?User $actor,
+        array $pendingCaseAssignments,
+        array $pendingRejections
+    ): void {
+        if (! Schema::connection('tenant')->hasTable('notifications')) {
+            return;
+        }
+
+        $dispatcher = app(TenantNotificationDispatcher::class);
+
+        if ($pendingCaseAssignments !== []) {
+            $caseIds = array_values(array_unique(array_column($pendingCaseAssignments, 'case_id')));
+            $userIds = array_values(array_unique(array_column($pendingCaseAssignments, 'user_id')));
+
+            $cases = ClinicalCase::query()->with('patient')->whereIn('id', $caseIds)->get()->keyBy('id');
+            $users = User::query()->whereIn('id', $userIds)->get()->keyBy('id');
+
+            $sentKeys = [];
+            foreach ($pendingCaseAssignments as $assignment) {
+                $dedupeKey = $assignment['case_id'].':'.$assignment['user_id'];
+                if (isset($sentKeys[$dedupeKey])) {
+                    continue;
+                }
+                $sentKeys[$dedupeKey] = true;
+
+                $case = $cases->get($assignment['case_id']);
+                $recipient = $users->get($assignment['user_id']);
+                if (! $case instanceof ClinicalCase || ! $recipient instanceof User) {
+                    continue;
+                }
+
+                $dispatcher->send(
+                    $recipient,
+                    new CaseAssignedNotification(
+                        caseId: (string) $case->id,
+                        caseNumber: (string) $case->case_number,
+                        patientName: (string) ($case->patient?->name_or_tag ?? 'Patient'),
+                        assignmentRole: $assignment['role'],
+                    ),
+                );
+            }
+        }
+
+        if ($pendingRejections !== [] && $actor instanceof User) {
+            foreach ($pendingRejections as $rejection) {
+                $dispatcher->send(
+                    $actor,
+                    new SyncMutationRejectedNotification(
+                        mutationId: (string) ($rejection['mutation_id'] ?? ''),
+                        targetEntityType: (string) ($rejection['entity_type'] ?? 'unknown'),
+                        targetEntityId: (string) ($rejection['entity_id'] ?? ''),
+                        reason: (string) ($rejection['message'] ?? 'Mutation rejected by server rules.'),
+                        batchId: $this->batchId,
+                    ),
                 );
             }
         }

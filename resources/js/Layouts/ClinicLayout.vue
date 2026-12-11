@@ -72,8 +72,10 @@
                     </div>
                 </div>
 
-                <!-- Right: Language Toggle & User Profile -->
+                <!-- Right: Notifications, Language Toggle & User Profile -->
                 <div class="flex items-center space-x-2 sm:space-x-3 rtl:space-x-reverse">
+                    <NotificationBell v-if="auth && currentTenant" />
+
                     <!-- Language Switcher -->
                     <button
                         v-if="currentLocale === 'en'"
@@ -208,6 +210,7 @@
 import { ref, computed } from 'vue';
 import { Link, usePage, router } from '@inertiajs/vue3';
 import FlashToast from '@/Components/FlashToast.vue';
+import NotificationBell from '@/Components/NotificationBell.vue';
 import { trans, loadLanguageAsync } from 'laravel-vue-i18n';
 import sidebarItems from '@/config/sidebar.json';
 

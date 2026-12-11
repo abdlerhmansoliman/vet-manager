@@ -36,7 +36,7 @@ class ClinicalCaseController extends Controller
      */
     public function store(OpenCaseRequest $request, OpenCaseAction $action): JsonResponse
     {
-        $case = $action->execute($request->toDTO());
+        $case = $action->execute($request->toDTO(), $request->user());
         $case->load(['patient.client', 'primaryVeterinarian', 'assignedVeterinarians', 'diagnoses']);
 
         return response()->json([
@@ -61,7 +61,7 @@ class ClinicalCaseController extends Controller
      */
     public function update(ClinicalCase $case, UpdateCaseRequest $request, UpdateCaseAction $action): JsonResponse
     {
-        $updated = $action->execute($case, $request->toDTO());
+        $updated = $action->execute($case, $request->toDTO(), $request->user());
 
         return response()->json([
             'data' => ClinicalCaseTransformer::item($updated),
