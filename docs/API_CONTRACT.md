@@ -1167,4 +1167,15 @@ All endpoints require `X-Tenant-ID` and `Authorization: Bearer <token>`:
   - `POST /portal/broadcasting/auth` — Session-authenticated Reverb channel authorization for `useNotifications.js`.
 - **Scheduled Command**: `php artisan inventory:check-expiring-batches {--days=30} {--tenant=}` (scheduled daily at `08:00` across active tenants).
 
+---
+
+## 10. Full Case Flowsheet & Complete Summary
+
+### 10.1 REST & PDF Endpoints
+- `GET /api/v1/cases/{case}/summary` — Returns the complete, unmerged case summary payload (`case`, `patient`, `client`, `vitals_flowsheet`, `medications_log`, `media_timeline`, `visits_timeline`) ordered chronologically (`visit_date` ASC).
+- `GET /api/v1/cases/{case}/summary/pdf` — Generates and streams/downloads the Full Case Flowsheet & Complete Summary PDF (`?download=1` for attachment).
+- `GET /portal/cases/{case}/summary` — Renders Inertia `Cases/Summary` page with sticky vitals flowsheet headers/columns.
+- `GET /portal/cases/{case}/summary/pdf` — Generates and streams/downloads the same summary PDF from the web portal.
+
+
 

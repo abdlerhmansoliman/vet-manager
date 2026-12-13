@@ -124,6 +124,8 @@ Route::middleware('tenant')->group(function (): void {
             Route::post('/cases', [ClinicalCaseController::class, 'store']);
             Route::get('/cases/{case}', [ClinicalCaseController::class, 'show']);
             Route::put('/cases/{case}', [ClinicalCaseController::class, 'update']);
+            Route::get('/cases/{case}/summary', [ClinicalCaseController::class, 'summary']);
+            Route::get('/cases/{case}/summary/pdf', [PdfController::class, 'caseSummary']);
             Route::get('/cases/{case}/pdf', [PdfController::class, 'case']);
 
             // Diagnoses (nested under cases)

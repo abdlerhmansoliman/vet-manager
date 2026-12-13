@@ -13,6 +13,7 @@ use App\Http\Requests\Cases\UpdateCaseRequest;
 use App\Models\ClinicalCase;
 use App\Models\Patient;
 use App\Models\User;
+use App\Services\Cases\CaseSummaryService;
 use App\Services\Tenancy\TenantManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -139,5 +140,15 @@ class ClinicalCaseController extends Controller
             'success',
             __('Clinical Case :number updated successfully.', ['number' => $updated->case_number])
         );
+    }
+
+    /**
+     * Full Case Flowsheet & Complete Summary Page.
+     */
+    public function summary(ClinicalCase $case, CaseSummaryService $summaryService): Response
+    {
+        return Inertia::render('Cases/Summary', [
+            'summary' => $summaryService->build($case),
+        ]);
     }
 }
