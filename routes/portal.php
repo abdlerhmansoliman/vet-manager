@@ -58,6 +58,7 @@ Route::middleware(['auth:web', 'tenant'])->group(function (): void {
     Route::get('/patients/{patient}', [PatientController::class, 'show'])->name('portal.patients.show');
     Route::get('/patients/{patient}/edit', [PatientController::class, 'edit'])->name('portal.patients.edit');
     Route::put('/patients/{patient}', [PatientController::class, 'update'])->name('portal.patients.update');
+    Route::post('/patients/{patient}/identification-form', [PatientController::class, 'uploadIdentificationForm'])->name('portal.patients.identification-form');
 
     // Level 2: Clinical Cases & Problem Umbrellas (Compact Visit Tiles ONLY, no media)
     Route::get('/cases/create', [ClinicalCaseController::class, 'create'])->name('portal.cases.create');

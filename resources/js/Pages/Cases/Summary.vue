@@ -251,10 +251,27 @@
                                     </span>
                                     <span class="font-mono">{{ formatDateTime(note.created_at) }}</span>
                                 </div>
-                                <div v-if="note.subjective_notes"><strong class="text-stone-700">S:</strong> {{ note.subjective_notes }}</div>
-                                <div v-if="note.objective_notes"><strong class="text-stone-700">O:</strong> {{ note.objective_notes }}</div>
-                                <div v-if="note.assessment_notes"><strong class="text-stone-700">A:</strong> {{ note.assessment_notes }}</div>
-                                <div v-if="note.plan_notes"><strong class="text-stone-700">P:</strong> {{ note.plan_notes }}</div>
+                                <div v-if="note.subjective_notes"><strong class="text-stone-700">{{ $t('History (Subjective)') }}:</strong> {{ note.subjective_notes }}</div>
+                                <div v-if="note.objective_notes"><strong class="text-stone-700">{{ $t('Notes (Objective)') }}:</strong> {{ note.objective_notes }}</div>
+                                <div v-if="note.assessment_notes"><strong class="text-stone-700">{{ $t('Diagnosis (Assessment)') }}:</strong> {{ note.assessment_notes }}</div>
+                                <div v-if="note.plan_notes"><strong class="text-stone-700">{{ $t('Treatment Plan') }}:</strong> {{ note.plan_notes }}</div>
+                                <div v-if="note.exam_findings" class="pt-1.5 flex flex-wrap gap-1.5">
+                                    <span v-if="note.exam_findings?.respiratory?.check" class="px-2 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 text-[11px]">
+                                        {{ $t('Respiratory Check') }}: {{ note.exam_findings.respiratory.check }}
+                                    </span>
+                                    <span v-if="note.exam_findings?.gastrointestinal?.gut_sounds" class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[11px]">
+                                        {{ $t('Gut Sounds') }}: {{ note.exam_findings.gastrointestinal.gut_sounds }}
+                                    </span>
+                                    <span v-if="note.exam_findings?.gastrointestinal?.digestive_disorder && note.exam_findings.gastrointestinal.digestive_disorder !== 'none'" class="px-2 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200 text-[11px]">
+                                        {{ $t('Digestive Disorder') }}: {{ note.exam_findings.gastrointestinal.digestive_disorder }}
+                                    </span>
+                                    <span v-if="note.exam_findings?.musculoskeletal?.lameness_degree" class="px-2 py-0.5 rounded bg-purple-50 text-purple-800 border border-purple-200 text-[11px]">
+                                        {{ $t('Degree of Lameness (AAEP)') }}: {{ note.exam_findings.musculoskeletal.lameness_degree }}
+                                    </span>
+                                    <span v-if="note.exam_findings?.musculoskeletal?.lame_on?.length" class="px-2 py-0.5 rounded bg-stone-100 text-stone-800 border border-stone-200 text-[11px] font-mono">
+                                        {{ $t('Lame On') }}: {{ note.exam_findings.musculoskeletal.lame_on.join(', ') }}
+                                    </span>
+                                </div>
                             </div>
                         </div>
                     </div>

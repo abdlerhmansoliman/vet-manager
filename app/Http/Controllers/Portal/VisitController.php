@@ -149,6 +149,13 @@ class VisitController extends Controller
             'weight_kg' => ['nullable', 'numeric', 'min:0'],
             'systolic_bp' => ['nullable', 'integer', 'min:30', 'max:300'],
             'diastolic_bp' => ['nullable', 'integer', 'min:20', 'max:200'],
+            'mucous_membrane' => ['nullable', 'string', 'max:255'],
+            'crt_seconds' => ['nullable', 'numeric', 'min:0.5', 'max:15.0'],
+            'body_condition_score' => ['nullable', 'integer', 'min:1', 'max:9'],
+            'pain_score' => ['nullable', 'integer', 'min:0', 'max:10'],
+            'general_attitude' => ['nullable', 'string', 'max:64'],
+            'appetite' => ['nullable', 'string', 'max:64'],
+            'exam_findings' => ['nullable', 'array'],
         ]);
 
         $existingNote = $visit->progressNotes()->first();
@@ -167,6 +174,13 @@ class VisitController extends Controller
             'weight_kg' => $validated['weight_kg'] ?? null,
             'systolic_bp' => $validated['systolic_bp'] ?? null,
             'diastolic_bp' => $validated['diastolic_bp'] ?? null,
+            'mucous_membrane' => $validated['mucous_membrane'] ?? null,
+            'crt_seconds' => $validated['crt_seconds'] ?? null,
+            'body_condition_score' => $validated['body_condition_score'] ?? null,
+            'pain_score' => $validated['pain_score'] ?? null,
+            'general_attitude' => $validated['general_attitude'] ?? null,
+            'appetite' => $validated['appetite'] ?? null,
+            'exam_findings' => $validated['exam_findings'] ?? null,
         ];
 
         if ($existingNote instanceof ClinicalProgressNote) {

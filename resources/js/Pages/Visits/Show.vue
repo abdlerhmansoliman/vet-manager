@@ -565,6 +565,256 @@
                                             <p v-if="soapForm.errors.diastolic_bp" class="text-[10px] text-rose-600 font-semibold mt-0.5">{{ soapForm.errors.diastolic_bp }}</p>
                                         </div>
                                     </div>
+
+                                    <!-- Structured Perfusion, Attitude, Appetite & BCS Dropdowns -->
+                                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 text-xs pt-2 border-t border-stone-200/70">
+                                        <div>
+                                            <label for="crt_seconds" class="block text-[10px] font-bold text-stone-600">{{ $t('CRT (sec)') }}</label>
+                                            <input
+                                                id="crt_seconds"
+                                                v-model="soapForm.crt_seconds"
+                                                :disabled="visit.is_signed"
+                                                type="number"
+                                                step="0.5"
+                                                min="0.5"
+                                                max="15"
+                                                placeholder="1.5"
+                                                class="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900 focus:border-[#00685f] focus:outline-none disabled:bg-stone-100 font-mono"
+                                            />
+                                        </div>
+
+                                        <div>
+                                            <label for="mucous_membrane" class="block text-[10px] font-bold text-stone-600">{{ $t('Mucous Membrane') }}</label>
+                                            <select
+                                                id="mucous_membrane"
+                                                v-model="soapForm.mucous_membrane"
+                                                :disabled="visit.is_signed"
+                                                class="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900 focus:border-[#00685f] focus:outline-none disabled:bg-stone-100"
+                                            >
+                                                <option value="">—</option>
+                                                <option value="pink_moist">{{ $t('Pink & Moist') }}</option>
+                                                <option value="pale">{{ $t('Pale') }}</option>
+                                                <option value="congested">{{ $t('Congested / Red') }}</option>
+                                                <option value="toxic_line">{{ $t('Toxic Line') }}</option>
+                                                <option value="icteric">{{ $t('Icteric') }}</option>
+                                                <option value="cyanotic">{{ $t('Cyanotic') }}</option>
+                                            </select>
+                                        </div>
+
+                                        <div>
+                                            <label for="body_condition_score" class="block text-[10px] font-bold text-stone-600">{{ $t('BCS (1-9)') }}</label>
+                                            <select
+                                                id="body_condition_score"
+                                                v-model="soapForm.body_condition_score"
+                                                :disabled="visit.is_signed"
+                                                class="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900 focus:border-[#00685f] focus:outline-none disabled:bg-stone-100"
+                                            >
+                                                <option value="">—</option>
+                                                <option v-for="n in 9" :key="n" :value="n">{{ n }} / 9</option>
+                                            </select>
+                                        </div>
+
+                                        <div>
+                                            <label for="pain_score" class="block text-[10px] font-bold text-stone-600">{{ $t('Pain Score') }}</label>
+                                            <select
+                                                id="pain_score"
+                                                v-model="soapForm.pain_score"
+                                                :disabled="visit.is_signed"
+                                                class="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900 focus:border-[#00685f] focus:outline-none disabled:bg-stone-100"
+                                            >
+                                                <option value="">—</option>
+                                                <option v-for="n in [0,1,2,3,4]" :key="n" :value="n">{{ n }} / 4</option>
+                                            </select>
+                                        </div>
+
+                                        <div>
+                                            <label for="general_attitude" class="block text-[10px] font-bold text-stone-600">{{ $t('General Attitude') }}</label>
+                                            <select
+                                                id="general_attitude"
+                                                v-model="soapForm.general_attitude"
+                                                :disabled="visit.is_signed"
+                                                class="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900 focus:border-[#00685f] focus:outline-none disabled:bg-stone-100"
+                                            >
+                                                <option value="">—</option>
+                                                <option value="bar">{{ $t('BAR (Bright & Alert)') }}</option>
+                                                <option value="qar">{{ $t('QAR (Quiet)') }}</option>
+                                                <option value="depressed">{{ $t('Depressed') }}</option>
+                                                <option value="obtunded">{{ $t('Obtunded') }}</option>
+                                                <option value="anxious">{{ $t('Anxious / Colicky') }}</option>
+                                            </select>
+                                        </div>
+
+                                        <div>
+                                            <label for="appetite" class="block text-[10px] font-bold text-stone-600">{{ $t('Appetite') }}</label>
+                                            <select
+                                                id="appetite"
+                                                v-model="soapForm.appetite"
+                                                :disabled="visit.is_signed"
+                                                class="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900 focus:border-[#00685f] focus:outline-none disabled:bg-stone-100"
+                                            >
+                                                <option value="">—</option>
+                                                <option value="normal">{{ $t('Normal') }}</option>
+                                                <option value="reduced">{{ $t('Reduced') }}</option>
+                                                <option value="anorexic">{{ $t('Anorexic / Off Feed') }}</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Collapsible Equine Specialized Exam (Respiratory, GI/Colic, Lameness & Digital Pulse) -->
+                                <div class="rounded-xl border border-stone-200/80 bg-white overflow-hidden">
+                                    <button
+                                        type="button"
+                                        @click="showEquineExam = !showEquineExam"
+                                        class="w-full px-4 py-2.5 bg-stone-50 hover:bg-stone-100 flex items-center justify-between text-xs font-bold text-stone-800 transition"
+                                    >
+                                        <span>{{ $t('Equine Specialized Exam (GI / Colic, Respiratory & Lameness)') }}</span>
+                                        <span class="text-stone-500">{{ showEquineExam ? '−' : '+' }}</span>
+                                    </button>
+
+                                    <div v-if="showEquineExam" class="p-4 space-y-4 text-xs border-t border-stone-200/70">
+                                        <!-- Respiratory & GI -->
+                                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                            <div>
+                                                <label class="block text-[10px] font-bold text-stone-600">{{ $t('Respiratory Check') }}</label>
+                                                <select
+                                                    v-model="soapForm.exam_findings.respiratory.check"
+                                                    :disabled="visit.is_signed"
+                                                    class="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs disabled:bg-stone-100"
+                                                >
+                                                    <option value="">—</option>
+                                                    <option value="normal">{{ $t('Normal') }}</option>
+                                                    <option value="harsh_lung">{{ $t('Harsh Lung Sounds') }}</option>
+                                                    <option value="wheezes">{{ $t('Wheezes') }}</option>
+                                                    <option value="crackles">{{ $t('Crackles') }}</option>
+                                                    <option value="nasal_discharge">{{ $t('Nasal Discharge') }}</option>
+                                                    <option value="cough">{{ $t('Cough') }}</option>
+                                                </select>
+                                            </div>
+
+                                            <div>
+                                                <label class="block text-[10px] font-bold text-stone-600">{{ $t('Gut Sounds') }}</label>
+                                                <select
+                                                    v-model="soapForm.exam_findings.gastrointestinal.gut_sounds"
+                                                    :disabled="visit.is_signed"
+                                                    class="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs disabled:bg-stone-100"
+                                                >
+                                                    <option value="">—</option>
+                                                    <option value="normal">{{ $t('Normal All Quadrants') }}</option>
+                                                    <option value="hyperactive">{{ $t('Hyperactive') }}</option>
+                                                    <option value="reduced">{{ $t('Reduced') }}</option>
+                                                    <option value="absent">{{ $t('Absent') }}</option>
+                                                </select>
+                                            </div>
+
+                                            <div>
+                                                <label class="block text-[10px] font-bold text-stone-600">{{ $t('Digestive Disorder') }}</label>
+                                                <select
+                                                    v-model="soapForm.exam_findings.gastrointestinal.digestive_disorder"
+                                                    :disabled="visit.is_signed"
+                                                    class="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs disabled:bg-stone-100"
+                                                >
+                                                    <option value="">—</option>
+                                                    <option value="none">{{ $t('None') }}</option>
+                                                    <option value="colic">{{ $t('Colic') }}</option>
+                                                    <option value="impaction">{{ $t('Impaction') }}</option>
+                                                    <option value="gas_tympany">{{ $t('Gas / Tympany') }}</option>
+                                                    <option value="diarrhea">{{ $t('Diarrhea') }}</option>
+                                                    <option value="reflux">{{ $t('Gastric Reflux') }}</option>
+                                                </select>
+                                            </div>
+                                        </div>
+
+                                        <div>
+                                            <label class="block text-[10px] font-bold text-stone-600">{{ $t('Gut Comment') }}</label>
+                                            <input
+                                                v-model="soapForm.exam_findings.gastrointestinal.comment"
+                                                :disabled="visit.is_signed"
+                                                type="text"
+                                                class="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs disabled:bg-stone-100"
+                                            />
+                                        </div>
+
+                                        <!-- Lameness & Digital Pulse -->
+                                        <div class="pt-3 border-t border-stone-100 space-y-3">
+                                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                                <div>
+                                                    <label class="block text-[10px] font-bold text-stone-600">{{ $t('Movement') }}</label>
+                                                    <select
+                                                        v-model="soapForm.exam_findings.musculoskeletal.movement"
+                                                        :disabled="visit.is_signed"
+                                                        class="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs disabled:bg-stone-100"
+                                                    >
+                                                        <option value="">—</option>
+                                                        <option value="sound">{{ $t('Sound') }}</option>
+                                                        <option value="stiff">{{ $t('Stiff') }}</option>
+                                                        <option value="reluctant">{{ $t('Reluctant to Move') }}</option>
+                                                        <option value="ataxic">{{ $t('Ataxic') }}</option>
+                                                    </select>
+                                                </div>
+
+                                                <div>
+                                                    <label class="block text-[10px] font-bold text-stone-600">{{ $t('Degree of Lameness (AAEP)') }}</label>
+                                                    <select
+                                                        v-model="soapForm.exam_findings.musculoskeletal.lameness_degree"
+                                                        :disabled="visit.is_signed"
+                                                        class="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs disabled:bg-stone-100"
+                                                    >
+                                                        <option value="">—</option>
+                                                        <option value="0/5">0 / 5</option>
+                                                        <option value="1/5">1 / 5</option>
+                                                        <option value="2/5">2 / 5</option>
+                                                        <option value="3/5">3 / 5</option>
+                                                        <option value="4/5">4 / 5</option>
+                                                        <option value="5/5">5 / 5</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+
+                                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                                <div>
+                                                    <span class="block text-[10px] font-bold text-stone-600 mb-1.5">{{ $t('Lame On') }}</span>
+                                                    <div class="flex flex-wrap gap-3">
+                                                        <label v-for="limb in ['RF', 'LF', 'RH', 'LH']" :key="`lame-${limb}`" class="inline-flex items-center gap-1.5 cursor-pointer">
+                                                            <input
+                                                                type="checkbox"
+                                                                :value="limb"
+                                                                v-model="soapForm.exam_findings.musculoskeletal.lame_on"
+                                                                :disabled="visit.is_signed"
+                                                                class="rounded border-stone-300 text-emerald-600 focus:ring-emerald-500"
+                                                            />
+                                                            <span class="font-mono font-semibold text-stone-700">{{ limb }}</span>
+                                                        </label>
+                                                    </div>
+                                                </div>
+
+                                                <div>
+                                                    <span class="block text-[10px] font-bold text-stone-600 mb-1.5">{{ $t('Digital Pulse') }}</span>
+                                                    <div class="flex flex-wrap gap-3">
+                                                        <label v-for="limb in ['RF', 'LF', 'RH', 'LH']" :key="`pulse-${limb}`" class="inline-flex items-center gap-1.5 cursor-pointer">
+                                                            <input
+                                                                type="checkbox"
+                                                                v-model="soapForm.exam_findings.musculoskeletal.digital_pulse[limb]"
+                                                                :disabled="visit.is_signed"
+                                                                class="rounded border-stone-300 text-rose-600 focus:ring-rose-500"
+                                                            />
+                                                            <span class="font-mono font-semibold text-stone-700">{{ limb }}</span>
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div>
+                                                <label class="block text-[10px] font-bold text-stone-600">{{ $t('Lameness Comment') }}</label>
+                                                <input
+                                                    v-model="soapForm.exam_findings.musculoskeletal.comment"
+                                                    :disabled="visit.is_signed"
+                                                    type="text"
+                                                    class="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs disabled:bg-stone-100"
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
 
                                 <!-- Subjective (S) -->
@@ -574,7 +824,7 @@
                                             S
                                         </span>
                                         <label for="subjective" class="text-xs font-bold text-stone-800 uppercase tracking-wide">
-                                            {{ $t('Subjective Observations & History') }}
+                                            {{ $t('History (Subjective)') }}
                                         </label>
                                     </div>
                                     <textarea
@@ -595,7 +845,7 @@
                                             O
                                         </span>
                                         <label for="objective" class="text-xs font-bold text-stone-800 uppercase tracking-wide">
-                                            {{ $t('Objective Physical Examination Findings') }}
+                                            {{ $t('Notes (Objective)') }}
                                         </label>
                                     </div>
                                     <textarea
@@ -616,7 +866,7 @@
                                             A
                                         </span>
                                         <label for="assessment" class="text-xs font-bold text-stone-800 uppercase tracking-wide">
-                                            {{ $t('Assessment & Differential Evaluation') }}
+                                            {{ $t('Diagnosis (Assessment)') }}
                                         </label>
                                     </div>
                                     <textarea
@@ -637,7 +887,7 @@
                                             P
                                         </span>
                                         <label for="plan" class="text-xs font-bold text-stone-800 uppercase tracking-wide">
-                                            {{ $t('Plan & Medical Protocol') }}
+                                            {{ $t('Treatment Plan') }}
                                         </label>
                                     </div>
                                     <textarea
@@ -1111,6 +1361,16 @@ const cCase = computed(() => (props.clinicalCase?.id ? props.clinicalCase : prop
 const caseStatus = computed(() => cCase.value.status?.value ?? cCase.value.status);
 const patientStatus = computed(() => props.patient.status?.value ?? props.patient.status);
 
+const existingFindings = props.latestNote?.exam_findings || {};
+const showEquineExam = ref(Boolean(
+    existingFindings?.respiratory?.check
+    || existingFindings?.gastrointestinal?.gut_sounds
+    || existingFindings?.gastrointestinal?.digestive_disorder
+    || existingFindings?.musculoskeletal?.movement
+    || existingFindings?.musculoskeletal?.lameness_degree
+    || (existingFindings?.musculoskeletal?.lame_on?.length ?? 0) > 0
+));
+
 // 1. SOAP Examination Form
 const soapForm = useForm({
     subjective: props.latestNote?.subjective || props.latestNote?.subjective_notes || '',
@@ -1123,6 +1383,34 @@ const soapForm = useForm({
     weight_kg: props.latestNote?.weight_kg ?? '',
     systolic_bp: props.latestNote?.systolic_bp ?? '',
     diastolic_bp: props.latestNote?.diastolic_bp ?? '',
+    mucous_membrane: props.latestNote?.mucous_membrane ?? '',
+    crt_seconds: props.latestNote?.crt_seconds ?? '',
+    body_condition_score: props.latestNote?.body_condition_score ?? '',
+    pain_score: props.latestNote?.pain_score ?? '',
+    general_attitude: props.latestNote?.general_attitude ?? '',
+    appetite: props.latestNote?.appetite ?? '',
+    exam_findings: {
+        respiratory: {
+            check: existingFindings?.respiratory?.check ?? '',
+        },
+        gastrointestinal: {
+            gut_sounds: existingFindings?.gastrointestinal?.gut_sounds ?? '',
+            digestive_disorder: existingFindings?.gastrointestinal?.digestive_disorder ?? '',
+            comment: existingFindings?.gastrointestinal?.comment ?? '',
+        },
+        musculoskeletal: {
+            movement: existingFindings?.musculoskeletal?.movement ?? '',
+            lame_on: Array.isArray(existingFindings?.musculoskeletal?.lame_on) ? [...existingFindings.musculoskeletal.lame_on] : [],
+            lameness_degree: existingFindings?.musculoskeletal?.lameness_degree ?? '',
+            digital_pulse: {
+                RF: Boolean(existingFindings?.musculoskeletal?.digital_pulse?.RF),
+                LF: Boolean(existingFindings?.musculoskeletal?.digital_pulse?.LF),
+                RH: Boolean(existingFindings?.musculoskeletal?.digital_pulse?.RH),
+                LH: Boolean(existingFindings?.musculoskeletal?.digital_pulse?.LH),
+            },
+            comment: existingFindings?.musculoskeletal?.comment ?? '',
+        },
+    },
 });
 
 const isSoapSaved = ref(false);

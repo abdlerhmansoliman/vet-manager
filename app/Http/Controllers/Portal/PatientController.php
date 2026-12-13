@@ -11,6 +11,7 @@ use App\Http\Requests\Patient\CreatePatientRequest;
 use App\Http\Requests\Patient\UpdatePatientRequest;
 use App\Models\Client;
 use App\Models\Patient;
+use App\Services\Media\MediaService;
 use App\Services\Tenancy\TenantManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -151,18 +152,43 @@ class PatientController extends Controller
      * Level 1: Patient Profile Screen.
      * Strictly displays Clinical Cases ONLY (zero visits, zero SOAP, zero media).
      */
-    public function show(Patient $patient): Response
+    public function show(Patient $patient, MediaService $mediaService): Response
     {
         $patient->load([
             'client',
             'cases' => fn ($q) => $q->withCount('visits')->with(['primaryVeterinarian', 'diagnoses'])->latest(),
         ]);
 
+        $identificationForms = $mediaService->getImagesForModel($patient)
+            ->where('category', 'identification_form')
+            ->values();
+
         return Inertia::render('Patients/Show', [
             'patient' => $patient,
             'cases' => $patient->cases,
             'currentCareSetting' => $patient->currentCareSetting(),
+            'identificationForms' => $identificationForms,
         ]);
+    }
+
+    /**
+     * Upload a Horse Identification Form image directly to the Level 1 Patient Profile.
+     */
+    public function uploadIdentificationForm(Patient $patient, Request $request, MediaService $mediaService): RedirectResponse
+    {
+        $validated = $request->validate([
+            'image' => ['required', 'file', 'image', 'max:10240'],
+            'title' => ['nullable', 'string', 'max:191'],
+        ]);
+
+        $mediaService->uploadForModel(
+            model: $patient,
+            file: $request->file('image'),
+            title: $validated['title'] ?? __('Horse Identification Form'),
+            category: 'identification_form'
+        );
+
+        return back()->with('success', __('Identification form uploaded successfully.'));
     }
 
     /**

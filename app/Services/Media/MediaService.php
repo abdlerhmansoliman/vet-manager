@@ -30,7 +30,8 @@ class MediaService
         UploadedFile $file,
         ?string $title = null,
         ?string $tenantId = null,
-        ?string $typeAlias = null
+        ?string $typeAlias = null,
+        string $category = 'clinical'
     ): Image {
         $effectiveTenantId = $tenantId
             ?? $this->tenantManager->current()?->id
@@ -63,6 +64,7 @@ class MediaService
             'imageable_id' => (string) $model->getKey(),
             'url' => $url,
             'title' => $title ?? $file->getClientOriginalName(),
+            'category' => $category,
             'mime_type' => $file->getMimeType(),
             'file_size_bytes' => $file->getSize(),
         ]);
@@ -198,7 +200,8 @@ class MediaService
         ?string $title = null,
         ?int $fileSizeBytes = null,
         ?string $mimeType = 'image/webp',
-        ?string $imageId = null
+        ?string $imageId = null,
+        string $category = 'clinical'
     ): Image {
         $path = parse_url($fileUrl, PHP_URL_PATH);
         if ($path) {
@@ -224,6 +227,7 @@ class MediaService
                 'imageable_type' => $imageableType,
                 'imageable_id' => $imageableId,
                 'title' => $title ?? 'Diagnostic Image',
+                'category' => $category,
                 'mime_type' => $mimeType ?? 'image/webp',
                 'file_size_bytes' => $fileSizeBytes ?? 0,
             ]

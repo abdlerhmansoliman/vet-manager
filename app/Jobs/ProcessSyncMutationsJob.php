@@ -1157,21 +1157,40 @@ class ProcessSyncMutationsJob implements ShouldQueue
         $isSigned = ! empty($payload['is_signed']);
         $signedAt = $isSigned ? $now : null;
 
-        $subjective = is_array($payload['subjective_notes'] ?? null) ? json_encode($payload['subjective_notes']) : ($payload['subjective_notes'] ?? null);
-        $objective = is_array($payload['objective_notes'] ?? null) ? json_encode($payload['objective_notes']) : ($payload['objective_notes'] ?? null);
-        $assessment = is_array($payload['assessment_notes'] ?? null) ? json_encode($payload['assessment_notes']) : ($payload['assessment_notes'] ?? null);
-        $plan = is_array($payload['plan_notes'] ?? null) ? json_encode($payload['plan_notes']) : ($payload['plan_notes'] ?? null);
+        $rawSubjective = $payload['subjective_notes'] ?? $payload['subjective'] ?? null;
+        $rawObjective = $payload['objective_notes'] ?? $payload['objective'] ?? null;
+        $rawAssessment = $payload['assessment_notes'] ?? $payload['assessment'] ?? null;
+        $rawPlan = $payload['plan_notes'] ?? $payload['plan'] ?? null;
+
+        $subjective = is_array($rawSubjective) ? json_encode($rawSubjective) : $rawSubjective;
+        $objective = is_array($rawObjective) ? json_encode($rawObjective) : $rawObjective;
+        $assessment = is_array($rawAssessment) ? json_encode($rawAssessment) : $rawAssessment;
+        $plan = is_array($rawPlan) ? json_encode($rawPlan) : $rawPlan;
+
+        $examFindings = $payload['exam_findings'] ?? null;
+        if (is_array($examFindings)) {
+            $examFindings = json_encode($examFindings);
+        }
+
+        $tempValue = $payload['temperature_c'] ?? $payload['temperature_celsius'] ?? null;
+        $respValue = $payload['respiratory_rate'] ?? $payload['respiratory_rate_bpm'] ?? null;
 
         $insertData = [
             'id' => $noteId,
             'clinical_case_id' => $caseId,
             'vet_id' => $vetId,
-            'temperature_c' => $payload['temperature_c'] ?? null,
+            'temperature_c' => $tempValue,
             'heart_rate_bpm' => isset($payload['heart_rate_bpm']) ? (int) $payload['heart_rate_bpm'] : null,
-            'respiratory_rate' => isset($payload['respiratory_rate']) ? (int) $payload['respiratory_rate'] : null,
+            'respiratory_rate' => isset($respValue) ? (int) $respValue : null,
             'systolic_bp' => isset($payload['systolic_bp']) ? (int) $payload['systolic_bp'] : null,
             'diastolic_bp' => isset($payload['diastolic_bp']) ? (int) $payload['diastolic_bp'] : null,
             'mucous_membrane' => $payload['mucous_membrane'] ?? null,
+            'crt_seconds' => isset($payload['crt_seconds']) ? (float) $payload['crt_seconds'] : null,
+            'body_condition_score' => isset($payload['body_condition_score']) ? (int) $payload['body_condition_score'] : null,
+            'pain_score' => isset($payload['pain_score']) ? (int) $payload['pain_score'] : null,
+            'general_attitude' => $payload['general_attitude'] ?? null,
+            'appetite' => $payload['appetite'] ?? null,
+            'exam_findings' => $examFindings,
             'weight_kg' => isset($payload['weight_kg']) ? (float) $payload['weight_kg'] : null,
             'subjective_notes' => $subjective,
             'objective_notes' => $objective,
@@ -1192,6 +1211,12 @@ class ProcessSyncMutationsJob implements ShouldQueue
             'systolic_bp',
             'diastolic_bp',
             'mucous_membrane',
+            'crt_seconds',
+            'body_condition_score',
+            'pain_score',
+            'general_attitude',
+            'appetite',
+            'exam_findings',
             'weight_kg',
             'subjective_notes',
             'objective_notes',
