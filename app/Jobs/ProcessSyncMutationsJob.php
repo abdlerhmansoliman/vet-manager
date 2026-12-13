@@ -1065,7 +1065,7 @@ class ProcessSyncMutationsJob implements ShouldQueue
         $visitId = $payload['visit_id'] ?? null;
         if ($visitId && Schema::connection('tenant')->hasTable('visits')) {
             $visit = DB::table('visits')->where('id', $visitId)->first();
-            if ($visit && ! empty($visit->is_signed)) {
+            if ($visit && ! empty($visit->is_signed) && ! $this->isPreSigningOfflineCreation($visit, $action, $existingNote, $payload, ['recorded_at', 'created_at'])) {
                 throw new \DomainException("Target visit {$visitId} is signed and locked (is_signed=true). Progress note modifications are strictly rejected.");
             }
         }
@@ -1224,6 +1224,39 @@ class ProcessSyncMutationsJob implements ShouldQueue
                 ]);
             }
         }
+    }
+
+    /**
+     * Allow brand-new offline records that were captured at or before the visit's signed_at
+     * timestamp when an offline-signed visit syncs before its child notes/doses.
+     *
+     * @param  array<string, mixed>  $payload
+     * @param  list<string>  $timestampKeys
+     */
+    private function isPreSigningOfflineCreation(
+        object $visit,
+        string $action,
+        ?object $existingRecord,
+        array $payload,
+        array $timestampKeys
+    ): bool {
+        if ($existingRecord !== null || $action !== 'create' || empty($visit->signed_at)) {
+            return false;
+        }
+
+        $rawTimestamp = null;
+        foreach ($timestampKeys as $key) {
+            if (! empty($payload[$key])) {
+                $rawTimestamp = (string) $payload[$key];
+                break;
+            }
+        }
+
+        if ($rawTimestamp === null) {
+            return false;
+        }
+
+        return Carbon::parse($rawTimestamp)->lessThanOrEqualTo(Carbon::parse((string) $visit->signed_at));
     }
 
     /**
@@ -1439,10 +1472,11 @@ class ProcessSyncMutationsJob implements ShouldQueue
         }
 
         // Strict check: if target visit is signed, reject adding or moving doses into it
+        // unless the dose was newly created offline at or before the visit's signed_at timestamp
         $visitId = $payload['visit_id'] ?? null;
         if ($visitId && Schema::connection('tenant')->hasTable('visits')) {
             $targetVisit = DB::table('visits')->where('id', $visitId)->first();
-            if ($targetVisit && ! empty($targetVisit->is_signed)) {
+            if ($targetVisit && ! empty($targetVisit->is_signed) && ! $this->isPreSigningOfflineCreation($targetVisit, $action, $existing, $payload, ['administered_at', 'created_at'])) {
                 throw new \DomainException("Target visit {$visitId} is signed and locked (is_signed=true). Dose administration cannot be added to or modified in a signed visit.");
             }
         }
@@ -1459,44 +1493,6 @@ class ProcessSyncMutationsJob implements ShouldQueue
         }
 
         $now = now();
-
-        if ($existingVisit !== null) {
-            $updateData = [
-                'updated_at' => $now,
-            ];
-
-            if (! empty($payload['case_id']) && isset($existingCaseIds[$payload['case_id']])) {
-                $updateData['case_id'] = $payload['case_id'];
-            }
-
-            $directFields = [
-                'title',
-                'visit_type',
-                'status',
-                'reason_for_visit',
-                'visit_date',
-            ];
-            foreach ($directFields as $field) {
-                if (array_key_exists($field, $payload)) {
-                    $updateData[$field] = $payload[$field];
-                }
-            }
-
-            // Fix F6/F7: Strip signed_by and signed_at from client payload.
-            // Server MUST securely assign $actor->id and now() during lock transition.
-            if (array_key_exists('is_signed', $payload)) {
-                $isSigned = ! empty($payload['is_signed']);
-                $updateData['is_signed'] = $isSigned ? 1 : 0;
-                if ($isSigned) {
-                    $updateData['signed_at'] = $now;
-                    $updateData['signed_by'] = $this->userId !== '' ? $this->userId : $fallbackVetId;
-                }
-            }
-
-            DB::table('visits')->where('id', $visitId)->update($updateData);
-
-            return;
-        }
 
         $caseId = $payload['case_id'] ?? null;
         $patientId = $payload['patient_id'] ?? null;
@@ -1562,7 +1558,7 @@ class ProcessSyncMutationsJob implements ShouldQueue
                     actor: $user,
                     movementType: StockMovementType::DoseAdministration,
                     reason: $reason,
-                    idempotencyKey: "sync:dose:{$doseId}",
+                    idempotencyKey: $doseId,
                     allowNegativeBalance: true
                 );
             }

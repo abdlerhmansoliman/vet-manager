@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\CaseStatus;
+use App\Enums\CaseType;
 use App\Enums\PatientGender;
 use App\Enums\PatientStatus;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -118,6 +119,37 @@ class Patient extends Model
     public function isDeceased(): bool
     {
         return $this->status === PatientStatus::Deceased;
+    }
+
+    /**
+     * Derive the patient's current care setting from active clinical cases
+     * (prioritizes inpatient > field_farm_visit > outpatient).
+     */
+    public function currentCareSetting(): ?string
+    {
+        $activeCases = $this->relationLoaded('cases')
+            ? $this->cases->filter(fn (ClinicalCase $c): bool => $c->isOpen())
+            : $this->activeCases()->get(['id', 'case_type', 'status']);
+
+        if ($activeCases->isEmpty()) {
+            return null;
+        }
+
+        $types = $activeCases->map(
+            fn (ClinicalCase $c): string => $c->case_type instanceof CaseType
+                ? $c->case_type->value
+                : (string) $c->case_type
+        );
+
+        if ($types->contains(CaseType::Inpatient->value)) {
+            return CaseType::Inpatient->value;
+        }
+
+        if ($types->contains(CaseType::FieldFarmVisit->value)) {
+            return CaseType::FieldFarmVisit->value;
+        }
+
+        return CaseType::Outpatient->value;
     }
 
     public function getHighRiskAllergiesAttribute(): ?string
