@@ -44,7 +44,8 @@
                                 required
                                 class="mt-1.5 w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-xs sm:text-sm text-stone-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                             >
-                                <option value="outpatient">Outpatient Consultation</option>
+                                <option value="consultation">Initial Consultation</option>
+                                <option value="follow_up">Follow-up Visit</option>
                                 <option value="inpatient_rounds">Inpatient Clinical Rounds</option>
                                 <option value="surgical_procedure">Surgical Procedure / Anesthesia</option>
                                 <option value="emergency_intake">Emergency Triage Intake</option>
@@ -119,7 +120,7 @@ const currentCase = props.clinicalCase?.id ? props.clinicalCase : (props.case ||
 const form = useForm({
     case_id: currentCase.id,
     title: '',
-    visit_type: currentCase.case_type || 'outpatient',
+    visit_type: currentCase.case_type === 'inpatient' ? 'inpatient_rounds' : 'consultation',
     visit_date: new Date().toISOString().slice(0, 16),
     reason_for_visit: '',
 });

@@ -161,6 +161,7 @@ class PatientController extends Controller
         return Inertia::render('Patients/Show', [
             'patient' => $patient,
             'cases' => $patient->cases,
+            'currentCareSetting' => $patient->currentCareSetting(),
         ]);
     }
 

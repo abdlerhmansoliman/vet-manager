@@ -38,11 +38,13 @@
                                 required
                                 class="mt-1.5 w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-xs sm:text-sm text-stone-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                             >
-                                <option value="outpatient">Outpatient Consultation</option>
+                                <option value="consultation">Initial Consultation</option>
+                                <option value="follow_up">Follow-up Visit</option>
                                 <option value="inpatient_rounds">Inpatient Clinical Rounds</option>
                                 <option value="surgical_procedure">Surgical Procedure</option>
                                 <option value="emergency_intake">Emergency Triage Intake</option>
                                 <option value="field_visit">Field / Farm Visit</option>
+                                <option v-if="form.visit_type === 'outpatient'" value="outpatient">Outpatient Consultation (Legacy)</option>
                             </select>
                         </div>
 

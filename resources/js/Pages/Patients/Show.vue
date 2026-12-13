@@ -9,6 +9,13 @@
                             {{ patient.name_or_tag }}
                         </h1>
                         <StatusBadge :status="patient.status || 'active'" />
+                        <span
+                            v-if="currentCareSetting"
+                            :class="careSettingBadgeClass"
+                            class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border"
+                        >
+                            {{ careSettingLabel }}
+                        </span>
                         <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-stone-100 text-stone-600 border border-stone-200">
                             Level 1 Profile
                         </span>
@@ -179,7 +186,9 @@
 </template>
 
 <script setup>
+import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
+import { trans } from 'laravel-vue-i18n';
 import ClinicLayout from '@/Layouts/ClinicLayout.vue';
 import TriageBadge from '@/Components/TriageBadge.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
@@ -194,5 +203,33 @@ const props = defineProps({
         type: Array,
         default: () => [],
     },
+    currentCareSetting: {
+        type: String,
+        default: null,
+    },
+});
+
+const careSettingLabel = computed(() => {
+    switch (props.currentCareSetting) {
+        case 'inpatient':
+            return trans('Inpatient');
+        case 'field_farm_visit':
+            return trans('Field Farm Visit');
+        case 'outpatient':
+            return trans('Outpatient');
+        default:
+            return '';
+    }
+});
+
+const careSettingBadgeClass = computed(() => {
+    switch (props.currentCareSetting) {
+        case 'inpatient':
+            return 'bg-amber-50 text-amber-800 border-amber-200';
+        case 'field_farm_visit':
+            return 'bg-sky-50 text-sky-800 border-sky-200';
+        default:
+            return 'bg-emerald-50 text-emerald-800 border-emerald-200';
+    }
 });
 </script>
