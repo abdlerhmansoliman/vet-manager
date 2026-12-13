@@ -20,6 +20,7 @@ class ImageTransformer extends Transformer
             'imageable_id' => $item->imageable_id,
             'url' => $item->url,
             'title' => $item->title,
+            'category' => $item->category ?? 'clinical',
             'mime_type' => $item->mime_type,
             'file_size_bytes' => $item->file_size_bytes,
             'created_at' => $item->created_at?->toIso8601String(),

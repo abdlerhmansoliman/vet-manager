@@ -26,6 +26,7 @@ class Image extends Model
         'imageable_id',
         'url',
         'title',
+        'category',
         'mime_type',
         'file_size_bytes',
     ];

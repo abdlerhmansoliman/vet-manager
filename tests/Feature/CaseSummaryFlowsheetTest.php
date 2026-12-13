@@ -220,7 +220,7 @@ class CaseSummaryFlowsheetTest extends TestCase
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('Cases/Summary')
                 ->where('summary.case.id', $this->case->id)
-                ->has('summary.vitals_flowsheet.metrics', 6)
+                ->has('summary.vitals_flowsheet.metrics', 10)
             );
     }
 

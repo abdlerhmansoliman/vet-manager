@@ -63,7 +63,15 @@ class SyncController extends Controller
             return $arr;
         });
         $visits = DB::getSchemaBuilder()->hasTable('visits') ? $fetchDeltas('visits') : collect();
-        $notesRaw = $fetchDeltas('clinical_progress_notes');
+        $notesRaw = $fetchDeltas('clinical_progress_notes')->map(function ($note): array {
+            $arr = (array) $note;
+            if (isset($arr['exam_findings']) && is_string($arr['exam_findings'])) {
+                $decoded = json_decode($arr['exam_findings'], true);
+                $arr['exam_findings'] = is_array($decoded) ? $decoded : null;
+            }
+
+            return $arr;
+        });
         $doses = collect();
         if (DB::getSchemaBuilder()->hasTable('dose_administrations')) {
             $doseQuery = DB::table('dose_administrations as da')

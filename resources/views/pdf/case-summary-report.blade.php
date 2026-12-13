@@ -367,16 +367,32 @@
                             &bull; {{ $note['created_at'] ? $fmt->date(\Carbon\Carbon::parse($note['created_at'])) : '' }}
                         </div>
                         @if (!empty($note['subjective_notes']))
-                            <div><strong>S:</strong> {{ $note['subjective_notes'] }}</div>
+                            <div><strong>History:</strong> {{ $note['subjective_notes'] }}</div>
                         @endif
                         @if (!empty($note['objective_notes']))
-                            <div><strong>O:</strong> {{ $note['objective_notes'] }}</div>
+                            <div><strong>Notes:</strong> {{ $note['objective_notes'] }}</div>
                         @endif
                         @if (!empty($note['assessment_notes']))
-                            <div><strong>A:</strong> {{ $note['assessment_notes'] }}</div>
+                            <div><strong>Diagnosis:</strong> {{ $note['assessment_notes'] }}</div>
                         @endif
                         @if (!empty($note['plan_notes']))
-                            <div><strong>P:</strong> {{ $note['plan_notes'] }}</div>
+                            <div><strong>Treatment Plan:</strong> {{ $note['plan_notes'] }}</div>
+                        @endif
+                        @if (!empty($note['exam_findings']))
+                            <div class="muted" style="margin-top: 3px;">
+                                @if (!empty($note['exam_findings']['respiratory']['check']))
+                                    Resp: {{ $note['exam_findings']['respiratory']['check'] }} &bull;
+                                @endif
+                                @if (!empty($note['exam_findings']['gastrointestinal']['gut_sounds']))
+                                    Gut: {{ $note['exam_findings']['gastrointestinal']['gut_sounds'] }} &bull;
+                                @endif
+                                @if (!empty($note['exam_findings']['gastrointestinal']['digestive_disorder']) && $note['exam_findings']['gastrointestinal']['digestive_disorder'] !== 'none')
+                                    GI: {{ $note['exam_findings']['gastrointestinal']['digestive_disorder'] }} &bull;
+                                @endif
+                                @if (!empty($note['exam_findings']['musculoskeletal']['lameness_degree']))
+                                    Lameness: {{ $note['exam_findings']['musculoskeletal']['lameness_degree'] }}
+                                @endif
+                            </div>
                         @endif
                     </div>
                 @endforeach

@@ -38,6 +38,10 @@ class ClinicalProgressNote extends Model
             'respiratory_rate' => 'integer',
             'systolic_bp' => 'integer',
             'diastolic_bp' => 'integer',
+            'crt_seconds' => 'decimal:1',
+            'body_condition_score' => 'integer',
+            'pain_score' => 'integer',
+            'exam_findings' => 'array',
         ];
     }
 

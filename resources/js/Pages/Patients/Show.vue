@@ -101,6 +101,54 @@
                 </div>
             </div>
 
+            <!-- HORSE IDENTIFICATION FORM (Level 1 Patient Profile) -->
+            <div class="p-6 rounded-2xl bg-white border border-stone-200 shadow-2xs space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-stone-100">
+                    <div>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-stone-500">
+                            {{ $t('Horse Identification Form') }}
+                        </h3>
+                        <p class="text-[11px] text-stone-400">
+                            {{ $t('Passport, markings sheet, or identification certificate.') }}
+                        </p>
+                    </div>
+                    <form @submit.prevent="uploadIdForm" class="flex items-center gap-2">
+                        <input
+                            ref="idFormInput"
+                            type="file"
+                            accept="image/*"
+                            @change="onIdFormSelected"
+                            class="text-xs text-stone-600 file:me-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100"
+                        />
+                        <button
+                            v-if="idFormUpload.image"
+                            type="submit"
+                            :disabled="idFormUpload.processing"
+                            class="px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50"
+                        >
+                            {{ $t('Upload') }}
+                        </button>
+                    </form>
+                </div>
+
+                <div v-if="identificationForms.length === 0" class="py-4 text-xs text-stone-400">
+                    {{ $t('No identification form uploaded yet.') }}
+                </div>
+                <div v-else class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <a
+                        v-for="img in identificationForms"
+                        :key="img.id"
+                        :href="img.url"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="block rounded-xl border border-stone-200 overflow-hidden bg-stone-50 hover:border-emerald-300 transition"
+                    >
+                        <img :src="img.url" :alt="img.title || $t('Horse Identification Form')" class="w-full h-36 object-cover" loading="lazy" />
+                        <div class="p-2 text-xs font-semibold text-stone-700 truncate">{{ img.title || $t('Horse Identification Form') }}</div>
+                    </a>
+                </div>
+            </div>
+
             <!-- LEVEL 1 EXCLUSIVE CONTENT: CLINICAL CASES ONLY -->
             <!-- (Strictly ZERO visits, ZERO SOAP notes, and ZERO media galleries allowed here!) -->
             <div class="p-6 rounded-2xl bg-white border border-stone-200 shadow-2xs space-y-4">
@@ -186,8 +234,8 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
-import { Link } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import { Link, useForm } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import ClinicLayout from '@/Layouts/ClinicLayout.vue';
 import TriageBadge from '@/Components/TriageBadge.vue';
@@ -207,7 +255,37 @@ const props = defineProps({
         type: String,
         default: null,
     },
+    identificationForms: {
+        type: Array,
+        default: () => [],
+    },
 });
+
+const idFormInput = ref(null);
+const idFormUpload = useForm({
+    image: null,
+    title: '',
+});
+
+const onIdFormSelected = (event) => {
+    const file = event.target.files?.[0];
+    if (file) {
+        idFormUpload.image = file;
+    }
+};
+
+const uploadIdForm = () => {
+    if (!idFormUpload.image) return;
+    idFormUpload.post(`/portal/patients/${props.patient.id}/identification-form`, {
+        preserveScroll: true,
+        onSuccess: () => {
+            idFormUpload.reset();
+            if (idFormInput.value) {
+                idFormInput.value.value = '';
+            }
+        },
+    });
+};
 
 const careSettingLabel = computed(() => {
     switch (props.currentCareSetting) {
