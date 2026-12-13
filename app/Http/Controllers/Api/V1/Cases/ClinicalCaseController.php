@@ -11,6 +11,7 @@ use App\Http\Requests\Cases\OpenCaseRequest;
 use App\Http\Requests\Cases\UpdateCaseRequest;
 use App\Models\ClinicalCase;
 use App\Models\Patient;
+use App\Services\Cases\CaseSummaryService;
 use App\Transformers\ClinicalCaseTransformer;
 use Illuminate\Http\JsonResponse;
 
@@ -65,6 +66,16 @@ class ClinicalCaseController extends Controller
 
         return response()->json([
             'data' => ClinicalCaseTransformer::item($updated),
+        ]);
+    }
+
+    /**
+     * Return the full unmerged Case Flowsheet & Complete Summary payload.
+     */
+    public function summary(ClinicalCase $case, CaseSummaryService $summaryService): JsonResponse
+    {
+        return response()->json([
+            'data' => $summaryService->build($case),
         ]);
     }
 }

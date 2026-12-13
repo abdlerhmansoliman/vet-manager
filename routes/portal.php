@@ -63,6 +63,8 @@ Route::middleware(['auth:web', 'tenant'])->group(function (): void {
     Route::get('/cases/create', [ClinicalCaseController::class, 'create'])->name('portal.cases.create');
     Route::post('/cases', [ClinicalCaseController::class, 'store'])->name('portal.cases.store');
     Route::get('/cases/{case}', [ClinicalCaseController::class, 'show'])->name('portal.cases.show');
+    Route::get('/cases/{case}/summary', [ClinicalCaseController::class, 'summary'])->name('portal.cases.summary');
+    Route::get('/cases/{case}/summary/pdf', [PdfController::class, 'caseSummary'])->name('portal.cases.summary.pdf');
     Route::get('/cases/{case}/edit', [ClinicalCaseController::class, 'edit'])->name('portal.cases.edit');
     Route::put('/cases/{case}', [ClinicalCaseController::class, 'update'])->name('portal.cases.update');
     Route::get('/cases/{case}/pdf', [PdfController::class, 'case'])->name('portal.cases.pdf');

@@ -9,6 +9,7 @@ use App\Models\ClinicalCase;
 use App\Models\Tenant;
 use App\Models\Visit;
 use App\Services\Reports\Pdf\CasePdfReport;
+use App\Services\Reports\Pdf\CaseSummaryPdfReport;
 use App\Services\Reports\Pdf\VisitPdfReport;
 use App\Services\Tenancy\TenantManager;
 use Illuminate\Http\Request;
@@ -19,7 +20,8 @@ class PdfController extends Controller
     public function __construct(
         private readonly TenantManager $tenantManager,
         private readonly VisitPdfReport $visitPdfReport,
-        private readonly CasePdfReport $casePdfReport
+        private readonly CasePdfReport $casePdfReport,
+        private readonly CaseSummaryPdfReport $caseSummaryPdfReport
     ) {}
 
     /**
@@ -41,6 +43,19 @@ class PdfController extends Controller
     public function case(ClinicalCase $case, Request $request): Response
     {
         return $this->casePdfReport->generate(
+            case: $case,
+            tenant: $this->resolveTenant($request),
+            generatedBy: $request->user()?->name,
+            download: $request->boolean('download'),
+        );
+    }
+
+    /**
+     * Generate, stream, or download the Full Case Flowsheet & Complete Summary PDF.
+     */
+    public function caseSummary(ClinicalCase $case, Request $request): Response
+    {
+        return $this->caseSummaryPdfReport->generate(
             case: $case,
             tenant: $this->resolveTenant($request),
             generatedBy: $request->user()?->name,
