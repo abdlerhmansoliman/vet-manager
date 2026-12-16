@@ -172,6 +172,40 @@
         $medicationsLog = $summary['medications_log'] ?? [];
         $mediaTimeline = $summary['media_timeline'] ?? [];
         $visitsTimeline = $summary['visits_timeline'] ?? [];
+        $examLabels = [
+            'pink_moist' => 'Pink & Moist',
+            'pale' => 'Pale',
+            'congested' => 'Congested / Red',
+            'toxic_line' => 'Toxic Line',
+            'icteric' => 'Icteric',
+            'cyanotic' => 'Cyanotic',
+            'bar' => 'BAR (Bright & Alert)',
+            'qar' => 'QAR (Quiet)',
+            'depressed' => 'Depressed',
+            'obtunded' => 'Obtunded',
+            'anxious' => 'Anxious / Colicky',
+            'normal' => 'Normal',
+            'reduced' => 'Reduced',
+            'anorexic' => 'Anorexic / Off Feed',
+            'harsh_lung' => 'Harsh Lung Sounds',
+            'wheezes' => 'Wheezes',
+            'crackles' => 'Crackles',
+            'nasal_discharge' => 'Nasal Discharge',
+            'cough' => 'Cough',
+            'hyperactive' => 'Hyperactive',
+            'absent' => 'Absent',
+            'none' => 'None',
+            'colic' => 'Colic',
+            'impaction' => 'Impaction',
+            'gas_tympany' => 'Gas / Tympany',
+            'diarrhea' => 'Diarrhea',
+            'reflux' => 'Gastric Reflux',
+            'sound' => 'Sound',
+            'stiff' => 'Stiff',
+            'reluctant' => 'Reluctant to Move',
+            'ataxic' => 'Ataxic',
+        ];
+        $fmtExam = fn ($v) => ($v === null || $v === '') ? '—' : ($examLabels[(string) $v] ?? ucfirst(str_replace('_', ' ', (string) $v)));
     @endphp
 
     <table class="header-table">
@@ -259,7 +293,8 @@
                                     @endif
                                 </td>
                                 @foreach ($chunk as $col)
-                                    <td>{{ $col['vitals'][$metric['key']] ?? '—' }}</td>
+                                    @php $rawVal = $col['vitals'][$metric['key']] ?? null; @endphp
+                                    <td>{{ in_array($metric['key'], ['mucous_membrane', 'general_attitude', 'appetite'], true) ? $fmtExam($rawVal) : ($rawVal ?? '—') }}</td>
                                 @endforeach
                             </tr>
                         @endforeach
@@ -381,13 +416,13 @@
                         @if (!empty($note['exam_findings']))
                             <div class="muted" style="margin-top: 3px;">
                                 @if (!empty($note['exam_findings']['respiratory']['check']))
-                                    Resp: {{ $note['exam_findings']['respiratory']['check'] }} &bull;
+                                    Resp: {{ $fmtExam($note['exam_findings']['respiratory']['check']) }} &bull;
                                 @endif
                                 @if (!empty($note['exam_findings']['gastrointestinal']['gut_sounds']))
-                                    Gut: {{ $note['exam_findings']['gastrointestinal']['gut_sounds'] }} &bull;
+                                    Gut: {{ $fmtExam($note['exam_findings']['gastrointestinal']['gut_sounds']) }} &bull;
                                 @endif
                                 @if (!empty($note['exam_findings']['gastrointestinal']['digestive_disorder']) && $note['exam_findings']['gastrointestinal']['digestive_disorder'] !== 'none')
-                                    GI: {{ $note['exam_findings']['gastrointestinal']['digestive_disorder'] }} &bull;
+                                    GI: {{ $fmtExam($note['exam_findings']['gastrointestinal']['digestive_disorder']) }} &bull;
                                 @endif
                                 @if (!empty($note['exam_findings']['musculoskeletal']['lameness_degree']))
                                     Lameness: {{ $note['exam_findings']['musculoskeletal']['lameness_degree'] }}

@@ -58,7 +58,7 @@
                 </div>
 
                 <div v-else class="overflow-auto max-h-[520px] rounded-xl border border-stone-200">
-                    <table class="min-w-full border-collapse text-xs">
+                    <table class="min-w-full border-collapse text-sm">
                         <thead>
                             <tr>
                                 <th class="sticky top-0 start-0 z-30 bg-stone-100 text-start font-bold text-stone-800 px-4 py-3 border-b border-e border-stone-200 min-w-[170px]">
@@ -70,10 +70,10 @@
                                     class="sticky top-0 z-20 bg-emerald-50/95 text-start font-semibold text-emerald-950 px-3.5 py-2.5 border-b border-e border-stone-200 min-w-[155px]"
                                 >
                                     <div class="font-bold text-stone-900 truncate max-w-[160px]">{{ col.visit_title }}</div>
-                                    <div class="text-[11px] text-emerald-800 font-mono mt-0.5">
+                                    <div class="text-xs text-emerald-800 tabular-nums mt-0.5">
                                         {{ formatDateTime(col.recorded_at) }}
                                     </div>
-                                    <div v-if="col.vet_name" class="text-[10px] text-stone-500 truncate max-w-[160px]">
+                                    <div v-if="col.vet_name" class="text-xs text-stone-500 truncate max-w-[160px]">
                                         {{ col.vet_name }}
                                     </div>
                                 </th>
@@ -83,14 +83,14 @@
                             <tr v-for="metric in flowsheetMetrics" :key="metric.key" class="hover:bg-stone-50/70">
                                 <td class="sticky start-0 z-10 bg-stone-50 font-bold text-stone-800 px-4 py-3 border-e border-stone-200">
                                     <span>{{ $t(metric.label) }}</span>
-                                    <span v-if="metric.unit" class="text-[11px] font-normal text-stone-500 ms-1">({{ metric.unit }})</span>
+                                    <span v-if="metric.unit" class="text-xs font-normal text-stone-500 ms-1">({{ metric.unit }})</span>
                                 </td>
                                 <td
                                     v-for="col in flowsheetColumns"
                                     :key="`${metric.key}-${col.column_key}`"
-                                    class="px-3.5 py-3 border-e border-stone-100 font-mono text-stone-800"
+                                    class="px-3.5 py-3 border-e border-stone-100 tabular-nums font-medium text-stone-800"
                                 >
-                                    {{ col.vitals?.[metric.key] ?? '—' }}
+                                    {{ formatFlowsheetValue(metric.key, col.vitals?.[metric.key]) }}
                                 </td>
                             </tr>
                         </tbody>
@@ -114,7 +114,7 @@
                 </div>
 
                 <div v-else class="overflow-x-auto rounded-xl border border-stone-200">
-                    <table class="min-w-full divide-y divide-stone-200 text-xs">
+                    <table class="min-w-full divide-y divide-stone-200 text-sm">
                         <thead class="bg-stone-50 text-stone-700">
                             <tr>
                                 <th class="px-4 py-2.5 text-start font-bold">{{ $t('Date & Time') }}</th>
@@ -127,10 +127,10 @@
                         </thead>
                         <tbody class="divide-y divide-stone-100 bg-white">
                             <tr v-for="dose in medicationsLog" :key="dose.id" class="hover:bg-stone-50/70">
-                                <td class="px-4 py-2.5 font-mono text-stone-600">{{ formatDateTime(dose.administered_at) }}</td>
+                                <td class="px-4 py-2.5 tabular-nums text-stone-600">{{ formatDateTime(dose.administered_at) }}</td>
                                 <td class="px-4 py-2.5 text-stone-800 font-medium">{{ dose.visit_title }}</td>
                                 <td class="px-4 py-2.5 font-bold text-stone-900">{{ dose.product_name }}</td>
-                                <td class="px-4 py-2.5 font-mono text-emerald-800 font-semibold">{{ dose.dose_amount }} {{ dose.base_unit }}</td>
+                                <td class="px-4 py-2.5 tabular-nums text-emerald-800 font-semibold">{{ dose.dose_amount }} {{ dose.base_unit }}</td>
                                 <td class="px-4 py-2.5 text-stone-600">{{ dose.route || '—' }}</td>
                                 <td class="px-4 py-2.5 text-stone-600">{{ dose.administered_by || '—' }}</td>
                             </tr>
@@ -257,13 +257,16 @@
                                 <div v-if="note.plan_notes"><strong class="text-stone-700">{{ $t('Treatment Plan') }}:</strong> {{ note.plan_notes }}</div>
                                 <div v-if="note.exam_findings" class="pt-1.5 flex flex-wrap gap-1.5">
                                     <span v-if="note.exam_findings?.respiratory?.check" class="px-2 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 text-[11px]">
-                                        {{ $t('Respiratory Check') }}: {{ note.exam_findings.respiratory.check }}
+                                        {{ $t('Respiratory Check') }}: {{ formatExamOption(note.exam_findings.respiratory.check) }}
                                     </span>
                                     <span v-if="note.exam_findings?.gastrointestinal?.gut_sounds" class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[11px]">
-                                        {{ $t('Gut Sounds') }}: {{ note.exam_findings.gastrointestinal.gut_sounds }}
+                                        {{ $t('Gut Sounds') }}: {{ formatExamOption(note.exam_findings.gastrointestinal.gut_sounds) }}
                                     </span>
                                     <span v-if="note.exam_findings?.gastrointestinal?.digestive_disorder && note.exam_findings.gastrointestinal.digestive_disorder !== 'none'" class="px-2 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200 text-[11px]">
-                                        {{ $t('Digestive Disorder') }}: {{ note.exam_findings.gastrointestinal.digestive_disorder }}
+                                        {{ $t('Digestive Disorder') }}: {{ formatExamOption(note.exam_findings.gastrointestinal.digestive_disorder) }}
+                                    </span>
+                                    <span v-if="note.exam_findings?.musculoskeletal?.movement" class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 text-[11px]">
+                                        {{ $t('Movement') }}: {{ formatExamOption(note.exam_findings.musculoskeletal.movement) }}
                                     </span>
                                     <span v-if="note.exam_findings?.musculoskeletal?.lameness_degree" class="px-2 py-0.5 rounded bg-purple-50 text-purple-800 border border-purple-200 text-[11px]">
                                         {{ $t('Degree of Lameness (AAEP)') }}: {{ note.exam_findings.musculoskeletal.lameness_degree }}
@@ -301,6 +304,54 @@ const flowsheetMetrics = computed(() => props.summary.vitals_flowsheet?.metrics 
 const medicationsLog = computed(() => props.summary.medications_log || []);
 const mediaTimeline = computed(() => props.summary.media_timeline || []);
 const visitsTimeline = computed(() => props.summary.visits_timeline || []);
+
+const examOptionLabels = {
+    pink_moist: 'Pink & Moist',
+    pale: 'Pale',
+    congested: 'Congested / Red',
+    toxic_line: 'Toxic Line',
+    icteric: 'Icteric',
+    cyanotic: 'Cyanotic',
+    bar: 'BAR (Bright & Alert)',
+    qar: 'QAR (Quiet)',
+    depressed: 'Depressed',
+    obtunded: 'Obtunded',
+    anxious: 'Anxious / Colicky',
+    normal: 'Normal',
+    reduced: 'Reduced',
+    anorexic: 'Anorexic / Off Feed',
+    harsh_lung: 'Harsh Lung Sounds',
+    wheezes: 'Wheezes',
+    crackles: 'Crackles',
+    nasal_discharge: 'Nasal Discharge',
+    cough: 'Cough',
+    hyperactive: 'Hyperactive',
+    absent: 'Absent',
+    none: 'None',
+    colic: 'Colic',
+    impaction: 'Impaction',
+    gas_tympany: 'Gas / Tympany',
+    diarrhea: 'Diarrhea',
+    reflux: 'Gastric Reflux',
+    sound: 'Sound',
+    stiff: 'Stiff',
+    reluctant: 'Reluctant to Move',
+    ataxic: 'Ataxic',
+};
+
+const formatExamOption = (val) => {
+    if (val === null || val === undefined || val === '') return '—';
+    const key = String(val);
+    return examOptionLabels[key] ? trans(examOptionLabels[key]) : key.replace(/_/g, ' ');
+};
+
+const formatFlowsheetValue = (metricKey, val) => {
+    if (val === null || val === undefined || val === '') return '—';
+    if (['mucous_membrane', 'general_attitude', 'appetite'].includes(metricKey)) {
+        return formatExamOption(val);
+    }
+    return val;
+};
 
 const formatVisitType = (type) => {
     const map = {
