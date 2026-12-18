@@ -25,14 +25,17 @@ class UploadClinicLogoAction
             ]);
         }
 
+        $diskName = (string) config('filesystems.media_disk', 's3');
+        $disk = Storage::disk($diskName);
+
         $oldBytes = 0;
         if ($settings->logo_path) {
             try {
-                $oldBytes = (int) Storage::disk('s3')->size($settings->logo_path);
+                $oldBytes = (int) $disk->size($settings->logo_path);
             } catch (Throwable) {
                 $oldBytes = 0;
             }
-            Storage::disk('s3')->delete($settings->logo_path);
+            $disk->delete($settings->logo_path);
         }
 
         $ext = $file->getClientOriginalExtension() ?: 'png';
@@ -40,7 +43,7 @@ class UploadClinicLogoAction
         $directory = "branding/{$tenant->id}";
         $path = "{$directory}/{$filename}";
 
-        Storage::disk('s3')->putFileAs($directory, $file, $filename);
+        $disk->putFileAs($directory, $file, $filename);
 
         $settings->logo_path = $path;
         $settings->save();

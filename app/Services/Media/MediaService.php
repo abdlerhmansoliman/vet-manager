@@ -18,9 +18,29 @@ use Illuminate\Validation\ValidationException;
 
 class MediaService
 {
+    /**
+     * @var list<string>
+     */
+    public const ALLOWED_UPLOAD_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'pdf'];
+
+    /**
+     * @var list<string>
+     */
+    public const ALLOWED_UPLOAD_MIME_TYPES = [
+        'image/jpeg',
+        'image/png',
+        'image/webp',
+        'application/pdf',
+    ];
+
     public function __construct(
         protected TenantManager $tenantManager
     ) {}
+
+    protected function mediaDiskName(): string
+    {
+        return (string) config('filesystems.media_disk', 's3');
+    }
 
     /**
      * Upload an image attached to any imageable model (Case, Visit, Patient, etc.) directly to MinIO S3.
@@ -49,24 +69,22 @@ class MediaService
         $filename = (string) Str::uuid().'.'.$ext;
         $path = "media/{$effectiveTenantId}/{$folder}/{$model->getKey()}/{$filename}";
 
-        // Strictly stream directly to MinIO S3
-        $stored = Storage::disk('s3')->putFileAs(
+        // Strictly stream directly to configured object storage disk
+        $stored = Storage::disk($this->mediaDiskName())->putFileAs(
             dirname($path),
             $file,
             $filename
         );
 
         if ($stored === false) {
-            throw new \RuntimeException('Failed to upload media file to MinIO S3 storage.');
+            throw new \RuntimeException('Failed to upload media file to object storage.');
         }
-
-        $url = Storage::disk('s3')->url($path);
 
         $image = Image::query()->create([
             'id' => (string) Str::uuid(),
             'imageable_type' => $imageableType,
             'imageable_id' => (string) $model->getKey(),
-            'url' => $url,
+            'url' => $path,
             'title' => $title ?? $file->getClientOriginalName(),
             'category' => $category,
             'mime_type' => $file->getMimeType(),
@@ -147,41 +165,55 @@ class MediaService
             ?? $this->tenantManager->current()?->id
             ?? 'default';
 
-        $ext = pathinfo($filename, PATHINFO_EXTENSION) ?: 'webp';
+        $ext = strtolower((string) pathinfo($filename, PATHINFO_EXTENSION));
+        if ($ext === '' || ! in_array($ext, self::ALLOWED_UPLOAD_EXTENSIONS, true)) {
+            throw ValidationException::withMessages([
+                'filename' => ['Unsupported media file extension. Allowed: jpg, jpeg, png, webp, pdf.'],
+            ]);
+        }
+
+        $effectiveContentType = $contentType ?: 'image/webp';
+        if (! in_array($effectiveContentType, self::ALLOWED_UPLOAD_MIME_TYPES, true)) {
+            throw ValidationException::withMessages([
+                'content_type' => ['Unsupported media content type.'],
+            ]);
+        }
+
+        if ($visitId !== null && $visitId !== '' && ! preg_match('/^[A-Za-z0-9_-]+$/', $visitId)) {
+            throw ValidationException::withMessages([
+                'visit_id' => ['Invalid visit identifier format.'],
+            ]);
+        }
+
         $uuid = (string) Str::uuid();
         $storedFilename = "{$uuid}.{$ext}";
 
         $subfolder = $visitId ? "visits/{$visitId}" : 'general';
         $path = "media/{$effectiveTenantId}/cases/{$case->getKey()}/{$subfolder}/{$storedFilename}";
 
-        // Strictly generate S3 temporary upload URL via Flysystem AWS S3 adapter pointing to MinIO
-        $presigned = Storage::disk('s3')->temporaryUploadUrl(
+        // Generate S3 temporary upload URL via Flysystem AWS S3 adapter (uses temporary_url config if set)
+        $presigned = Storage::disk($this->mediaDiskName())->temporaryUploadUrl(
             $path,
-            now()->addMinutes(15)
+            now()->addMinutes(15),
+            ['ContentType' => $effectiveContentType]
         );
 
         $uploadUrl = $presigned['url'];
         $headers = [];
+        $hasContentTypeHeader = false;
         if (! empty($presigned['headers'])) {
             foreach ($presigned['headers'] as $headerKey => $headerVal) {
                 $headers[$headerKey] = is_array($headerVal) ? implode(', ', $headerVal) : (string) $headerVal;
+                if (strtolower((string) $headerKey) === 'content-type') {
+                    $hasContentTypeHeader = true;
+                }
             }
         }
-
-        // If public base URL is configured (e.g. http://10.0.3.2:9000/vet-media for emulator or LAN IP),
-        // replace internal 127.0.0.1 host with public host in upload_url
-        $publicBase = env('AWS_URL');
-        if ($publicBase) {
-            $parsedPublic = parse_url($publicBase);
-            $parsedUpload = parse_url($uploadUrl);
-            if (! empty($parsedPublic['host']) && ! empty($parsedUpload['host']) && $parsedUpload['host'] !== $parsedPublic['host']) {
-                $publicHostPort = $parsedPublic['host'].(! empty($parsedPublic['port']) ? ':'.$parsedPublic['port'] : '');
-                $uploadHostPort = $parsedUpload['host'].(! empty($parsedUpload['port']) ? ':'.$parsedUpload['port'] : '');
-                $uploadUrl = str_replace($uploadHostPort, $publicHostPort, $uploadUrl);
-            }
+        if (! $hasContentTypeHeader) {
+            $headers['Content-Type'] = $effectiveContentType;
         }
 
-        $fileUrl = Storage::disk('s3')->url($path);
+        $fileUrl = Image::buildUrlForKey($path);
 
         return [
             'upload_url' => $uploadUrl,
@@ -195,7 +227,7 @@ class MediaService
     }
 
     /**
-     * Confirm a completed MinIO S3 direct upload and record the Image metadata in MySQL.
+     * Confirm a completed object-storage direct upload and record the Image metadata in MySQL.
      */
     public function confirmUpload(
         ClinicalCase $case,
@@ -207,25 +239,30 @@ class MediaService
         ?string $imageId = null,
         string $category = 'clinical'
     ): Image {
-        $path = parse_url($fileUrl, PHP_URL_PATH);
-        if ($path) {
-            $key = ltrim($path, '/');
-            $bucket = (string) config('filesystems.disks.s3.bucket', 'vet-media');
-            if (str_starts_with($key, $bucket.'/')) {
-                $key = substr($key, strlen($bucket) + 1);
-            }
-            if (! Storage::disk('s3')->exists($key)) {
-                throw ValidationException::withMessages([
-                    'file_url' => ['The uploaded media file does not exist in storage.'],
-                ]);
-            }
+        $key = Image::extractStorageKey($fileUrl);
+        $tenantModel = $this->tenantManager->current();
+        $effectiveTenantId = $tenantModel?->id ?? 'default';
+        $expectedPrefix = "media/{$effectiveTenantId}/cases/{$case->getKey()}/";
+
+        if ($key === null || str_contains($key, '..') || ! str_starts_with($key, $expectedPrefix)) {
+            throw ValidationException::withMessages([
+                'file_url' => ['The media file path does not belong to this tenant or case.'],
+            ]);
         }
 
+        $disk = Storage::disk($this->mediaDiskName());
+        if (! $disk->exists($key)) {
+            throw ValidationException::withMessages([
+                'file_url' => ['The uploaded media file does not exist in storage.'],
+            ]);
+        }
+
+        $actualSizeBytes = (int) $disk->size($key);
         $imageableType = $visitId ? 'visits' : 'cases';
         $imageableId = $visitId ?? (string) $case->getKey();
 
         $image = Image::query()->updateOrCreate(
-            ['url' => $fileUrl],
+            ['url' => $key],
             [
                 'id' => $imageId ?? (string) Str::uuid(),
                 'imageable_type' => $imageableType,
@@ -233,26 +270,25 @@ class MediaService
                 'title' => $title ?? 'Diagnostic Image',
                 'category' => $category,
                 'mime_type' => $mimeType ?? 'image/webp',
-                'file_size_bytes' => $fileSizeBytes ?? 0,
+                'file_size_bytes' => $actualSizeBytes,
             ]
         );
 
-        $tenantModel = $this->tenantManager->current();
-        if ($tenantModel && ($image->file_size_bytes ?? 0) > 0) {
-            $tenantModel->increment('storage_used_bytes', $image->file_size_bytes);
+        if ($tenantModel && $image->wasRecentlyCreated && $actualSizeBytes > 0) {
+            $tenantModel->increment('storage_used_bytes', $actualSizeBytes);
         }
 
         return $image;
     }
 
     /**
-     * Permanently delete an image from MinIO S3 and database.
+     * Permanently delete an image from object storage and database.
      */
     public function deleteImage(Image $image): void
     {
-        $path = $this->resolveStoragePath($image->url);
+        $path = $image->storageKey();
         if ($path !== null) {
-            Storage::disk('s3')->delete($path);
+            Storage::disk($this->mediaDiskName())->delete($path);
         }
 
         $tenantModel = $this->tenantManager->current();
@@ -273,13 +309,13 @@ class MediaService
             return null;
         }
 
-        $path = $this->resolveStoragePath((string) $image->url);
+        $path = $image->storageKey();
         if ($path === null) {
             return null;
         }
 
         try {
-            $bytes = Storage::disk('s3')->get($path);
+            $bytes = Storage::disk($this->mediaDiskName())->get($path);
             if ($bytes === null || $bytes === '') {
                 return null;
             }
@@ -288,24 +324,5 @@ class MediaService
         } catch (\Throwable) {
             return null;
         }
-    }
-
-    private function resolveStoragePath(string $url): ?string
-    {
-        $path = parse_url($url, PHP_URL_PATH);
-        if (! is_string($path) || $path === '') {
-            return null;
-        }
-
-        $path = ltrim($path, '/');
-        $bucket = (string) config('filesystems.disks.s3.bucket', 'vet-media');
-
-        if ($bucket !== '' && str_starts_with($path, "{$bucket}/")) {
-            $path = substr($path, strlen("{$bucket}/"));
-        } elseif (str_starts_with($path, 'vet-media/')) {
-            $path = substr($path, strlen('vet-media/'));
-        }
-
-        return $path !== '' ? $path : null;
     }
 }
