@@ -855,9 +855,29 @@ Generates digital logbook entries for state narcotics licensing and DEA inspecti
 
 ---
 
-## 6. Clinical Media & Cloudflare R2 Upload Pipeline
+## 6. Clinical Media & Cloudflare R2 / MinIO Storage Contract
 
-### 6.1 Request Presigned Upload URL (Quota Guard Check)
+> **Storage Architecture Notes (R2 & MinIO Parity)**:
+> - **Media Disk & Signed Read URLs**: Configured via `MEDIA_DISK` (default `s3`), `MEDIA_SIGNED_URLS` (`true`/`false`), `MEDIA_SIGNED_URL_TTL` (default `30` minutes), and `AWS_TEMPORARY_URL` (local emulator host override for `AwsS3V3Adapter` without post-sign string replacement).
+> - **Relative Key Persistence**: Database column `images.url` persists the relative object key (`media/{tenant_id}/cases/{case_id}/...`). The `Image` model resolves managed keys (and legacy MinIO/tunnel URLs) dynamically to public or presigned `GET` URLs at serialization time while passing external URLs through unchanged.
+> - **Mobile Offline Caching**: Flutter caches diagnostic images via `CachedNetworkImage(..., cacheKey: image.id)` and `CachedNetworkImageProvider(..., cacheKey: image.id)` so signed URL rotation does not invalidate offline caches. `R2DirectUploader.uploadToPresignedUrl` strips `Host` from signed headers and avoids duplicate `Content-Type` headers.
+
+### 6.1 Case-Scoped Presigned Upload URL (`POST /api/v1/cases/{case}/media/presigned-url`)
+Generates an AWS SigV4 presigned `PUT` URL bound to the signed `Content-Type` header.
+- **Validation**:
+  * `filename`: `required|string|max:255` with extension in `jpg, jpeg, png, webp, pdf` (disallowed extensions like `.svg`, `.html` return `422`).
+  * `content_type`: `nullable|string|max:100` in `image/jpeg, image/png, image/webp, application/pdf` (defaults to `image/webp`).
+  * `visit_id`: `nullable|string|max:50` (offline-generated visit UUIDs are tolerated without 404).
+- **Response `200 OK`**: Returns `upload_url`, `file_url` (resolved public/signed URL), `headers` (includes `Content-Type`), `key`, `filename`, `case_id`, `visit_id`.
+
+### 6.2 Confirm Direct Upload (`POST /api/v1/cases/{case}/media/confirm`)
+Verifies and persists metadata after direct binary `PUT` to MinIO / Cloudflare R2.
+- **Security & Quota Rules**:
+  * Extracts the storage key via `Image::extractStorageKey($fileUrl)` and rejects path traversal (`..`) or keys outside `media/{tenant_id}/cases/{case_id}/` with `422` (`file_url`).
+  * Verifies object existence (`exists($key)`) and reads the authoritative byte size from object storage (`size($key)`) rather than trusting client-supplied `file_size_bytes`.
+  * Persists the relative key in `images.url` and increments `tenants.storage_used_bytes` only when `wasRecentlyCreated` is true (idempotent on retries).
+
+### 6.3 Legacy / Planned Quota-Guarded Media Spec (`POST /api/v1/media/presign`)
 Validates tenant storage quotas before issuing an Amazon S3 / Cloudflare R2 presigned PUT URL.
 
 - **Method**: `POST`

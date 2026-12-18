@@ -28,18 +28,20 @@ Tenant
 
 ## 2. MinIO S3 Architecture & Presigned URLs
 
-### 2.1 Storage Configuration
-All media files (radiographs, ultrasound, cytology, wound photos) are strictly stored on **MinIO (S3-compatible)** object storage. Local disk storage (`public` disk / `storage:link`) is **strictly prohibited**.
+### 2.1 Storage Configuration (MinIO Local & Cloudflare R2 Production)
+All media files (radiographs, ultrasound, cytology, wound photos) and clinic branding logos are strictly stored on S3-compatible object storage (**MinIO** locally or **Cloudflare R2** in production). Local disk storage (`public` disk / `storage:link`) is **strictly prohibited**.
 
-- **MinIO Bucket**: `vet-media`
-- **Driver**: `Storage::disk('s3')`
+- **Configured Media Disk**: `config('filesystems.media_disk', 's3')` via `MEDIA_DISK` (default `s3`).
+- **Signed Read URLs (Private Buckets)**: Controlled by `MEDIA_SIGNED_URLS` (`true`/`false`) and `MEDIA_SIGNED_URL_TTL` (default `30` minutes). When enabled, `Image::url` and `ClinicSettings::logoUrl()` dynamically emit presigned `GET` URLs via `Storage::disk($disk)->temporaryUrl()`.
+- **Local Emulator Presign Override**: Controlled by `AWS_TEMPORARY_URL` on the `s3` disk (e.g., `http://10.0.3.2:9000` for Android emulator) so Laravel signs presigned URLs natively without post-sign host string replacement.
+- **Relative Key Persistence**: `images.url` stores the relative storage key (`media/{tenant_id}/...`) rather than an environment-specific full URL. `Image::extractStorageKey()` and the `Image::url` accessor resolve managed keys (and legacy MinIO/tunnel URLs) dynamically at read time while passing external URLs through unchanged.
 - **S3 Object Path Convention**:
   ```
   media/{tenant_id}/cases/{case_id}/visits/{visit_id}/{uuid}.{ext}
   ```
 
 ### 2.2 Presigned Direct Upload Pipeline
-To eliminate server CPU/memory bottlenecks from binary photo streaming, clients upload directly to MinIO S3 via AWS Signature v4 Presigned URLs:
+To eliminate server CPU/memory bottlenecks from binary photo streaming, clients upload directly to MinIO / Cloudflare R2 via AWS Signature v4 Presigned URLs:
 
 #### Endpoint 1: Request Presigned URL
 `POST /api/v1/cases/{caseId}/media/presigned-url`
@@ -47,7 +49,9 @@ To eliminate server CPU/memory bottlenecks from binary photo streaming, clients 
 - **Headers**:
   - `Authorization: Bearer <token>`
   - `X-Tenant-ID: <tenant_id>`
-- **Request Body**:
+- **Request Body & Validation**:
+  - `filename`: required; extension must be in `jpg, jpeg, png, webp, pdf` (disallowed extensions such as `.svg` or `.html` are rejected with `422`).
+  - `content_type`: optional (defaults to `image/webp`); must be in `image/jpeg, image/png, image/webp, application/pdf`.
   ```json
   {
     "filename": "xray_foreleg.webp",
@@ -61,10 +65,10 @@ To eliminate server CPU/memory bottlenecks from binary photo streaming, clients 
   {
     "message": "Presigned MinIO S3 upload URL generated successfully.",
     "data": {
-      "upload_url": "http://10.0.3.2:9000/vet-media/media/...?...X-Amz-Signature=...",
-      "file_url": "http://10.0.3.2:9000/vet-media/media/...",
+      "upload_url": "https://<account>.r2.cloudflarestorage.com/vet-media/media/...?...X-Amz-Signature=...",
+      "file_url": "https://media.example.com/media/...",
       "headers": {
-        "Host": "127.0.0.1:9000"
+        "Content-Type": "image/webp"
       },
       "key": "media/...",
       "filename": "uuid.webp"
@@ -75,10 +79,11 @@ To eliminate server CPU/memory bottlenecks from binary photo streaming, clients 
   - The route authorizes via the parent `{caseId}`.
   - If `visit_id` was created offline on mobile and does not yet exist in MySQL, the endpoint still issues the presigned S3 URL without returning a 404!
 
-#### Endpoint 2: Direct Binary PUT Stream (Client to MinIO)
+#### Endpoint 2: Direct Binary PUT Stream (Client to MinIO / R2)
 The mobile app streams binary bytes directly to `upload_url`:
 - **HTTP Method**: `PUT`
-- **Headers**: `Content-Type: image/webp`, `Content-Length: <bytes>`
+- **Headers**: `Content-Type` matching the signed header returned in `headers` (stripped of `Host` and deduplicated in `R2DirectUploader`), plus `Content-Length: <bytes>`.
+- **Mobile Offline Cache**: `CachedNetworkImage` and `CachedNetworkImageProvider` use `cacheKey: image.id` so cached images remain valid even when `MEDIA_SIGNED_URLS=true` rotates query signatures.
 
 #### Endpoint 3: Confirm Upload
 `POST /api/v1/cases/{caseId}/media/confirm`
@@ -86,7 +91,7 @@ The mobile app streams binary bytes directly to `upload_url`:
 - **Request Body**:
   ```json
   {
-    "file_url": "http://10.0.3.2:9000/vet-media/media/...",
+    "file_url": "media/{tenant_id}/cases/{case_id}/visits/{visit_id}/uuid.webp",
     "visit_id": "019313ea-7e23-7000-8000-000000000001",
     "image_id": "019313ea-...",
     "title": "Lateral Forelimb Radiograph",
@@ -94,7 +99,9 @@ The mobile app streams binary bytes directly to `upload_url`:
     "mime_type": "image/webp"
   }
   ```
-- **Action**: Persists the polymorphic `Image` row in MySQL (`imageable_type = 'visits'`, `imageable_id = visit_id`).
+- **Security & Quota Enforcement**:
+  - Extracts the storage key via `Image::extractStorageKey($fileUrl)` and rejects path traversal (`..`) or any key outside `media/{tenant_id}/cases/{case_id}/` (`422`).
+  - Verifies existence in object storage (`exists($key)`), reads the authoritative byte size directly from S3/R2 (`size($key)`), persists the relative `$key` in `images.url`, and increments `tenants.storage_used_bytes` only when newly created (idempotent on retries).
 
 ---
 
