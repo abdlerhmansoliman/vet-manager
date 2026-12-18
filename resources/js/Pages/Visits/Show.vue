@@ -1440,8 +1440,8 @@ const doseForm = useForm({
     clinical_notes: '',
 });
 
-const closeDose = () => {
-    if (doseForm.processing) return;
+const closeDose = (force = false) => {
+    if (!force && doseForm.processing) return;
     doseForm.reset();
     doseForm.clearErrors();
     isDoseModalOpen.value = false;
@@ -1451,7 +1451,7 @@ const administerDose = () => {
     doseForm.post(`/portal/visits/${props.visit.id}/dose`, {
         preserveScroll: true,
         onSuccess: () => {
-            closeDose();
+            closeDose(true);
         },
     });
 };
@@ -1471,8 +1471,8 @@ const handleFileSelect = (e) => {
     }
 };
 
-const closeMedia = () => {
-    if (mediaForm.processing) return;
+const closeMedia = (force = false) => {
+    if (!force && mediaForm.processing) return;
     mediaForm.reset();
     mediaForm.clearErrors();
     isMediaModalOpen.value = false;
@@ -1483,7 +1483,7 @@ const uploadMedia = () => {
     mediaForm.post(`/portal/visits/${props.visit.id}/media`, {
         preserveScroll: true,
         onSuccess: () => {
-            closeMedia();
+            closeMedia(true);
         },
     });
 };

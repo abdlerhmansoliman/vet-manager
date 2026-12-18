@@ -7,7 +7,7 @@ namespace App\Services\Reports\Pdf;
 use App\Models\ClinicalCase;
 use App\Models\Tenant;
 use App\Services\Cases\CaseSummaryService;
-use App\Services\Reports\DomPdfRenderer;
+use App\Services\Reports\MpdfRenderer;
 use App\Services\Reports\VisitReportPresenter;
 use Illuminate\Http\Response;
 use Illuminate\Support\Str;
@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
 class CaseSummaryPdfReport
 {
     public function __construct(
-        private readonly DomPdfRenderer $renderer,
+        private readonly MpdfRenderer $renderer,
         private readonly CaseSummaryService $summaryService
     ) {}
 
