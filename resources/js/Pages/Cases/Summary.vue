@@ -27,7 +27,7 @@
 
                 <div class="flex items-center gap-2.5 self-start sm:self-auto">
                     <a
-                        :href="`/portal/cases/${cCase.id}/summary/pdf?download=1`"
+                        :href="`/portal/cases/${cCase.id}/summary/pdf?download=1&lang=${activeLocale}`"
                         target="_blank"
                         rel="noopener noreferrer"
                         class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition active:scale-95"
@@ -283,8 +283,8 @@
 
 <script setup>
 import { computed } from 'vue';
-import { Link } from '@inertiajs/vue3';
-import { trans } from 'laravel-vue-i18n';
+import { Link, usePage } from '@inertiajs/vue3';
+import { trans, getActiveLanguage } from 'laravel-vue-i18n';
 import ClinicLayout from '@/Layouts/ClinicLayout.vue';
 import TriageBadge from '@/Components/TriageBadge.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
@@ -292,6 +292,9 @@ import StatusBadge from '@/Components/StatusBadge.vue';
 const props = defineProps({
     summary: { type: Object, required: true },
 });
+
+const page = usePage();
+const activeLocale = computed(() => getActiveLanguage() || page.props.locale || 'en');
 
 const cCase = computed(() => props.summary.case || {});
 const patient = computed(() => props.summary.patient || {});

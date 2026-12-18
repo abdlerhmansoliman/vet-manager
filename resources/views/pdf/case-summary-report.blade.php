@@ -1,17 +1,72 @@
+@php
+    $isRtl = app()->getLocale() === 'ar';
+
+    $caseData = $summary['case'];
+    $patientData = $summary['patient'];
+    $clientData = $summary['client'];
+    $flowsheet = $summary['vitals_flowsheet'];
+    $flowsheetColumns = $flowsheet['columns'] ?? [];
+    $flowsheetMetrics = $flowsheet['metrics'] ?? [];
+    $medicationsLog = $summary['medications_log'] ?? [];
+    $mediaTimeline = $summary['media_timeline'] ?? [];
+    $visitsTimeline = $summary['visits_timeline'] ?? [];
+
+    $examLabels = [
+        'pink_moist' => 'Pink & Moist',
+        'pale' => 'Pale',
+        'congested' => 'Congested / Red',
+        'toxic_line' => 'Toxic Line',
+        'icteric' => 'Icteric',
+        'cyanotic' => 'Cyanotic',
+        'bar' => 'BAR (Bright & Alert)',
+        'qar' => 'QAR (Quiet)',
+        'depressed' => 'Depressed',
+        'obtunded' => 'Obtunded',
+        'anxious' => 'Anxious / Colicky',
+        'normal' => 'Normal',
+        'reduced' => 'Reduced',
+        'anorexic' => 'Anorexic / Off Feed',
+        'harsh_lung' => 'Harsh Lung Sounds',
+        'wheezes' => 'Wheezes',
+        'crackles' => 'Crackles',
+        'nasal_discharge' => 'Nasal Discharge',
+        'cough' => 'Cough',
+        'hyperactive' => 'Hyperactive',
+        'absent' => 'Absent',
+        'none' => 'None',
+        'colic' => 'Colic',
+        'impaction' => 'Impaction',
+        'gas_tympany' => 'Gas / Tympany',
+        'diarrhea' => 'Diarrhea',
+        'reflux' => 'Gastric Reflux',
+        'sound' => 'Sound',
+        'stiff' => 'Stiff',
+        'reluctant' => 'Reluctant to Move',
+        'ataxic' => 'Ataxic',
+    ];
+
+    $fmtExam = static function ($v) use ($examLabels): string {
+        if ($v === null || $v === '') {
+            return '—';
+        }
+        $key = (string) $v;
+
+        return isset($examLabels[$key])
+            ? __($examLabels[$key])
+            : ucfirst(str_replace('_', ' ', $key));
+    };
+@endphp
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ app()->getLocale() }}" dir="{{ $isRtl ? 'rtl' : 'ltr' }}">
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
-    <title>Full Case Flowsheet &amp; Summary - {{ $summary['case']['case_number'] ?? 'Case' }}</title>
+    <title>{{ __('Full Case Flowsheet') }} - {{ $caseData['case_number'] ?? 'Case' }}</title>
     <style>
-        @page {
-            margin: 14mm 12mm 18mm 12mm;
-        }
         body {
-            font-family: 'DejaVu Sans', Helvetica, Arial, sans-serif;
+            font-family: dejavusans, sans-serif;
             color: #1a202c;
             font-size: 8.5pt;
-            line-height: 1.4;
+            line-height: 1.45;
             margin: 0;
             padding: 0;
         }
@@ -25,7 +80,6 @@
             font-size: 14pt;
             font-weight: bold;
             color: #047857;
-            text-transform: uppercase;
         }
         .clinic-subtitle {
             font-size: 7.5pt;
@@ -37,20 +91,16 @@
             font-weight: bold;
             color: #1e293b;
             margin: 0;
-            text-align: right;
         }
         .report-meta {
             font-size: 7.5pt;
             color: #64748b;
             margin-top: 2px;
-            text-align: right;
         }
         .section-header {
             font-size: 9.5pt;
             font-weight: bold;
             color: #047857;
-            text-transform: uppercase;
-            letter-spacing: 0.4px;
             border-bottom: 1px solid #cbd5e1;
             padding-bottom: 3px;
             margin-top: 12px;
@@ -75,7 +125,6 @@
         .label {
             font-size: 7pt;
             color: #64748b;
-            text-transform: uppercase;
             font-weight: bold;
         }
         .value {
@@ -96,7 +145,7 @@
         .data-table td {
             border: 1px solid #cbd5e1;
             padding: 4px 6px;
-            text-align: left;
+            text-align: {{ $isRtl ? 'right' : 'left' }};
             vertical-align: top;
         }
         .data-table th {
@@ -112,15 +161,19 @@
             page-break-inside: avoid;
         }
         .metric-col {
-            width: 120px;
+            width: 125px;
             background-color: #f8fafc;
             font-weight: bold;
             color: #1e293b;
         }
+        .media-grid {
+            width: 100%;
+            table-layout: fixed;
+            border-collapse: separate;
+            border-spacing: 6px;
+        }
         .media-card {
-            display: inline-block;
-            width: 47%;
-            margin: 0 2% 8px 0;
+            width: 50%;
             border: 1px solid #cbd5e1;
             border-radius: 4px;
             padding: 6px;
@@ -128,11 +181,14 @@
             vertical-align: top;
             page-break-inside: avoid;
         }
-        .media-card img {
-            max-width: 100%;
-            max-height: 150px;
-            display: block;
+        .media-thumb-wrap {
+            text-align: center;
             margin-bottom: 4px;
+        }
+        .media-card img {
+            height: 130px;
+            width: auto;
+            max-width: 100%;
         }
         .visit-block {
             border: 1px solid #cbd5e1;
@@ -162,29 +218,17 @@
     </style>
 </head>
 <body>
-    @php
-        $caseData = $summary['case'];
-        $patientData = $summary['patient'];
-        $clientData = $summary['client'];
-        $flowsheet = $summary['vitals_flowsheet'];
-        $flowsheetColumns = $flowsheet['columns'] ?? [];
-        $flowsheetMetrics = $flowsheet['metrics'] ?? [];
-        $medicationsLog = $summary['medications_log'] ?? [];
-        $mediaTimeline = $summary['media_timeline'] ?? [];
-        $visitsTimeline = $summary['visits_timeline'] ?? [];
-    @endphp
-
     <table class="header-table">
         <tr>
-            <td style="width: 55%;">
+            <td style="width: 55%; vertical-align: top;">
                 <div class="clinic-brand">{{ $tenant->name ?? 'VetManager Clinic' }}</div>
-                <div class="clinic-subtitle">Full Case Flowsheet &amp; Complete Medical Summary</div>
+                <div class="clinic-subtitle">{{ __('Full Case Flowsheet & Complete Medical Summary') }}</div>
             </td>
-            <td style="width: 45%;">
-                <p class="report-title">CASE {{ $caseData['case_number'] }}</p>
+            <td style="width: 45%; vertical-align: top; text-align: {{ $isRtl ? 'left' : 'right' }};">
+                <p class="report-title">{{ __('CASE') }} {{ $caseData['case_number'] }}</p>
                 <div class="report-meta">
-                    Generated: {{ $fmt->date(now()) }}<br>
-                    By: {{ $generatedBy }}
+                    {{ __('Generated:') }} {{ $fmt->date(now()) }}<br>
+                    {{ __('By:') }} {{ $generatedBy }}
                 </div>
             </td>
         </tr>
@@ -195,33 +239,33 @@
         <table class="grid-table">
             <tr>
                 <td style="width: 25%;">
-                    <div class="label">Patient</div>
+                    <div class="label">{{ __('Patient') }}</div>
                     <div class="value value-strong">{{ $patientData['name_or_tag'] }}</div>
                 </td>
                 <td style="width: 25%;">
-                    <div class="label">Species / Breed</div>
-                    <div class="value">{{ $patientData['species'] }} {{ $patientData['breed'] ? '/ '.$patientData['breed'] : '' }}</div>
+                    <div class="label">{{ __('Species / Breed') }}</div>
+                    <div class="value">{{ __(strtolower((string) ($patientData['species'] ?? ''))) }} {{ !empty($patientData['breed']) ? '/ '.$patientData['breed'] : '' }}</div>
                 </td>
                 <td style="width: 25%;">
-                    <div class="label">Owner</div>
+                    <div class="label">{{ __('Owner') }}</div>
                     <div class="value">{{ $clientData['name'] ?? '—' }} {{ !empty($clientData['phone']) ? '('.$clientData['phone'].')' : '' }}</div>
                 </td>
                 <td style="width: 25%;">
-                    <div class="label">Status / Priority</div>
-                    <div class="value value-strong">{{ strtoupper((string) $caseData['status']) }} / {{ strtoupper((string) $caseData['priority']) }}</div>
+                    <div class="label">{{ __('Status / Priority') }}</div>
+                    <div class="value value-strong">{{ __(strtolower((string) $caseData['status'])) }} / {{ __(strtolower((string) $caseData['priority'])) }}</div>
                 </td>
             </tr>
             <tr>
                 <td colspan="2">
-                    <div class="label">Chief Complaint</div>
+                    <div class="label">{{ __('Chief Complaint') }}</div>
                     <div class="value">{{ $caseData['chief_complaint'] ?: '—' }}</div>
                 </td>
                 <td>
-                    <div class="label">Provisional Diagnosis</div>
+                    <div class="label">{{ __('Provisional Diagnosis') }}</div>
                     <div class="value">{{ $caseData['provisional_diagnosis'] ?: '—' }}</div>
                 </td>
                 <td>
-                    <div class="label">Final Diagnosis</div>
+                    <div class="label">{{ __('Final Diagnosis') }}</div>
                     <div class="value">{{ $caseData['final_diagnosis'] ?: '—' }}</div>
                 </td>
             </tr>
@@ -229,16 +273,16 @@
     </div>
 
     <!-- 1. Vitals Flowsheet -->
-    <div class="section-header">1. Vitals Flowsheet ({{ count($flowsheetColumns) }} checks)</div>
+    <div class="section-header">{{ __('1. Vitals Flowsheet') }} ({{ count($flowsheetColumns) }} {{ __('checks') }})</div>
     @if (count($flowsheetColumns) === 0)
-        <p class="muted">No visits or vitals recorded for this case.</p>
+        <p class="muted">{{ __('No visits or vitals recorded for this case.') }}</p>
     @else
         @foreach (array_chunk($flowsheetColumns, 5) as $chunk)
             <div class="flowsheet-chunk">
                 <table class="data-table">
                     <thead>
                         <tr>
-                            <th class="metric-col">Metric</th>
+                            <th class="metric-col">{{ __('Metric') }}</th>
                             @foreach ($chunk as $col)
                                 <th>
                                     {{ $col['visit_title'] }}<br>
@@ -253,7 +297,7 @@
                         @foreach ($flowsheetMetrics as $metric)
                             <tr>
                                 <td class="metric-col">
-                                    {{ $metric['label'] }}
+                                    {{ __($metric['label']) }}
                                     @if ($metric['unit'] !== '')
                                         <span class="muted">({{ $metric['unit'] }})</span>
                                     @endif
@@ -270,19 +314,19 @@
     @endif
 
     <!-- 2. Medications & Doses Log -->
-    <div class="section-header">2. Medications &amp; Dose Administrations ({{ count($medicationsLog) }})</div>
+    <div class="section-header">{{ __('2. Medications & Dose Administrations') }} ({{ count($medicationsLog) }})</div>
     @if (count($medicationsLog) === 0)
-        <p class="muted">No medications administered for this case.</p>
+        <p class="muted">{{ __('No medications administered for this case.') }}</p>
     @else
         <table class="data-table">
             <thead>
                 <tr>
-                    <th>Date &amp; Time</th>
-                    <th>Visit</th>
-                    <th>Medication</th>
-                    <th>Dose</th>
-                    <th>Route</th>
-                    <th>Administered By</th>
+                    <th>{{ __('Date & Time') }}</th>
+                    <th>{{ __('Visit') }}</th>
+                    <th>{{ __('Medication') }}</th>
+                    <th>{{ __('Dose') }}</th>
+                    <th>{{ __('Route') }}</th>
+                    <th>{{ __('Administered By') }}</th>
                 </tr>
             </thead>
             <tbody>
@@ -301,32 +345,41 @@
     @endif
 
     <!-- 3. Visual Progress Gallery -->
-    <div class="section-header">3. Visual Progress Gallery ({{ count($mediaTimeline) }})</div>
+    <div class="section-header">{{ __('3. Visual Progress Gallery') }} ({{ count($mediaTimeline) }})</div>
     @if (count($mediaTimeline) === 0)
-        <p class="muted">No diagnostic images recorded for this case.</p>
+        <p class="muted">{{ __('No diagnostic images recorded for this case.') }}</p>
     @else
-        <div>
-            @foreach ($mediaTimeline as $media)
-                <div class="media-card">
-                    @if (!empty($media['pdf_data_uri']))
-                        <img src="{{ $media['pdf_data_uri'] }}" alt="{{ $media['title'] ?? 'Clinical Image' }}">
-                    @else
-                        <div class="muted" style="padding: 16px 0; text-align: center;">[Image unavailable offline]</div>
+        <table class="media-grid">
+            @foreach (array_chunk($mediaTimeline, 2) as $pair)
+                <tr>
+                    @foreach ($pair as $media)
+                        <td class="media-card">
+                            @if (!empty($media['pdf_data_uri']))
+                                <div class="media-thumb-wrap">
+                                    <img src="{{ $media['pdf_data_uri'] }}" alt="{{ $media['title'] ?? 'Clinical Image' }}" style="height: 130px; width: auto; max-width: 100%;">
+                                </div>
+                            @else
+                                <div class="muted" style="padding: 16px 0; text-align: center;">[{{ __('Image unavailable offline') }}]</div>
+                            @endif
+                            <div class="value-strong">{{ $media['title'] ?: __('Diagnostic Image') }}</div>
+                            <div class="muted">
+                                {{ $media['visit_title'] }} &bull;
+                                {{ $media['visit_date'] ? $fmt->date(\Carbon\Carbon::parse($media['visit_date'])) : '—' }}
+                            </div>
+                        </td>
+                    @endforeach
+                    @if (count($pair) === 1)
+                        <td style="width: 48%;"></td>
                     @endif
-                    <div class="value-strong">{{ $media['title'] ?: 'Diagnostic Image' }}</div>
-                    <div class="muted">
-                        {{ $media['visit_title'] }} &bull;
-                        {{ $media['visit_date'] ? $fmt->date(\Carbon\Carbon::parse($media['visit_date'])) : '—' }}
-                    </div>
-                </div>
+                </tr>
             @endforeach
-        </div>
+        </table>
     @endif
 
     <!-- 4. Chronological Visits Log -->
-    <div class="section-header">4. Chronological Visits Timeline ({{ count($visitsTimeline) }})</div>
+    <div class="section-header">{{ __('4. Chronological Visits Timeline') }} ({{ count($visitsTimeline) }})</div>
     @if (count($visitsTimeline) === 0)
-        <p class="muted">No visits recorded for this case.</p>
+        <p class="muted">{{ __('No visits recorded for this case.') }}</p>
     @else
         @foreach ($visitsTimeline as $index => $visit)
             <div class="visit-block">
@@ -335,18 +388,18 @@
                         <tr>
                             <td style="width: 65%;">
                                 <span class="value-strong">#{{ $index + 1 }} &mdash; {{ $visit['title'] }}</span>
-                                <span class="muted">({{ strtoupper((string) $visit['visit_type']) }})</span>
+                                <span class="muted">({{ __(strtolower((string) $visit['visit_type'])) }})</span>
                             </td>
-                            <td style="width: 35%; text-align: right;">
+                            <td style="width: 35%; text-align: {{ $isRtl ? 'left' : 'right' }};">
                                 <span class="muted">{{ $visit['visit_date'] ? $fmt->date(\Carbon\Carbon::parse($visit['visit_date'])) : '—' }}</span>
                             </td>
                         </tr>
                         <tr>
                             <td colspan="2" class="muted">
-                                Doctors: {{ !empty($visit['veterinarians']) ? implode(', ', $visit['veterinarians']) : '—' }}
-                                &bull; Status: {{ strtoupper((string) $visit['status']) }}
+                                {{ __('Doctors:') }} {{ !empty($visit['veterinarians']) ? implode(', ', $visit['veterinarians']) : '—' }}
+                                &bull; {{ __('Status:') }} {{ __(strtolower((string) $visit['status'])) }}
                                 @if ($visit['is_signed'])
-                                    &bull; SIGNED
+                                    &bull; {{ __('SIGNED') }}
                                 @endif
                             </td>
                         </tr>
@@ -355,7 +408,7 @@
 
                 @if (!empty($visit['reason_for_visit']))
                     <div style="margin-bottom: 4px;">
-                        <span class="label">Reason:</span>
+                        <span class="label">{{ __('Reason:') }}</span>
                         <span class="value">{{ $visit['reason_for_visit'] }}</span>
                     </div>
                 @endif
@@ -363,34 +416,34 @@
                 @foreach ($visit['progress_notes'] as $note)
                     <div class="soap-box">
                         <div class="muted" style="margin-bottom: 3px;">
-                            <strong>SOAP Check</strong> &bull; Dr. {{ $note['vet_name'] ?? 'Attending' }}
+                            <strong>{{ __('SOAP Check') }}</strong> &bull; {{ __('Dr.') }} {{ $note['vet_name'] ?? __('Attending') }}
                             &bull; {{ $note['created_at'] ? $fmt->date(\Carbon\Carbon::parse($note['created_at'])) : '' }}
                         </div>
                         @if (!empty($note['subjective_notes']))
-                            <div><strong>History:</strong> {{ $note['subjective_notes'] }}</div>
+                            <div><strong>{{ __('History:') }}</strong> {{ $note['subjective_notes'] }}</div>
                         @endif
                         @if (!empty($note['objective_notes']))
-                            <div><strong>Notes:</strong> {{ $note['objective_notes'] }}</div>
+                            <div><strong>{{ __('Notes:') }}</strong> {{ $note['objective_notes'] }}</div>
                         @endif
                         @if (!empty($note['assessment_notes']))
-                            <div><strong>Diagnosis:</strong> {{ $note['assessment_notes'] }}</div>
+                            <div><strong>{{ __('Diagnosis:') }}</strong> {{ $note['assessment_notes'] }}</div>
                         @endif
                         @if (!empty($note['plan_notes']))
-                            <div><strong>Treatment Plan:</strong> {{ $note['plan_notes'] }}</div>
+                            <div><strong>{{ __('Treatment Plan:') }}</strong> {{ $note['plan_notes'] }}</div>
                         @endif
                         @if (!empty($note['exam_findings']))
                             <div class="muted" style="margin-top: 3px;">
                                 @if (!empty($note['exam_findings']['respiratory']['check']))
-                                    Resp: {{ $note['exam_findings']['respiratory']['check'] }} &bull;
+                                    {{ __('Resp') }}: {{ $fmtExam($note['exam_findings']['respiratory']['check']) }} &bull;
                                 @endif
                                 @if (!empty($note['exam_findings']['gastrointestinal']['gut_sounds']))
-                                    Gut: {{ $note['exam_findings']['gastrointestinal']['gut_sounds'] }} &bull;
+                                    {{ __('Gut') }}: {{ $fmtExam($note['exam_findings']['gastrointestinal']['gut_sounds']) }} &bull;
                                 @endif
                                 @if (!empty($note['exam_findings']['gastrointestinal']['digestive_disorder']) && $note['exam_findings']['gastrointestinal']['digestive_disorder'] !== 'none')
-                                    GI: {{ $note['exam_findings']['gastrointestinal']['digestive_disorder'] }} &bull;
+                                    {{ __('GI') }}: {{ $fmtExam($note['exam_findings']['gastrointestinal']['digestive_disorder']) }} &bull;
                                 @endif
                                 @if (!empty($note['exam_findings']['musculoskeletal']['lameness_degree']))
-                                    Lameness: {{ $note['exam_findings']['musculoskeletal']['lameness_degree'] }}
+                                    {{ __('Lameness') }}: {{ $note['exam_findings']['musculoskeletal']['lameness_degree'] }}
                                 @endif
                             </div>
                         @endif

@@ -50,11 +50,15 @@ class MediaService
         $path = "media/{$effectiveTenantId}/{$folder}/{$model->getKey()}/{$filename}";
 
         // Strictly stream directly to MinIO S3
-        Storage::disk('s3')->putFileAs(
+        $stored = Storage::disk('s3')->putFileAs(
             dirname($path),
             $file,
             $filename
         );
+
+        if ($stored === false) {
+            throw new \RuntimeException('Failed to upload media file to MinIO S3 storage.');
+        }
 
         $url = Storage::disk('s3')->url($path);
 

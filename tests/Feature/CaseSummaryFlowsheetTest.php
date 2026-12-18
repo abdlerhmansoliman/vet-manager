@@ -328,4 +328,54 @@ class CaseSummaryFlowsheetTest extends TestCase
 
         $tenantManager->reset();
     }
+
+    public function test_arabic_case_summary_pdf_renders_rtl_and_shaped_arabic_text(): void
+    {
+        $tenantManager = app(TenantManager::class);
+        $tenantManager->switch($this->tenant);
+
+        $visit = Visit::create([
+            'case_id' => $this->case->id,
+            'title' => 'فحص عام للحالة',
+            'visit_type' => 'outpatient',
+            'status' => 'open',
+            'visit_date' => now(),
+        ]);
+
+        ClinicalProgressNote::create([
+            'clinical_case_id' => $this->case->id,
+            'visit_id' => $visit->id,
+            'vet_id' => $this->veterinarian->id,
+            'temperature_c' => 38.5,
+            'mucous_membrane' => 'pink_moist',
+            'subjective_notes' => 'الحصان يعاني من مغص خفيف',
+        ]);
+
+        $tenantManager->reset();
+
+        $portalPdf = $this->actingAs($this->veterinarian, 'web')
+            ->withHeader('X-Tenant-ID', 'alphavet')
+            ->get("/portal/cases/{$this->case->id}/summary/pdf?lang=ar");
+
+        $portalPdf->assertOk();
+        $this->assertSame('ar', $portalPdf->headers->get('Content-Language'));
+        $this->assertStringStartsWith('%PDF-', (string) $portalPdf->getContent());
+
+        // Also assert HTML view renders dir="rtl" and translated Arabic headings for mPDF
+        app()->setLocale('ar');
+        $tenantManager->switch($this->tenant);
+        $summary = app(CaseSummaryService::class)->build($this->case, includePdfDataUri: false);
+        $html = view('pdf.case-summary-report', [
+            'summary' => $summary,
+            'tenant' => $this->tenant,
+            'fmt' => new VisitReportPresenter('UTC'),
+            'generatedBy' => 'د. سعد',
+        ])->render();
+        $tenantManager->reset();
+
+        $this->assertStringContainsString('<html lang="ar" dir="rtl">', $html);
+        $this->assertStringContainsString('جدول تطور القياسات', $html);
+        $this->assertStringContainsString('فحص عام للحالة', $html);
+        $this->assertStringNotContainsString('>1. Vitals Flowsheet', $html);
+    }
 }
