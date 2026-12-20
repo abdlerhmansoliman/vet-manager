@@ -12,6 +12,7 @@ use App\Services\Media\MediaService;
 use App\Transformers\ImageTransformer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class MediaController extends Controller
 {
@@ -94,9 +95,19 @@ class MediaController extends Controller
     public function requestPresignedUrl(Request $request, ClinicalCase $case): JsonResponse
     {
         $request->validate([
-            'filename' => ['required', 'string', 'max:255'],
-            'content_type' => ['nullable', 'string', 'max:100'],
-            'visit_id' => ['nullable', 'string', 'max:50'],
+            'filename' => [
+                'required',
+                'string',
+                'max:255',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    $ext = strtolower((string) pathinfo((string) $value, PATHINFO_EXTENSION));
+                    if ($ext === '' || ! in_array($ext, MediaService::ALLOWED_UPLOAD_EXTENSIONS, true)) {
+                        $fail('Unsupported media file extension. Allowed: jpg, jpeg, png, webp, pdf.');
+                    }
+                },
+            ],
+            'content_type' => ['nullable', 'string', 'max:100', Rule::in(MediaService::ALLOWED_UPLOAD_MIME_TYPES)],
+            'visit_id' => ['nullable', 'string', 'max:50', 'regex:/^[A-Za-z0-9_-]+$/'],
             'title' => ['nullable', 'string', 'max:255'],
         ]);
 

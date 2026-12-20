@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Settings;
 
-use Illuminate\Support\Facades\Storage;
+use App\Models\Image;
 use Spatie\LaravelSettings\Settings;
 
 class ClinicSettings extends Settings
@@ -56,7 +56,7 @@ class ClinicSettings extends Settings
             return null;
         }
 
-        return Storage::disk('s3')->url($this->logo_path);
+        return Image::buildUrlForKey($this->logo_path);
     }
 
     /**
