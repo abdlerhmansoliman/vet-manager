@@ -80,6 +80,11 @@ class Patient extends Model
         return $this->hasMany(ClinicalCase::class, 'patient_id');
     }
 
+    public function reproductiveCases(): HasMany
+    {
+        return $this->hasMany(ReproductiveCase::class, 'patient_id');
+    }
+
     public function activeCases(): HasMany
     {
         return $this->hasMany(ClinicalCase::class, 'patient_id')
@@ -119,6 +124,14 @@ class Patient extends Model
     public function isDeceased(): bool
     {
         return $this->status === PatientStatus::Deceased;
+    }
+
+    public function isFemale(): bool
+    {
+        return in_array($this->gender, [
+            PatientGender::IntactFemale,
+            PatientGender::SpayedFemale,
+        ], true);
     }
 
     /**

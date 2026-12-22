@@ -163,9 +163,16 @@ class PatientController extends Controller
             ->where('category', 'identification_form')
             ->values();
 
+        $canShowReproductive = $patient->isFemale();
+        $reproductiveCases = $canShowReproductive
+            ? $patient->reproductiveCases()->withCount('visits')->with('attendingVet')->latest()->get()
+            : collect();
+
         return Inertia::render('Patients/Show', [
             'patient' => $patient,
             'cases' => $patient->cases,
+            'reproductiveCases' => $reproductiveCases,
+            'canShowReproductive' => $canShowReproductive,
             'currentCareSetting' => $patient->currentCareSetting(),
             'identificationForms' => $identificationForms,
         ]);

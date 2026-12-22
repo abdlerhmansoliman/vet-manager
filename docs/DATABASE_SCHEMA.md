@@ -1068,3 +1068,12 @@ When a clinic subscribes, the `CreateTenantDatabaseAction` executes:
 - **`inventory_batches.expiry_notified_at` (`TIMESTAMP NULL`)**: Indexed (`idx_batches_expiry_notified`) anti-spam timestamp set by `inventory:check-expiring-batches` when notifying active batches expiring within 30 days.
 - **`settings` (`group = 'clinic'`, `name = 'low_stock_threshold'`)**: Default `'5.0000'` (`decimal(12,4)` string); `'0.0000'` disables low-stock alerts.
 
+
+
+---
+
+## Reproductive Module Tables (Tenant DB)
+
+- `reproductive_cases`: `id` (UUID PK), `case_number` (unique `REP-YYYY-NNNN`), `patient_id` (FK `patients`), `attending_vet_id` (nullable FK `users`), `title`, `cycle_type`, `status`, `breeding_method`, `sire_patient_id` (nullable FK `patients`), `sire_name`, `insemination_date`, `expected_delivery_date`, `latest_pregnancy_status`, `next_visit_date`, `notes`, `is_placeholder`, `timestamps`, `softDeletes`.
+- `reproductive_visits`: `id` (UUID PK), `reproductive_case_id` (FK `reproductive_cases`), `visit_number`, `visit_date`, `vet_id` (nullable FK `users`), `pregnancy_check`, `right_ovary`, `left_ovary`, `uterine_edema`, `cervix` (JSON array), `uterine_tone`, `uterus`, `insemination_time_advice` (JSON array), `medications_notes`, `notes`, `next_visit_date`, `is_signed`, `signed_at`, `signed_by` (nullable FK `users`), `is_placeholder`, `timestamps`, `softDeletes`.
+- `dose_administrations`: `case_id` made nullable; added nullable `reproductive_case_id` and `reproductive_visit_id` FKs.

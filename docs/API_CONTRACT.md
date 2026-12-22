@@ -1199,3 +1199,26 @@ All endpoints require `X-Tenant-ID` and `Authorization: Bearer <token>`:
 
 
 
+
+
+---
+
+## Reproductive Module Endpoints (`/api/v1/...`)
+
+- `GET /api/v1/patients/{patient}/reproductive-cases` — List reproductive cases for a patient.
+- `GET /api/v1/reproductive-cases` — List reproductive cases with KPIs (`due_today`, `overdue`, `active_monitoring`, `confirmed_pregnant`) and filters (`patient_id`, `status`, `cycle_type`, `pregnancy_status`, `due=today|overdue|upcoming`, `search`).
+- `POST /api/v1/reproductive-cases` — Create reproductive case (auto-generates `REP-YYYY-NNNN` and species-based `expected_delivery_date`).
+- `GET /api/v1/reproductive-cases/{reproductiveCase}` — Show case with ordered visits, doses, and ultrasound images.
+- `PUT /api/v1/reproductive-cases/{reproductiveCase}` — Update reproductive case.
+- `DELETE /api/v1/reproductive-cases/{reproductiveCase}` — Soft-delete unsigned case (`409 Conflict` if any visit is signed).
+- `GET /api/v1/reproductive-cases/{reproductiveCase}/pdf` — Stream or download (`?download=1`) official reproductive PDF report.
+- `POST /api/v1/reproductive-cases/{reproductiveCase}/visits` — Create next sequential reproductive visit and roll up parent case.
+- `GET /api/v1/reproductive-visits/{reproductiveVisit}` — Show reproductive visit.
+- `PUT /api/v1/reproductive-visits/{reproductiveVisit}` — Update unsigned visit (`409 Conflict` if signed).
+- `POST /api/v1/reproductive-visits/{reproductiveVisit}/sign` — Server-authoritative Sign & Lock.
+- `DELETE /api/v1/reproductive-visits/{reproductiveVisit}` — Soft-delete unsigned visit and recalculate parent case rollup.
+- `GET /api/v1/reproductive-visits/{reproductiveVisit}/images` — List ultrasound images.
+- `POST /api/v1/reproductive-visits/{reproductiveVisit}/images` — Upload ultrasound image (`category = 'ultrasound'`, blocked `409` if signed).
+- `DELETE /api/v1/reproductive-visits/{reproductiveVisit}/images/{image}` — Delete ultrasound image (`409` if signed).
+- `POST /api/v1/reproductive-visits/{reproductiveVisit}/doses` — Administer eMAR medication dose (`409` if signed).
+- `GET /api/v1/sync/pull` & `POST /api/v1/sync/push` — Includes `reproductive_cases` and `reproductive_visits` deltas and mutations.

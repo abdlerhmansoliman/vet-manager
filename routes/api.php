@@ -24,6 +24,8 @@ use App\Http\Controllers\Api\V1\Media\MediaController;
 use App\Http\Controllers\Api\V1\Notifications\NotificationController;
 use App\Http\Controllers\Api\V1\Patient\PatientController;
 use App\Http\Controllers\Api\V1\Reports\PdfController;
+use App\Http\Controllers\Api\V1\Reproductive\ReproductiveCaseController;
+use App\Http\Controllers\Api\V1\Reproductive\ReproductiveVisitController;
 use App\Http\Controllers\Api\V1\Species\SpeciesController;
 use App\Http\Controllers\Api\V1\Staff\RoleController;
 use App\Http\Controllers\Api\V1\Staff\StaffController;
@@ -148,6 +150,25 @@ Route::middleware('tenant')->group(function (): void {
             // Clinical Dose Administrations (eMAR)
             Route::get('/cases/{case}/dose-administrations', [CaseDoseAdministrationController::class, 'index']);
             Route::post('/cases/{case}/dose-administrations', [CaseDoseAdministrationController::class, 'store']);
+
+            // Reproductive Module (Parallel Level 2 & Level 3 Track)
+            Route::get('/patients/{patient}/reproductive-cases', [ReproductiveCaseController::class, 'forPatient']);
+            Route::get('/reproductive-cases', [ReproductiveCaseController::class, 'index']);
+            Route::post('/reproductive-cases', [ReproductiveCaseController::class, 'store']);
+            Route::get('/reproductive-cases/{reproductiveCase}', [ReproductiveCaseController::class, 'show']);
+            Route::put('/reproductive-cases/{reproductiveCase}', [ReproductiveCaseController::class, 'update']);
+            Route::delete('/reproductive-cases/{reproductiveCase}', [ReproductiveCaseController::class, 'destroy']);
+            Route::get('/reproductive-cases/{reproductiveCase}/pdf', [PdfController::class, 'reproductiveCase']);
+
+            Route::post('/reproductive-cases/{reproductiveCase}/visits', [ReproductiveVisitController::class, 'store']);
+            Route::get('/reproductive-visits/{reproductiveVisit}', [ReproductiveVisitController::class, 'show']);
+            Route::put('/reproductive-visits/{reproductiveVisit}', [ReproductiveVisitController::class, 'update']);
+            Route::post('/reproductive-visits/{reproductiveVisit}/sign', [ReproductiveVisitController::class, 'sign']);
+            Route::delete('/reproductive-visits/{reproductiveVisit}', [ReproductiveVisitController::class, 'destroy']);
+            Route::get('/reproductive-visits/{reproductiveVisit}/images', [ReproductiveVisitController::class, 'images']);
+            Route::post('/reproductive-visits/{reproductiveVisit}/images', [ReproductiveVisitController::class, 'uploadImage']);
+            Route::delete('/reproductive-visits/{reproductiveVisit}/images/{image}', [ReproductiveVisitController::class, 'deleteImage']);
+            Route::post('/reproductive-visits/{reproductiveVisit}/doses', [ReproductiveVisitController::class, 'administerDose']);
 
             // Diagnostic Media & X-Rays (MinIO S3)
             Route::get('/cases/{case}/images', [MediaController::class, 'indexForCase']);
