@@ -1182,7 +1182,7 @@ class ProcessSyncMutationsJob implements ShouldQueue
         }
 
         // Fix F6/F7: Strip signed_at from client payload. Server securely assigns now() on sign.
-        $isSigned = $isSignRequest;
+        $isSigned = ! empty($payload['is_signed']);
         $signedAt = $isSigned ? $now : null;
 
         $rawSubjective = $payload['subjective_notes'] ?? $payload['subjective'] ?? null;
@@ -1382,7 +1382,7 @@ class ProcessSyncMutationsJob implements ShouldQueue
             // Fix F6/F7: Strip signed_by and signed_at from client payload.
             // Server MUST securely assign $actor->id and now() during lock transition.
             if (array_key_exists('is_signed', $payload)) {
-                $isSigned = $isSignRequest;
+                $isSigned = ! empty($payload['is_signed']);
                 $updateData['is_signed'] = $isSigned ? 1 : 0;
                 if ($isSigned) {
                     $updateData['signed_at'] = $now;
@@ -1466,7 +1466,7 @@ class ProcessSyncMutationsJob implements ShouldQueue
 
         // Fix F6/F7: Strip signed_by and signed_at from client payload.
         // Server MUST securely assign $actor->id and now() during lock transition.
-        $isSigned = $isSignRequest;
+        $isSigned = ! empty($payload['is_signed']);
         $signedAt = null;
         $signedBy = null;
 
