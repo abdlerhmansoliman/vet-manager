@@ -454,20 +454,6 @@ class ProcessSyncMutationsJob implements ShouldQueue
         $isPlaceholder = ! empty($payload['is_placeholder']) ? 1 : 0;
 
         if ($existing !== null) {
-            if (! $this->canUpdateAnyCase) {
-                $isAssigned = (string) ($existing->primary_veterinarian_id ?? '') === $this->userId;
-                if (! $isAssigned && Schema::hasTable('case_veterinarians')) {
-                    $isAssigned = DB::table('case_veterinarians')
-                        ->where('case_id', $caseId)
-                        ->where('user_id', $this->userId)
-                        ->exists();
-                }
-
-                if (! ($this->canUpdateOwnCase && $isAssigned)) {
-                    throw new \InvalidArgumentException('Forbidden: you do not have permission to update this clinical case.');
-                }
-            }
-
             $updateData = [
                 'updated_at' => $now,
             ];
@@ -567,20 +553,6 @@ class ProcessSyncMutationsJob implements ShouldQueue
         $isPlaceholder = ! empty($payload['is_placeholder']) ? 1 : 0;
 
         if ($existing !== null) {
-            if (! $this->canUpdateAnyCase) {
-                $isAssigned = (string) ($existing->primary_veterinarian_id ?? '') === $this->userId;
-                if (! $isAssigned && Schema::hasTable('case_veterinarians')) {
-                    $isAssigned = DB::table('case_veterinarians')
-                        ->where('case_id', $caseId)
-                        ->where('user_id', $this->userId)
-                        ->exists();
-                }
-
-                if (! ($this->canUpdateOwnCase && $isAssigned)) {
-                    throw new \InvalidArgumentException('Forbidden: you do not have permission to update this clinical case.');
-                }
-            }
-
             $updateData = [
                 'updated_at' => $now,
             ];

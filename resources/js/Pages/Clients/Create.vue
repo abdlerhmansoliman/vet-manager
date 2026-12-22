@@ -159,7 +159,7 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <!-- Full Name / Business Name (Required) -->
-                        <div class="sm:col-span-2">
+                        <div>
                             <label for="name" class="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1.5">
                                 {{ $t('Full Client / Business Name') }} <span class="text-rose-500">*</span>
                             </label>
@@ -191,23 +191,9 @@
                                 :placeholder="$t('e.g. Dr. Rashid Al-Hajri (Operations Director)')"
                                 class="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-xs sm:text-sm text-stone-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                             />
-                        </div>
-
-                        <!-- Tax / Commercial Reg Number (Optional) -->
-                        <div>
-                            <div class="flex items-center justify-between mb-1.5">
-                                <label for="tax_number" class="block text-xs font-bold text-stone-700 uppercase tracking-wider">
-                                    {{ $t('Tax / Commercial Reg Number (TRN)') }}
-                                </label>
-                                <span class="text-[10px] text-stone-400 uppercase font-semibold">{{ $t('Optional') }}</span>
-                            </div>
-                            <input
-                                id="tax_number"
-                                v-model="form.tax_number"
-                                type="text"
-                                placeholder="VAT-109283-TR"
-                                class="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-xs sm:text-sm text-stone-900 font-mono focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                            />
+                            <p v-if="form.errors.contact_person" class="mt-1 text-xs text-rose-600 font-medium">
+                                {{ form.errors.contact_person }}
+                            </p>
                         </div>
                     </div>
                 </section>
@@ -260,23 +246,9 @@
                                 placeholder="+971 55 987 6543"
                                 class="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-xs sm:text-sm text-stone-900 font-mono focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                             />
-                        </div>
-
-                        <!-- Official Email Address (Optional) -->
-                        <div class="sm:col-span-2">
-                            <div class="flex items-center justify-between mb-1.5">
-                                <label for="email" class="block text-xs font-bold text-stone-700 uppercase tracking-wider">
-                                    {{ $t('Official Email Address') }}
-                                </label>
-                                <span class="text-[10px] text-stone-400 uppercase font-semibold">{{ $t('Optional') }}</span>
-                            </div>
-                            <input
-                                id="email"
-                                v-model="form.email"
-                                type="email"
-                                placeholder="client@domain.com"
-                                class="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-xs sm:text-sm text-stone-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                            />
+                            <p v-if="form.errors.phone_secondary" class="mt-1 text-xs text-rose-600 font-medium">
+                                {{ form.errors.phone_secondary }}
+                            </p>
                         </div>
                     </div>
                 </section>
@@ -364,9 +336,7 @@ const form = useForm({
     contact_person: '',
     phone_primary: '',
     phone_secondary: '',
-    email: '',
     physical_address: '',
-    tax_number: '',
     notes: '',
 });
 

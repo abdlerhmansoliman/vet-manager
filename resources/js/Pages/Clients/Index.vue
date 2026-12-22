@@ -73,10 +73,10 @@
             <!-- SEARCH & FILTER CONTROLS -->
             <div class="bg-white rounded-2xl p-4 border border-stone-200/80 shadow-2xs space-y-3">
                 <!-- Client Type Filter Tabs -->
-                <div class="flex items-center space-x-1.5 rtl:space-x-reverse overflow-x-auto pb-1">
+                <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
                     <button
                         type="button"
-                        @click="selectedType = 'all'"
+                        @click="selectType('all')"
                         :class="[
                             'px-3.5 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap',
                             selectedType === 'all'
@@ -88,7 +88,7 @@
                     </button>
                     <button
                         type="button"
-                        @click="selectedType = 'individual'"
+                        @click="selectType('individual')"
                         :class="[
                             'px-3.5 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap',
                             selectedType === 'individual'
@@ -100,7 +100,7 @@
                     </button>
                     <button
                         type="button"
-                        @click="selectedType = 'farm_manager'"
+                        @click="selectType('farm_manager')"
                         :class="[
                             'px-3.5 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap',
                             selectedType === 'farm_manager'
@@ -108,11 +108,11 @@
                                 : 'bg-stone-50 text-stone-600 hover:bg-stone-100'
                         ]"
                     >
-                        {{ $t('Farm Managers') }}
+                        {{ $t('Farm Managers') }} ({{ farmManagerCount }})
                     </button>
                     <button
                         type="button"
-                        @click="selectedType = 'livestock_enterprise'"
+                        @click="selectType('livestock_enterprise')"
                         :class="[
                             'px-3.5 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap',
                             selectedType === 'livestock_enterprise'
@@ -120,7 +120,7 @@
                                 : 'bg-stone-50 text-stone-600 hover:bg-stone-100'
                         ]"
                     >
-                        {{ $t('Livestock Enterprises') }}
+                        {{ $t('Livestock Enterprises') }} ({{ livestockEnterpriseCount }})
                     </button>
                 </div>
 
@@ -130,7 +130,7 @@
                         v-model="search"
                         @input="handleSearch"
                         type="text"
-                        :placeholder="$t('Search by client name, primary phone, contact person, or tax number...')"
+                        :placeholder="$t('Search by client name, primary phone, contact person, or address...')"
                         class="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-xs sm:text-sm text-stone-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                     />
                 </div>
@@ -139,7 +139,7 @@
             <!-- CLIENTS TABLE -->
             <DataTable
                 :columns="clientColumns"
-                :rows="filteredClients"
+                :rows="clients"
                 :pagination="pagination"
                 :sort-by="filters.sort_by || 'created_at'"
                 :sort-dir="filters.sort_dir || 'desc'"
@@ -184,12 +184,12 @@
                     <span class="text-stone-700 font-mono text-xs">{{ c.phone_primary || c.phone || '—' }}</span>
                 </template>
 
-                <template #cell-email="{ row: c }">
-                    <span class="text-stone-500">{{ c.email || c.physical_address || '—' }}</span>
+                <template #cell-physical_address="{ row: c }">
+                    <span class="text-stone-500">{{ c.physical_address || '—' }}</span>
                 </template>
 
                 <template #cell-patients_count="{ row: c }">
-                    <span class="inline-flex items-center space-x-1 rtl:space-x-reverse px-2.5 py-1 rounded-lg bg-stone-100 text-stone-700 text-xs font-semibold">
+                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-stone-100 text-stone-700 text-xs font-semibold">
                         <svg class="w-3.5 h-3.5 text-stone-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
                         </svg>
@@ -198,13 +198,21 @@
                 </template>
 
                 <template #cell-actions="{ row: c }">
-                    <Link
-                        :href="`/portal/clients/${c.id}`"
-                        class="px-3 py-1.5 rounded-lg text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition inline-flex items-center space-x-1 rtl:space-x-reverse"
-                    >
-                        <span>{{ $t('View') }}</span>
-                        <span class="rtl:rotate-180">&rarr;</span>
-                    </Link>
+                    <div class="inline-flex items-center gap-1.5">
+                        <Link
+                            :href="`/portal/clients/${c.id}/edit`"
+                            class="px-3 py-1.5 rounded-lg text-xs font-bold text-stone-700 bg-stone-100 hover:bg-stone-200 transition inline-flex items-center"
+                        >
+                            {{ $t('Edit') }}
+                        </Link>
+                        <Link
+                            :href="`/portal/clients/${c.id}`"
+                            class="px-3 py-1.5 rounded-lg text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition inline-flex items-center gap-1"
+                        >
+                            <span>{{ $t('View') }}</span>
+                            <span class="rtl:rotate-180">&rarr;</span>
+                        </Link>
+                    </div>
                 </template>
 
                 <template #empty>
@@ -245,7 +253,7 @@ const props = defineProps({
     },
     filters: {
         type: Object,
-        default: () => ({ search: '', sort_by: 'created_at', sort_dir: 'desc' }),
+        default: () => ({ search: '', client_type: 'all', sort_by: 'created_at', sort_dir: 'desc' }),
     },
 });
 
@@ -253,24 +261,30 @@ const clientColumns = computed(() => [
     { key: 'name', label: trans('Client / Account'), sortable: true },
     { key: 'client_type', label: trans('Account Type'), sortable: true },
     { key: 'phone_primary', label: trans('Contact Phone') },
-    { key: 'email', label: trans('Email / Details') },
+    { key: 'physical_address', label: trans('Address / Location') },
     { key: 'patients_count', label: trans('Registered Patients'), sortable: true },
     { key: 'actions', label: trans('Actions'), align: 'end' },
 ]);
 
 const search = ref(props.filters.search || '');
-const selectedType = ref('all');
+const selectedType = ref(props.filters.client_type || 'all');
 
 const handleSearch = (extra = {}) => {
     router.get(
         '/portal/clients',
         {
             search: search.value,
+            client_type: extra.client_type ?? selectedType.value,
             sort_by: extra.sort_by ?? props.filters.sort_by,
             sort_dir: extra.sort_dir ?? props.filters.sort_dir,
         },
         { preserveState: true, replace: true }
     );
+};
+
+const selectType = (type) => {
+    selectedType.value = type;
+    handleSearch({ client_type: type });
 };
 
 const handleSort = ({ key, dir }) => {
@@ -279,12 +293,7 @@ const handleSort = ({ key, dir }) => {
 
 const totalClientsCount = computed(() => props.stats?.total ?? props.clients.length);
 const individualCount = computed(() => props.stats?.individual ?? props.clients.filter(c => c.client_type === 'individual').length);
-const farmCount = computed(() => props.stats?.farm ?? props.clients.filter(c => c.client_type === 'farm_manager' || c.client_type === 'livestock_enterprise').length);
-
-const filteredClients = computed(() => {
-    if (selectedType.value === 'all') {
-        return props.clients;
-    }
-    return props.clients.filter(c => c.client_type === selectedType.value);
-});
+const farmManagerCount = computed(() => props.stats?.farm_manager ?? props.clients.filter(c => c.client_type === 'farm_manager').length);
+const livestockEnterpriseCount = computed(() => props.stats?.livestock_enterprise ?? props.clients.filter(c => c.client_type === 'livestock_enterprise').length);
+const farmCount = computed(() => props.stats?.farm ?? (farmManagerCount.value + livestockEnterpriseCount.value));
 </script>

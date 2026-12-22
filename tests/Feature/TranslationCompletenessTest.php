@@ -53,8 +53,13 @@ class TranslationCompletenessTest extends TestCase
             resource_path('js/Pages/Visits/Show.vue'),
             resource_path('js/Components/MedicalAlertBanner.vue'),
             resource_path('js/Pages/Clients/Create.vue'),
+            resource_path('js/Pages/Clients/Edit.vue'),
             resource_path('js/Pages/Clients/Index.vue'),
+            resource_path('js/Pages/Clients/Show.vue'),
+            resource_path('js/Pages/Patients/Create.vue'),
+            resource_path('js/Pages/Patients/Edit.vue'),
             resource_path('js/Pages/Patients/Index.vue'),
+            resource_path('js/Components/QuickAddClientModal.vue'),
             resource_path('js/Pages/Inventory/Create.vue'),
             resource_path('js/Pages/Inventory/Index.vue'),
             resource_path('js/Pages/Reproductive/Index.vue'),
@@ -73,7 +78,7 @@ class TranslationCompletenessTest extends TestCase
             $content = (string) file_get_contents($filePath);
 
             // Match $t('...') and trans('...') with single quotes
-            preg_match_all("/(?:\$t|trans)\(\s*'([^']+)'/u", $content, $singleQuotes);
+            preg_match_all('/(?:\$t|trans)\(\s*\'([^\']+)\'/u', $content, $singleQuotes);
             // Match $t("...") and trans("...") with double quotes
             preg_match_all('/(?:\$t|trans)\(\s*"([^"]+)"/u', $content, $doubleQuotes);
 

@@ -11,6 +11,7 @@ use App\Http\Requests\Patient\CreatePatientRequest;
 use App\Http\Requests\Patient\UpdatePatientRequest;
 use App\Models\Client;
 use App\Models\Patient;
+use App\Models\Species;
 use App\Services\Media\MediaService;
 use App\Services\Tenancy\TenantManager;
 use Illuminate\Http\RedirectResponse;
@@ -128,10 +129,14 @@ class PatientController extends Controller
      */
     public function create(Request $request): Response
     {
-        $clients = Client::query()->orderBy('name')->get(['id', 'name', 'phone_primary']);
+        $clients = Client::query()
+            ->orderBy('name')
+            ->get(['id', 'name', 'phone_primary', 'client_type', 'contact_person']);
 
         return Inertia::render('Patients/Create', [
             'clients' => $clients,
+            'preselectedClientId' => (string) $request->query('client_id', ''),
+            'speciesOptions' => $this->activeSpeciesOptions(),
         ]);
     }
 
@@ -203,12 +208,33 @@ class PatientController extends Controller
      */
     public function edit(Patient $patient): Response
     {
-        $clients = Client::query()->orderBy('name')->get(['id', 'name', 'phone_primary']);
+        $clients = Client::query()
+            ->orderBy('name')
+            ->get(['id', 'name', 'phone_primary', 'client_type', 'contact_person']);
 
         return Inertia::render('Patients/Edit', [
             'patient' => $patient->load('client'),
             'clients' => $clients,
+            'speciesOptions' => $this->activeSpeciesOptions(),
         ]);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function activeSpeciesOptions(): array
+    {
+        $species = Species::query()
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->pluck('name')
+            ->all();
+
+        if ($species === []) {
+            return ['Canine', 'Feline', 'Equine', 'Bovine', 'Ovine', 'Caprine', 'Avian', 'Exotic'];
+        }
+
+        return $species;
     }
 
     /**

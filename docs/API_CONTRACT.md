@@ -1222,3 +1222,13 @@ All endpoints require `X-Tenant-ID` and `Authorization: Bearer <token>`:
 - `DELETE /api/v1/reproductive-visits/{reproductiveVisit}/images/{image}` — Delete ultrasound image (`409` if signed).
 - `POST /api/v1/reproductive-visits/{reproductiveVisit}/doses` — Administer eMAR medication dose (`409` if signed).
 - `GET /api/v1/sync/pull` & `POST /api/v1/sync/push` — Includes `reproductive_cases` and `reproductive_visits` deltas and mutations.
+
+---
+
+## Web Portal Client Directory & Quick-Add Endpoints (`/portal/...`)
+
+- `GET /portal/clients` — Renders Inertia `Clients/Index` with server-side `search`, `client_type` (`all`, `individual`, `farm_manager`, `livestock_enterprise`), and sorting.
+- `GET /portal/clients/create` / `POST /portal/clients` — Dedicated client registration page & form submission.
+- `POST /portal/clients/quick` — Inline modal JSON endpoint (`CreateClientRequest`) returning `201 Created` with `{ "client": { ... } }` for immediate selection in the Patient form.
+- `GET /portal/clients/{client}` — Renders Inertia `Clients/Show` with full contact details and linked patients.
+- `GET /portal/clients/{client}/edit` / `PUT /portal/clients/{client}` — Dedicated client edit page & update submission.

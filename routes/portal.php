@@ -105,6 +105,7 @@ Route::middleware(['auth:web', 'tenant'])->group(function (): void {
     Route::get('/clients', [ClientController::class, 'index'])->name('portal.clients.index');
     Route::get('/clients/create', [ClientController::class, 'create'])->name('portal.clients.create');
     Route::post('/clients', [ClientController::class, 'store'])->name('portal.clients.store');
+    Route::post('/clients/quick', [ClientController::class, 'quickStore'])->name('portal.clients.quick-store');
     Route::get('/clients/{client}', [ClientController::class, 'show'])->name('portal.clients.show');
     Route::get('/clients/{client}/edit', [ClientController::class, 'edit'])->name('portal.clients.edit');
     Route::put('/clients/{client}', [ClientController::class, 'update'])->name('portal.clients.update');
