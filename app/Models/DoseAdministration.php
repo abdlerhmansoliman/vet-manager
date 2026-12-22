@@ -24,6 +24,8 @@ class DoseAdministration extends Model
         'id',
         'case_id',
         'visit_id',
+        'reproductive_case_id',
+        'reproductive_visit_id',
         'patient_id',
         'product_id',
         'administered_by_user_id',
@@ -50,6 +52,16 @@ class DoseAdministration extends Model
     public function visit(): BelongsTo
     {
         return $this->belongsTo(Visit::class, 'visit_id');
+    }
+
+    public function reproductiveCase(): BelongsTo
+    {
+        return $this->belongsTo(ReproductiveCase::class, 'reproductive_case_id');
+    }
+
+    public function reproductiveVisit(): BelongsTo
+    {
+        return $this->belongsTo(ReproductiveVisit::class, 'reproductive_visit_id');
     }
 
     public function patient(): BelongsTo

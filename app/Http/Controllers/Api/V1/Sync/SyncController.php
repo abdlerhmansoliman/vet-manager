@@ -63,6 +63,22 @@ class SyncController extends Controller
             return $arr;
         });
         $visits = DB::getSchemaBuilder()->hasTable('visits') ? $fetchDeltas('visits') : collect();
+        $reproductiveCases = DB::getSchemaBuilder()->hasTable('reproductive_cases')
+            ? $fetchDeltas('reproductive_cases')
+            : collect();
+        $reproductiveVisits = DB::getSchemaBuilder()->hasTable('reproductive_visits')
+            ? $fetchDeltas('reproductive_visits')->map(function ($visit): array {
+                $arr = (array) $visit;
+                foreach (['cervix', 'insemination_time_advice'] as $jsonField) {
+                    if (isset($arr[$jsonField]) && is_string($arr[$jsonField])) {
+                        $decoded = json_decode($arr[$jsonField], true);
+                        $arr[$jsonField] = is_array($decoded) ? $decoded : null;
+                    }
+                }
+
+                return $arr;
+            })
+            : collect();
         $notesRaw = $fetchDeltas('clinical_progress_notes')->map(function ($note): array {
             $arr = (array) $note;
             if (isset($arr['exam_findings']) && is_string($arr['exam_findings'])) {
@@ -100,6 +116,8 @@ class SyncController extends Controller
             || $species->count() >= $limit
             || $cases->count() >= $limit
             || $visits->count() >= $limit
+            || $reproductiveCases->count() >= $limit
+            || $reproductiveVisits->count() >= $limit
             || $notesRaw->count() >= $limit
             || $doses->count() >= $limit
             || $products->count() >= $limit
@@ -116,7 +134,7 @@ class SyncController extends Controller
         });
 
         $maxUpdatedAt = null;
-        $collections = [$clients, $patients, $species, $cases, $visits, $notesRaw, $doses, $products, $batches, $containers];
+        $collections = [$clients, $patients, $species, $cases, $visits, $reproductiveCases, $reproductiveVisits, $notesRaw, $doses, $products, $batches, $containers];
 
         foreach ($collections as $collection) {
             if ($collection->isNotEmpty()) {
@@ -152,6 +170,8 @@ class SyncController extends Controller
                 'species' => $species,
                 'cases' => $cases,
                 'visits' => $visits,
+                'reproductive_cases' => $reproductiveCases,
+                'reproductive_visits' => $reproductiveVisits,
                 'progress_notes' => $notes,
                 'dose_administrations' => $doses,
                 'inventory_products' => $products,

@@ -18,6 +18,8 @@ class DoseAdministrationTransformer extends Transformer
             'id' => $item->id,
             'case_id' => $item->case_id,
             'visit_id' => $item->visit_id,
+            'reproductive_case_id' => $item->reproductive_case_id,
+            'reproductive_visit_id' => $item->reproductive_visit_id,
             'patient_id' => $item->patient_id,
             'product_id' => $item->product_id,
             'product_name' => $item->product?->name,

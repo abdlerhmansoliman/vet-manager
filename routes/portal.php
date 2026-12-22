@@ -10,6 +10,7 @@ use App\Http\Controllers\Portal\InventoryController;
 use App\Http\Controllers\Portal\NotificationController;
 use App\Http\Controllers\Portal\PatientController;
 use App\Http\Controllers\Portal\PdfController;
+use App\Http\Controllers\Portal\ReproductiveController;
 use App\Http\Controllers\Portal\RoleController;
 use App\Http\Controllers\Portal\SettingsController;
 use App\Http\Controllers\Portal\StaffController;
@@ -81,6 +82,24 @@ Route::middleware(['auth:web', 'tenant'])->group(function (): void {
     Route::get('/visits/{visit}/edit', [VisitController::class, 'edit'])->name('portal.visits.edit');
     Route::put('/visits/{visit}', [VisitController::class, 'update'])->name('portal.visits.update');
     Route::get('/visits/{visit}/pdf', [PdfController::class, 'visit'])->name('portal.visits.pdf');
+
+    // Reproductive Module (Parallel Level 2 & Level 3 Track)
+    Route::get('/reproductive', [ReproductiveController::class, 'index'])->name('portal.reproductive.index');
+    Route::get('/reproductive/create', [ReproductiveController::class, 'create'])->name('portal.reproductive.create');
+    Route::post('/reproductive', [ReproductiveController::class, 'store'])->name('portal.reproductive.store');
+    Route::get('/reproductive/{reproductiveCase}', [ReproductiveController::class, 'show'])->name('portal.reproductive.show');
+    Route::get('/reproductive/{reproductiveCase}/edit', [ReproductiveController::class, 'edit'])->name('portal.reproductive.edit');
+    Route::put('/reproductive/{reproductiveCase}', [ReproductiveController::class, 'update'])->name('portal.reproductive.update');
+    Route::delete('/reproductive/{reproductiveCase}', [ReproductiveController::class, 'destroy'])->name('portal.reproductive.destroy');
+    Route::get('/reproductive/{reproductiveCase}/pdf', [PdfController::class, 'reproductiveCase'])->name('portal.reproductive.pdf');
+
+    Route::post('/reproductive/{reproductiveCase}/visits', [ReproductiveController::class, 'storeVisit'])->name('portal.reproductive.visits.store');
+    Route::put('/reproductive-visits/{reproductiveVisit}', [ReproductiveController::class, 'updateVisit'])->name('portal.reproductive.visits.update');
+    Route::post('/reproductive-visits/{reproductiveVisit}/sign', [ReproductiveController::class, 'signVisit'])->name('portal.reproductive.visits.sign');
+    Route::delete('/reproductive-visits/{reproductiveVisit}', [ReproductiveController::class, 'destroyVisit'])->name('portal.reproductive.visits.destroy');
+    Route::post('/reproductive-visits/{reproductiveVisit}/images', [ReproductiveController::class, 'uploadImage'])->name('portal.reproductive.visits.images.store');
+    Route::delete('/reproductive-visits/{reproductiveVisit}/images/{image}', [ReproductiveController::class, 'deleteImage'])->name('portal.reproductive.visits.images.destroy');
+    Route::post('/reproductive-visits/{reproductiveVisit}/doses', [ReproductiveController::class, 'administerDose'])->name('portal.reproductive.visits.doses.store');
 
     // Client Directory
     Route::get('/clients', [ClientController::class, 'index'])->name('portal.clients.index');

@@ -229,6 +229,93 @@
                     </div>
                 </div>
             </div>
+
+            <!-- LEVEL 1 PARALLEL TRACK: REPRODUCTIVE CASES (Female Patients) -->
+            <div v-if="canShowReproductive" class="p-6 rounded-2xl bg-white border border-stone-200 shadow-2xs space-y-4">
+                <div class="flex items-center justify-between pb-3 border-b border-stone-100">
+                    <div>
+                        <h2 class="text-base font-bold text-stone-900">
+                            {{ $t('Reproductive Cases') }} ({{ reproductiveCases.length }})
+                        </h2>
+                        <p class="text-xs text-stone-500">
+                            {{ $t('Breeding cycles, follicle tracking, and pregnancy monitoring for this patient.') }}
+                        </p>
+                    </div>
+
+                    <Link
+                        :href="`/portal/reproductive/create?patient_id=${patient.id}`"
+                        class="inline-flex items-center space-x-1.5 rtl:space-x-reverse px-3 py-1.5 rounded-lg text-xs font-bold text-teal-800 bg-teal-50 hover:bg-teal-100 transition"
+                    >
+                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                        </svg>
+                        <span>{{ $t('New Reproductive Case') }}</span>
+                    </Link>
+                </div>
+
+                <div v-if="reproductiveCases.length === 0" class="py-10 text-center text-stone-500">
+                    <p class="text-xs font-semibold">{{ $t('No reproductive cases recorded for this patient yet.') }}</p>
+                    <Link
+                        :href="`/portal/reproductive/create?patient_id=${patient.id}`"
+                        class="mt-3 inline-block px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition"
+                    >
+                        {{ $t('New Reproductive Case') }}
+                    </Link>
+                </div>
+
+                <div v-else class="space-y-3">
+                    <div
+                        v-for="rc in reproductiveCases"
+                        :key="rc.id"
+                        class="p-4 rounded-xl border border-stone-200 bg-stone-50/40 hover:border-emerald-300 hover:bg-white transition flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 group"
+                    >
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-xs font-bold text-stone-900 font-mono">{{ rc.case_number }}</span>
+                                <span class="text-xs text-stone-400">&bull;</span>
+                                <span class="text-xs font-semibold text-teal-800 bg-teal-50 px-2 py-0.5 rounded-md">
+                                    {{ $t(labelFor(CYCLE_TYPES, rc.cycle_type)) }}
+                                </span>
+                                <span
+                                    v-if="rc.latest_pregnancy_status"
+                                    class="text-[11px] font-bold px-2 py-0.5 rounded-md"
+                                    :class="rc.latest_pregnancy_status === 'pregnant' ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-100 text-stone-700'"
+                                >
+                                    {{ $t(labelFor(PREGNANCY_CHECKS, rc.latest_pregnancy_status)) }}
+                                </span>
+                            </div>
+
+                            <h4 class="text-sm font-bold text-stone-900 group-hover:text-emerald-700 transition">
+                                {{ rc.title || $t(labelFor(CYCLE_TYPES, rc.cycle_type)) }}
+                            </h4>
+
+                            <div class="flex flex-wrap items-center gap-3 text-[11px] text-stone-500 pt-0.5">
+                                <span v-if="rc.sire_name">
+                                    {{ $t('Sire / Stallion') }}: <strong>{{ rc.sire_name }}</strong>
+                                </span>
+                                <span v-if="rc.next_visit_date">
+                                    {{ $t('Next Visit') }}: <strong>{{ rc.next_visit_date }}</strong>
+                                </span>
+                                <span>
+                                    {{ $t('Visits') }}: <strong>{{ rc.visits_count ?? 0 }}</strong>
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center space-x-2 rtl:space-x-reverse shrink-0">
+                            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-stone-100 text-stone-700">
+                                {{ $t(labelFor(CASE_STATUSES, rc.status)) }}
+                            </span>
+                            <Link
+                                :href="`/portal/reproductive/${rc.id}`"
+                                class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition"
+                            >
+                                {{ $t('Open') }} &rarr;
+                            </Link>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     </ClinicLayout>
 </template>
@@ -241,6 +328,7 @@ import ClinicLayout from '@/Layouts/ClinicLayout.vue';
 import TriageBadge from '@/Components/TriageBadge.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
 import MedicalAlertBanner from '@/Components/MedicalAlertBanner.vue';
+import { CASE_STATUSES, CYCLE_TYPES, PREGNANCY_CHECKS, labelFor } from '@/utils/reproductiveOptions';
 
 const props = defineProps({
     patient: {
@@ -250,6 +338,14 @@ const props = defineProps({
     cases: {
         type: Array,
         default: () => [],
+    },
+    reproductiveCases: {
+        type: Array,
+        default: () => [],
+    },
+    canShowReproductive: {
+        type: Boolean,
+        default: false,
     },
     currentCareSetting: {
         type: String,

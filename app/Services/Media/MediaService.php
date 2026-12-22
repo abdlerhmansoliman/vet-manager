@@ -6,6 +6,7 @@ namespace App\Services\Media;
 
 use App\Models\ClinicalCase;
 use App\Models\Image;
+use App\Models\ReproductiveVisit;
 use App\Models\Tenant;
 use App\Models\Visit;
 use App\Services\Tenancy\TenantManager;
@@ -60,6 +61,7 @@ class MediaService
         $folder = match (true) {
             $model instanceof ClinicalCase => 'cases',
             $model instanceof Visit => 'visits',
+            $model instanceof ReproductiveVisit => 'reproductive_visits',
             default => strtolower(class_basename($model)).'s',
         };
 
@@ -124,6 +126,18 @@ class MediaService
     }
 
     /**
+     * Upload an ultrasound image attached to a Reproductive Visit encounter.
+     */
+    public function uploadForReproductiveVisit(
+        ReproductiveVisit $visit,
+        UploadedFile $file,
+        ?string $title = null,
+        ?string $tenantId = null
+    ): Image {
+        return $this->uploadForModel($visit, $file, $title, $tenantId, 'reproductive_visits', 'ultrasound');
+    }
+
+    /**
      * List all images attached to a model (matches both polymorphic alias and FQCN).
      *
      * @return Collection<int, Image>
@@ -133,6 +147,7 @@ class MediaService
         $alias = $typeAlias ?? match (true) {
             $model instanceof ClinicalCase => 'cases',
             $model instanceof Visit => 'visits',
+            $model instanceof ReproductiveVisit => 'reproductive_visits',
             default => strtolower(class_basename($model)).'s',
         };
 
@@ -144,6 +159,29 @@ class MediaService
             ->where('imageable_id', (string) $model->getKey())
             ->orderByDesc('created_at')
             ->get();
+    }
+
+    /**
+     * Batch-load images for a collection of ReproductiveVisit models without N+1 queries.
+     *
+     * @param  Collection<int, ReproductiveVisit>  $visits
+     */
+    public function attachImagesToReproductiveVisits(Collection $visits): void
+    {
+        if ($visits->isEmpty()) {
+            return;
+        }
+
+        $grouped = Image::query()
+            ->whereIn('imageable_type', ['reproductive_visits', ReproductiveVisit::class])
+            ->whereIn('imageable_id', $visits->pluck('id')->all())
+            ->orderByDesc('created_at')
+            ->get()
+            ->groupBy('imageable_id');
+
+        foreach ($visits as $visit) {
+            $visit->setRelation('images', $grouped->get($visit->id, new Collection));
+        }
     }
 
     /**

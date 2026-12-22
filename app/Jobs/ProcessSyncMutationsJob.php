@@ -4,15 +4,18 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Actions\Reproductive\RecalculateReproductiveCaseRollupAction;
 use App\Enums\StockMovementType;
 use App\Events\SyncBatchCompletedEvent;
 use App\Models\ClinicalCase;
 use App\Models\InventoryProduct;
+use App\Models\ReproductiveCase;
 use App\Models\User;
 use App\Notifications\CaseAssignedNotification;
 use App\Notifications\SyncMutationRejectedNotification;
 use App\Services\Inventory\BatchDeductionService;
 use App\Services\Notifications\TenantNotificationDispatcher;
+use App\Services\Reproductive\GestationCalculator;
 use App\Services\Tenancy\TenantManager;
 use Carbon\Carbon;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -76,6 +79,7 @@ class ProcessSyncMutationsJob implements ShouldQueue
                 $clientIds = [];
                 $patientIds = [];
                 $caseIds = [];
+                $reproductiveCaseIds = [];
                 $vetIds = [];
 
                 foreach ($chunk as $mutation) {
@@ -131,6 +135,21 @@ class ProcessSyncMutationsJob implements ShouldQueue
                         if (! empty($case)) {
                             $caseIds[] = (string) $case;
                         }
+                    } elseif (in_array($entityType, ['reproductive_case', 'reproductive_cases'], true)) {
+                        if ($targetId) {
+                            $reproductiveCaseIds[] = (string) $targetId;
+                        }
+                        if (! empty($payload['patient_id'])) {
+                            $patientIds[] = (string) $payload['patient_id'];
+                        }
+                    } elseif (in_array($entityType, ['reproductive_visit', 'reproductive_visits'], true)) {
+                        $reproCase = $payload['reproductive_case_id'] ?? null;
+                        if (! empty($reproCase)) {
+                            $reproductiveCaseIds[] = (string) $reproCase;
+                        }
+                        if (! empty($payload['patient_id'])) {
+                            $patientIds[] = (string) $payload['patient_id'];
+                        }
                     }
                 }
 
@@ -139,6 +158,7 @@ class ProcessSyncMutationsJob implements ShouldQueue
                 $clientIds = $filterIds($clientIds);
                 $patientIds = $filterIds($patientIds);
                 $caseIds = $filterIds($caseIds);
+                $reproductiveCaseIds = $filterIds($reproductiveCaseIds);
                 $vetIds = $filterIds($vetIds);
 
                 $existingClientIds = ! empty($clientIds)
@@ -151,6 +171,10 @@ class ProcessSyncMutationsJob implements ShouldQueue
 
                 $existingCaseIds = ! empty($caseIds)
                     ? array_fill_keys(DB::table('cases')->whereIn('id', $caseIds)->pluck('id')->all(), true)
+                    : [];
+
+                $existingReproductiveCaseIds = ! empty($reproductiveCaseIds) && Schema::connection('tenant')->hasTable('reproductive_cases')
+                    ? array_fill_keys(DB::table('reproductive_cases')->whereIn('id', $reproductiveCaseIds)->pluck('id')->all(), true)
                     : [];
 
                 $existingVetIds = ! empty($vetIds)
@@ -171,6 +195,7 @@ class ProcessSyncMutationsJob implements ShouldQueue
                         &$existingClientIds,
                         &$existingPatientIds,
                         &$existingCaseIds,
+                        &$existingReproductiveCaseIds,
                         &$existingVetIds,
                         &$chunkAssignments
                     ): array {
@@ -217,6 +242,7 @@ class ProcessSyncMutationsJob implements ShouldQueue
                                     &$existingClientIds,
                                     &$existingPatientIds,
                                     &$existingCaseIds,
+                                    &$existingReproductiveCaseIds,
                                     &$existingVetIds,
                                     &$mutationAssignments
                                 ): array {
@@ -242,6 +268,8 @@ class ProcessSyncMutationsJob implements ShouldQueue
                                         'patient', 'patients' => $this->applyPatientMutation($action, $targetId, $payload, $existingClientIds, $existingPatientIds),
                                         'case', 'cases', 'clinical_case', 'clinical_cases' => $this->applyCaseMutation($action, $targetId, $payload, $fallbackVetId, $existingClientIds, $existingPatientIds, $existingCaseIds, $existingVetIds, $mutationAssignments),
                                         'visit', 'visits' => $this->applyVisitMutation($action, $targetId, $payload, $fallbackVetId, $existingClientIds, $existingPatientIds, $existingCaseIds),
+                                        'reproductive_case', 'reproductive_cases' => $this->applyReproductiveCaseMutation($action, $targetId, $payload, $fallbackVetId, $existingClientIds, $existingPatientIds, $existingReproductiveCaseIds),
+                                        'reproductive_visit', 'reproductive_visits' => $this->applyReproductiveVisitMutation($action, $targetId, $payload, $fallbackVetId, $existingClientIds, $existingPatientIds, $existingReproductiveCaseIds),
                                         'progress_note', 'progress_notes', 'clinical_progress_note', 'clinical_progress_notes' => $this->applyProgressNoteMutation($action, $targetId, $payload, $fallbackVetId, $existingClientIds, $existingPatientIds, $existingCaseIds, $existingVetIds),
                                         'dose', 'doses', 'dose_administration', 'dose_administrations' => $this->applyDoseMutation($action, $targetId, $payload, $fallbackVetId),
                                         'species' => $this->applySpeciesMutation($action, $targetId, $payload),
@@ -1478,6 +1506,339 @@ class ProcessSyncMutationsJob implements ShouldQueue
     }
 
     /**
+     * Ingest reproductive case mutation with placeholder patient auto-provisioning and gestation calculation.
+     */
+    private function applyReproductiveCaseMutation(
+        string $action,
+        string $caseId,
+        array $payload,
+        string $fallbackVetId,
+        array &$existingClientIds,
+        array &$existingPatientIds,
+        array &$existingReproductiveCaseIds
+    ): void {
+        if (! Schema::connection('tenant')->hasTable('reproductive_cases')) {
+            return;
+        }
+
+        if ($action === 'delete') {
+            $hasSigned = DB::table('reproductive_visits')
+                ->where('reproductive_case_id', $caseId)
+                ->where('is_signed', 1)
+                ->whereNull('deleted_at')
+                ->exists();
+            if ($hasSigned) {
+                throw new \DomainException('Cannot delete a reproductive case that contains signed visits.');
+            }
+
+            $now = now();
+            DB::table('reproductive_visits')
+                ->where('reproductive_case_id', $caseId)
+                ->whereNull('deleted_at')
+                ->update([
+                    'deleted_at' => $now,
+                    'updated_at' => $now,
+                ]);
+
+            DB::table('reproductive_cases')->where('id', $caseId)->update([
+                'deleted_at' => $now,
+                'updated_at' => $now,
+            ]);
+
+            return;
+        }
+
+        $now = now();
+        $existing = DB::table('reproductive_cases')->where('id', $caseId)->first();
+
+        if ($existing !== null) {
+            $updateData = [
+                'is_placeholder' => 0,
+                'updated_at' => $now,
+            ];
+
+            if (! empty($existing->is_placeholder)) {
+                if (! empty($payload['patient_id']) && isset($existingPatientIds[$payload['patient_id']])) {
+                    $updateData['patient_id'] = $payload['patient_id'];
+                }
+                if (! empty($payload['case_number'])) {
+                    $updateData['case_number'] = $payload['case_number'];
+                }
+            }
+
+            $directFields = [
+                'attending_vet_id',
+                'title',
+                'cycle_type',
+                'status',
+                'breeding_method',
+                'sire_patient_id',
+                'sire_name',
+                'insemination_date',
+                'expected_delivery_date',
+                'notes',
+            ];
+            foreach ($directFields as $field) {
+                if (array_key_exists($field, $payload)) {
+                    $updateData[$field] = $payload[$field];
+                }
+            }
+
+            if (
+                array_key_exists('insemination_date', $updateData)
+                && $updateData['insemination_date'] !== null
+                && ! array_key_exists('expected_delivery_date', $payload)
+                && $existing->expected_delivery_date === null
+            ) {
+                $targetPatientId = $updateData['patient_id'] ?? $existing->patient_id;
+                $species = (string) DB::table('patients')->where('id', $targetPatientId)->value('species');
+                $edd = app(GestationCalculator::class)->expectedDeliveryDate(Carbon::parse((string) $updateData['insemination_date']), $species);
+                if ($edd !== null) {
+                    $updateData['expected_delivery_date'] = $edd->toDateString();
+                }
+            }
+
+            DB::table('reproductive_cases')->where('id', $caseId)->update($updateData);
+            $existingReproductiveCaseIds[$caseId] = true;
+
+            return;
+        }
+
+        $patientId = $payload['patient_id'] ?? null;
+        if (! $patientId || ! isset($existingPatientIds[$patientId])) {
+            $patientId = $patientId ?: (string) Str::uuid();
+            $clientId = ! empty($existingClientIds) ? (string) array_key_first($existingClientIds) : (string) DB::table('clients')->value('id');
+            if ($clientId === '') {
+                $clientId = (string) Str::uuid();
+                DB::table('clients')->upsert([
+                    'id' => $clientId,
+                    'client_type' => 'individual',
+                    'name' => 'Auto-Registered Client',
+                    'phone_primary' => 'N/A',
+                    'is_placeholder' => 1,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ], ['id'], ['updated_at']);
+                $existingClientIds[$clientId] = true;
+            }
+
+            DB::table('patients')->upsert([
+                'id' => $patientId,
+                'client_id' => $clientId,
+                'name_or_tag' => 'Auto-Registered Patient',
+                'species' => 'equine',
+                'gender' => 'intact_female',
+                'status' => 'active',
+                'is_placeholder' => 1,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ], ['id'], ['updated_at']);
+            $existingPatientIds[$patientId] = true;
+        }
+
+        $caseNumber = $payload['case_number'] ?? ('REP-'.now()->year.'-'.strtoupper(substr(str_replace('-', '', $caseId), 0, 6)));
+        $inseminationDate = $payload['insemination_date'] ?? null;
+        $expectedDeliveryDate = $payload['expected_delivery_date'] ?? null;
+        if ($expectedDeliveryDate === null && $inseminationDate !== null) {
+            $species = (string) DB::table('patients')->where('id', $patientId)->value('species');
+            $edd = app(GestationCalculator::class)->expectedDeliveryDate(Carbon::parse($inseminationDate), $species);
+            $expectedDeliveryDate = $edd?->toDateString();
+        }
+
+        DB::table('reproductive_cases')->upsert([
+            'id' => $caseId,
+            'case_number' => $caseNumber,
+            'patient_id' => $patientId,
+            'attending_vet_id' => $payload['attending_vet_id'] ?? $fallbackVetId,
+            'title' => $payload['title'] ?? null,
+            'cycle_type' => $payload['cycle_type'] ?? 'breeding_tracking',
+            'status' => $payload['status'] ?? 'monitoring',
+            'breeding_method' => $payload['breeding_method'] ?? null,
+            'sire_patient_id' => $payload['sire_patient_id'] ?? null,
+            'sire_name' => $payload['sire_name'] ?? null,
+            'insemination_date' => $inseminationDate,
+            'expected_delivery_date' => $expectedDeliveryDate,
+            'notes' => $payload['notes'] ?? null,
+            'is_placeholder' => 0,
+            'created_at' => $payload['created_at'] ?? $now,
+            'updated_at' => $now,
+        ], ['id'], ['updated_at']);
+
+        $existingReproductiveCaseIds[$caseId] = true;
+    }
+
+    /**
+     * Ingest reproductive visit mutation with PATCH semantics, sign lock enforcement, placeholder parent provisioning, and rollup.
+     */
+    private function applyReproductiveVisitMutation(
+        string $action,
+        string $visitId,
+        array $payload,
+        string $fallbackVetId,
+        array &$existingClientIds,
+        array &$existingPatientIds,
+        array &$existingReproductiveCaseIds
+    ): void {
+        if (! Schema::connection('tenant')->hasTable('reproductive_visits')) {
+            return;
+        }
+
+        $existingVisit = DB::table('reproductive_visits')->where('id', $visitId)->first();
+        if ($existingVisit && ! empty($existingVisit->is_signed)) {
+            throw new \DomainException("Reproductive visit {$visitId} is signed and locked (is_signed=true). Modifications are rejected.");
+        }
+
+        $isSignRequest = ($action === 'sign') || (array_key_exists('is_signed', $payload) && ! empty($payload['is_signed']));
+        $incomingUpdatedAt = ! empty($payload['updated_at']) ? Carbon::parse($payload['updated_at']) : null;
+        if ($existingVisit && ! $isSignRequest && $incomingUpdatedAt && Carbon::parse($existingVisit->updated_at)->isAfter($incomingUpdatedAt)) {
+            throw new \InvalidArgumentException('Server reproductive visit record is newer than incoming mutation. Mutation ignored under LWW.');
+        }
+
+        $now = now();
+
+        if ($action === 'delete') {
+            DB::table('reproductive_visits')->where('id', $visitId)->update([
+                'deleted_at' => $now,
+                'updated_at' => $now,
+            ]);
+
+            if ($existingVisit && ! empty($existingVisit->reproductive_case_id)) {
+                $reproCase = ReproductiveCase::query()->find($existingVisit->reproductive_case_id);
+                if ($reproCase) {
+                    app(RecalculateReproductiveCaseRollupAction::class)->execute($reproCase);
+                }
+            }
+
+            return;
+        }
+
+        if ($existingVisit !== null) {
+            $updateData = ['updated_at' => $now];
+            $directFields = [
+                'visit_number',
+                'visit_date',
+                'vet_id',
+                'pregnancy_check',
+                'right_ovary',
+                'left_ovary',
+                'uterine_edema',
+                'uterine_tone',
+                'uterus',
+                'medications_notes',
+                'notes',
+                'next_visit_date',
+            ];
+            foreach ($directFields as $field) {
+                if (array_key_exists($field, $payload)) {
+                    $updateData[$field] = $payload[$field];
+                }
+            }
+            foreach (['cervix', 'insemination_time_advice'] as $jsonField) {
+                if (array_key_exists($jsonField, $payload)) {
+                    $val = $payload[$jsonField];
+                    $updateData[$jsonField] = is_array($val) ? json_encode(array_values($val)) : $val;
+                }
+            }
+
+            if ($isSignRequest) {
+                $updateData['is_signed'] = 1;
+                $updateData['signed_at'] = $now;
+                $updateData['signed_by'] = $this->userId !== '' ? $this->userId : $fallbackVetId;
+            }
+
+            DB::table('reproductive_visits')->where('id', $visitId)->update($updateData);
+
+            $reproCase = ReproductiveCase::query()->find($existingVisit->reproductive_case_id);
+            if ($reproCase) {
+                app(RecalculateReproductiveCaseRollupAction::class)->execute($reproCase);
+            }
+
+            return;
+        }
+
+        $caseId = $payload['reproductive_case_id'] ?? (string) Str::uuid();
+        if (! isset($existingReproductiveCaseIds[$caseId])) {
+            $patientId = $payload['patient_id'] ?? (! empty($existingPatientIds) ? (string) array_key_first($existingPatientIds) : (string) DB::table('patients')->value('id'));
+            if ($patientId === '' || ! isset($existingPatientIds[$patientId])) {
+                $patientId = $patientId ?: (string) Str::uuid();
+                $clientId = ! empty($existingClientIds) ? (string) array_key_first($existingClientIds) : (string) DB::table('clients')->value('id');
+                if ($clientId === '') {
+                    $clientId = (string) Str::uuid();
+                    DB::table('clients')->upsert([
+                        'id' => $clientId,
+                        'client_type' => 'individual',
+                        'name' => 'Auto-Registered Client',
+                        'phone_primary' => 'N/A',
+                        'is_placeholder' => 1,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ], ['id'], ['updated_at']);
+                    $existingClientIds[$clientId] = true;
+                }
+
+                DB::table('patients')->upsert([
+                    'id' => $patientId,
+                    'client_id' => $clientId,
+                    'name_or_tag' => 'Auto-Registered Patient',
+                    'species' => 'equine',
+                    'gender' => 'intact_female',
+                    'status' => 'active',
+                    'is_placeholder' => 1,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ], ['id'], ['updated_at']);
+                $existingPatientIds[$patientId] = true;
+            }
+
+            DB::table('reproductive_cases')->upsert([
+                'id' => $caseId,
+                'case_number' => 'REP-'.now()->year.'-'.strtoupper(substr(str_replace('-', '', $caseId), 0, 6)),
+                'patient_id' => $patientId,
+                'attending_vet_id' => $fallbackVetId,
+                'cycle_type' => 'breeding_tracking',
+                'status' => 'monitoring',
+                'is_placeholder' => 1,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ], ['id'], ['updated_at']);
+            $existingReproductiveCaseIds[$caseId] = true;
+        }
+
+        $isSigned = $isSignRequest;
+        DB::table('reproductive_visits')->upsert([
+            'id' => $visitId,
+            'reproductive_case_id' => $caseId,
+            'visit_number' => $payload['visit_number'] ?? 1,
+            'visit_date' => $payload['visit_date'] ?? $now,
+            'vet_id' => $payload['vet_id'] ?? $fallbackVetId,
+            'pregnancy_check' => $payload['pregnancy_check'] ?? null,
+            'right_ovary' => $payload['right_ovary'] ?? null,
+            'left_ovary' => $payload['left_ovary'] ?? null,
+            'uterine_edema' => $payload['uterine_edema'] ?? null,
+            'cervix' => isset($payload['cervix']) ? (is_array($payload['cervix']) ? json_encode(array_values($payload['cervix'])) : $payload['cervix']) : null,
+            'uterine_tone' => $payload['uterine_tone'] ?? null,
+            'uterus' => $payload['uterus'] ?? null,
+            'insemination_time_advice' => isset($payload['insemination_time_advice'])
+                ? (is_array($payload['insemination_time_advice']) ? json_encode(array_values($payload['insemination_time_advice'])) : $payload['insemination_time_advice'])
+                : null,
+            'medications_notes' => $payload['medications_notes'] ?? null,
+            'notes' => $payload['notes'] ?? null,
+            'next_visit_date' => $payload['next_visit_date'] ?? null,
+            'is_signed' => $isSigned ? 1 : 0,
+            'signed_at' => $isSigned ? $now : null,
+            'signed_by' => $isSigned ? ($this->userId !== '' ? $this->userId : $fallbackVetId) : null,
+            'is_placeholder' => 0,
+            'created_at' => $payload['created_at'] ?? $now,
+            'updated_at' => $now,
+        ], ['id'], ['updated_at']);
+
+        $reproCase = ReproductiveCase::query()->find($caseId);
+        if ($reproCase) {
+            app(RecalculateReproductiveCaseRollupAction::class)->execute($reproCase);
+        }
+    }
+
+    /**
      * Ingest dose administration mutation via atomic insert and batch deduction.
      */
     private function applyDoseMutation(string $action, string $doseId, array $payload, string $fallbackVetId): void
@@ -1488,11 +1849,18 @@ class ProcessSyncMutationsJob implements ShouldQueue
 
         $existing = DB::table('dose_administrations')->where('id', $doseId)->first();
 
-        // Strict check: if existing dose belongs to a signed visit, reject modifications, moves, and deletions
+        // Strict check: if existing dose belongs to a signed visit or signed reproductive visit, reject modifications, moves, and deletions
         if ($existing && ! empty($existing->visit_id) && Schema::connection('tenant')->hasTable('visits')) {
             $currentVisit = DB::table('visits')->where('id', $existing->visit_id)->first();
             if ($currentVisit && ! empty($currentVisit->is_signed)) {
                 throw new \DomainException("Dose administration {$doseId} belongs to a signed and locked visit {$existing->visit_id}. Modifications, moves, and deletions are strictly rejected.");
+            }
+        }
+
+        if ($existing && ! empty($existing->reproductive_visit_id) && Schema::connection('tenant')->hasTable('reproductive_visits')) {
+            $currentReproVisit = DB::table('reproductive_visits')->where('id', $existing->reproductive_visit_id)->first();
+            if ($currentReproVisit && ! empty($currentReproVisit->is_signed)) {
+                throw new \DomainException("Dose administration {$doseId} belongs to a signed and locked reproductive visit {$existing->reproductive_visit_id}. Modifications, moves, and deletions are strictly rejected.");
             }
         }
 
@@ -1503,6 +1871,14 @@ class ProcessSyncMutationsJob implements ShouldQueue
             $targetVisit = DB::table('visits')->where('id', $visitId)->first();
             if ($targetVisit && ! empty($targetVisit->is_signed) && ! $this->isPreSigningOfflineCreation($targetVisit, $action, $existing, $payload, ['administered_at', 'created_at'])) {
                 throw new \DomainException("Target visit {$visitId} is signed and locked (is_signed=true). Dose administration cannot be added to or modified in a signed visit.");
+            }
+        }
+
+        $reproductiveVisitId = $payload['reproductive_visit_id'] ?? null;
+        if ($reproductiveVisitId && Schema::connection('tenant')->hasTable('reproductive_visits')) {
+            $targetReproVisit = DB::table('reproductive_visits')->where('id', $reproductiveVisitId)->first();
+            if ($targetReproVisit && ! empty($targetReproVisit->is_signed) && ! $this->isPreSigningOfflineCreation($targetReproVisit, $action, $existing, $payload, ['administered_at', 'created_at'])) {
+                throw new \DomainException("Target reproductive visit {$reproductiveVisitId} is signed and locked (is_signed=true). Dose administration cannot be added to or modified in a signed visit.");
             }
         }
 
@@ -1520,9 +1896,16 @@ class ProcessSyncMutationsJob implements ShouldQueue
         $now = now();
 
         $caseId = $payload['case_id'] ?? null;
+        $reproductiveCaseId = $payload['reproductive_case_id'] ?? null;
+        if (! $reproductiveCaseId && $reproductiveVisitId && Schema::connection('tenant')->hasTable('reproductive_visits')) {
+            $reproductiveCaseId = DB::table('reproductive_visits')->where('id', $reproductiveVisitId)->value('reproductive_case_id');
+        }
         $patientId = $payload['patient_id'] ?? null;
         if (! $patientId && $caseId) {
             $patientId = DB::table('cases')->where('id', $caseId)->value('patient_id');
+        }
+        if (! $patientId && $reproductiveCaseId && Schema::connection('tenant')->hasTable('reproductive_cases')) {
+            $patientId = DB::table('reproductive_cases')->where('id', $reproductiveCaseId)->value('patient_id');
         }
         $productId = $payload['product_id'] ?? null;
         if (! $existing && (empty($productId) || ! is_string($productId))) {
@@ -1546,6 +1929,12 @@ class ProcessSyncMutationsJob implements ShouldQueue
             if ($visitId !== null && Schema::connection('tenant')->hasColumn('dose_administrations', 'visit_id')) {
                 $updateData['visit_id'] = $visitId;
             }
+            if ($reproductiveCaseId !== null && Schema::connection('tenant')->hasColumn('dose_administrations', 'reproductive_case_id')) {
+                $updateData['reproductive_case_id'] = $reproductiveCaseId;
+            }
+            if ($reproductiveVisitId !== null && Schema::connection('tenant')->hasColumn('dose_administrations', 'reproductive_visit_id')) {
+                $updateData['reproductive_visit_id'] = $reproductiveVisitId;
+            }
 
             DB::table('dose_administrations')->where('id', $doseId)->update($updateData);
 
@@ -1566,6 +1955,12 @@ class ProcessSyncMutationsJob implements ShouldQueue
         ];
         if (Schema::connection('tenant')->hasColumn('dose_administrations', 'visit_id')) {
             $insertData['visit_id'] = $visitId;
+        }
+        if (Schema::connection('tenant')->hasColumn('dose_administrations', 'reproductive_case_id')) {
+            $insertData['reproductive_case_id'] = $reproductiveCaseId;
+        }
+        if (Schema::connection('tenant')->hasColumn('dose_administrations', 'reproductive_visit_id')) {
+            $insertData['reproductive_visit_id'] = $reproductiveVisitId;
         }
 
         DB::table('dose_administrations')->insert($insertData);

@@ -6,10 +6,12 @@ namespace App\Http\Controllers\Api\V1\Reports;
 
 use App\Http\Controllers\Controller;
 use App\Models\ClinicalCase;
+use App\Models\ReproductiveCase;
 use App\Models\Tenant;
 use App\Models\Visit;
 use App\Services\Reports\Pdf\CasePdfReport;
 use App\Services\Reports\Pdf\CaseSummaryPdfReport;
+use App\Services\Reports\Pdf\ReproductiveCasePdfReport;
 use App\Services\Reports\Pdf\VisitPdfReport;
 use App\Services\Tenancy\TenantManager;
 use Illuminate\Http\Request;
@@ -21,7 +23,8 @@ class PdfController extends Controller
         private readonly TenantManager $tenantManager,
         private readonly VisitPdfReport $visitPdfReport,
         private readonly CasePdfReport $casePdfReport,
-        private readonly CaseSummaryPdfReport $caseSummaryPdfReport
+        private readonly CaseSummaryPdfReport $caseSummaryPdfReport,
+        private readonly ReproductiveCasePdfReport $reproductiveCasePdfReport
     ) {}
 
     /**
@@ -57,6 +60,19 @@ class PdfController extends Controller
     {
         return $this->caseSummaryPdfReport->generate(
             case: $case,
+            tenant: $this->resolveTenant($request),
+            generatedBy: $request->user()?->name,
+            download: $request->boolean('download'),
+        );
+    }
+
+    /**
+     * Generate, stream, or download the Official Reproductive Case Report PDF.
+     */
+    public function reproductiveCase(ReproductiveCase $reproductiveCase, Request $request): Response
+    {
+        return $this->reproductiveCasePdfReport->generate(
+            reproductiveCase: $reproductiveCase,
             tenant: $this->resolveTenant($request),
             generatedBy: $request->user()?->name,
             download: $request->boolean('download'),
