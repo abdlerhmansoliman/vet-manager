@@ -276,3 +276,14 @@ The mobile app streams binary bytes directly to `upload_url`:
   - **Clinical Immutability Enforcement**: The sync job rejects any mutation attempting to modify or delete clinical progress notes or dose administrations belonging to a signed/locked visit, or assign notes/doses to a signed visit. Client-supplied signing timestamps and identities on visits and notes are stripped in favor of the authenticated user's ID and server time.
   - **Private Scoped Realtime Broadcasting**: When the mutation batch completes, `SyncBatchCompletedEvent` is broadcast exclusively over a private channel scoped to the tenant and user: `tenant.{tenantId}.user.{userId}`.
 
+---
+
+## 7. Clinic Service Catalog & Daily/Weekly Clinical Care Plan
+
+- **Service Catalog (`clinic_services`)**: Stores standardized clinic procedures (`name`, `code`, `category` via `ClinicServiceCategory`, `default_price`, `is_active`, `description`).
+- **Clinical Care Tasks (`clinical_care_tasks`)**: Case-level scheduled clinical care tasks (e.g., wound dressing change, suture removal, clinical recheck) with optional `clinic_service_id`, snapshotted `unit_price` and `category`, recurrence (`once`, `daily`, `every_2_days`, `every_3_days`, `weekly`), `due_date`, `due_time`, `status` (`pending`, `completed`, `skipped`, `cancelled`), `linked_visit_id`, and `completion_notes`.
+- **Zero-Dollar Invoice Transparency Rule**: Every `completed` care task is eligible for future invoicing at its snapshotted `unit_price` (even `0.00`, displayed as `Free / Included`); `pending`, `skipped`, and `cancelled` tasks never enter invoices.
+- **Auto-Cancel on Case Close/Discharge**: Updating a case's status to `closed` or `discharged` (`UpdateCaseAction` / Mobile `ClinicalCaseDao.updateCaseStatus`) automatically cancels all `pending` care tasks on that case while preserving `completed` history.
+- **Daily & Weekly Clinical Plan Aggregation (`ClinicalPlanQueryService` / `CarePlanDao`)**: Groups due items by `case_id` for a selected day inside a Saturday–Friday weekly strip with case count badges, combining `clinical_care_tasks`, open scheduled `visits` (`is_signed = false`), `reproductive_cases.next_visit_date`, and a lightweight `pending_medication_doses_count` badge.
+- **Offline Sync & Reminders**: Both `clinic_services` and `clinical_care_tasks` are registered in `SyncController` (delta pull) and `ProcessSyncMutationsJob` (push ingestion) and mirrored in Mobile Drift v9 (`ClinicServicesTable`, `ClinicalCareTasksTable`, `CarePlanDao`, `CarePlanReminderService`). `SendCarePlanRemindersCommand` sends daily shift digests when `ClinicSettings::$notify_on_care_plan_due` is enabled.
+

@@ -73,6 +73,9 @@ class TranslationCompletenessTest extends TestCase
             resource_path('js/Pages/Visits/Create.vue'),
             resource_path('js/Pages/Visits/Edit.vue'),
             resource_path('js/Pages/Patients/Show.vue'),
+            resource_path('js/Pages/ClinicalPlan/Index.vue'),
+            resource_path('js/Pages/Services/Index.vue'),
+            resource_path('js/Components/CareTaskModal.vue'),
         ];
 
         $en = json_decode((string) file_get_contents(base_path('lang/en.json')), true, 512, JSON_THROW_ON_ERROR);

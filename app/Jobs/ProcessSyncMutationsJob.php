@@ -4,6 +4,13 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Actions\CarePlan\CancelCareTaskSeriesAction;
+use App\Actions\CarePlan\CompleteCareTaskAction;
+use App\Actions\CarePlan\CreateCareTasksAction;
+use App\Actions\CarePlan\CreateClinicServiceAction;
+use App\Actions\CarePlan\RescheduleCareTaskAction;
+use App\Actions\CarePlan\SkipCareTaskAction;
+use App\Actions\CarePlan\UpdateClinicServiceAction;
 use App\Actions\Medications\AdministerScheduledDoseAction;
 use App\Actions\Medications\CreateMedicationOrderAction;
 use App\Actions\Medications\DiscontinueMedicationOrderAction;
@@ -11,7 +18,9 @@ use App\Actions\Medications\SkipScheduledDoseAction;
 use App\Actions\Reproductive\RecalculateReproductiveCaseRollupAction;
 use App\Enums\StockMovementType;
 use App\Events\SyncBatchCompletedEvent;
+use App\Models\ClinicalCareTask;
 use App\Models\ClinicalCase;
+use App\Models\ClinicService;
 use App\Models\InventoryProduct;
 use App\Models\MedicationOrder;
 use App\Models\ReproductiveCase;
@@ -282,6 +291,8 @@ class ProcessSyncMutationsJob implements ShouldQueue
                                         'dose', 'doses', 'dose_administration', 'dose_administrations' => $this->applyDoseMutation($action, $targetId, $payload, $fallbackVetId),
                                         'medication_order', 'medication_orders' => $this->applyMedicationOrderMutation($action, $targetId, $payload, $fallbackVetId, $idempotencyKey),
                                         'scheduled_dose', 'scheduled_doses' => $this->applyScheduledDoseMutation($action, $targetId, $payload, $fallbackVetId, $idempotencyKey),
+                                        'clinic_service', 'clinic_services' => $this->applyClinicServiceMutation($action, $targetId, $payload, $fallbackVetId),
+                                        'care_task', 'care_tasks', 'clinical_care_task', 'clinical_care_tasks' => $this->applyCareTaskMutation($action, $targetId, $payload, $fallbackVetId),
                                         'species' => $this->applySpeciesMutation($action, $targetId, $payload),
                                         default => throw new \InvalidArgumentException("Unsupported entity type: {$entityType}"),
                                     };
@@ -2113,6 +2124,156 @@ class ProcessSyncMutationsJob implements ShouldQueue
         if (! $this->canUpdateAnyCase && ! ($this->canUpdateOwnCase && $case->isAssignedTo($actor))) {
             throw new \DomainException('Actor is not authorized to manage medications for this clinical case.');
         }
+    }
+
+    /**
+     * Apply offline clinic_service mutations (create / update / upsert).
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    private function applyClinicServiceMutation(
+        string $action,
+        string $serviceId,
+        array $payload,
+        string $fallbackVetId,
+    ): void {
+        if (! Schema::connection('tenant')->hasTable('clinic_services')) {
+            return;
+        }
+
+        $actor = User::query()->find($this->userId) ?? User::query()->find($fallbackVetId);
+        if (! $actor instanceof User || ! $actor->role->canManageStaff()) {
+            throw new \DomainException(__('Actor is not authorized to manage clinic services.'));
+        }
+
+        $normalizedAction = strtolower($action);
+        try {
+            if (in_array($normalizedAction, ['create', 'update', 'upsert'], true)) {
+                $existing = ClinicService::query()->find($serviceId);
+                if ($existing instanceof ClinicService) {
+                    app(UpdateClinicServiceAction::class)->execute($existing, $payload);
+
+                    return;
+                }
+
+                $payload['id'] = $serviceId;
+                app(CreateClinicServiceAction::class)->execute($payload);
+
+                return;
+            }
+        } catch (ValidationException $e) {
+            $firstMessage = collect($e->errors())->flatten()->first() ?? $e->getMessage();
+            throw new \DomainException((string) $firstMessage, 0, $e);
+        } catch (ModelNotFoundException|\ValueError $e) {
+            throw new \DomainException($e->getMessage(), 0, $e);
+        }
+
+        throw new \InvalidArgumentException("Unsupported clinic_service action: {$action}");
+    }
+
+    /**
+     * Apply offline clinical_care_task mutations (create / complete / skip / reschedule / cancel_series).
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    private function applyCareTaskMutation(
+        string $action,
+        string $taskId,
+        array $payload,
+        string $fallbackVetId,
+    ): void {
+        if (! Schema::connection('tenant')->hasTable('clinical_care_tasks')) {
+            return;
+        }
+
+        $actor = User::query()->find($this->userId) ?? User::query()->find($fallbackVetId);
+        if (! $actor instanceof User) {
+            throw new \DomainException(__('Authenticated actor not found for care task mutation.'));
+        }
+
+        $normalizedAction = strtolower($action);
+
+        try {
+            if (in_array($normalizedAction, ['create', 'upsert'], true)) {
+                if (ClinicalCareTask::query()->where('id', $taskId)->exists()) {
+                    return;
+                }
+
+                $caseId = (string) ($payload['case_id'] ?? '');
+                $case = ClinicalCase::query()->find($caseId);
+                if (! $case instanceof ClinicalCase) {
+                    throw new \DomainException(__('Clinical case not found for care task.'));
+                }
+
+                $this->assertCanManageCareTasks($actor, $case);
+
+                if (empty($payload['task_ids']) || ! is_array($payload['task_ids'])) {
+                    $payload['task_ids'] = [$taskId];
+                }
+
+                app(CreateCareTasksAction::class)->execute($case, $actor, $payload);
+
+                return;
+            }
+
+            $task = ClinicalCareTask::query()->with('clinicalCase')->find($taskId);
+            if (! $task instanceof ClinicalCareTask) {
+                throw new \DomainException(__('Care task not found.'));
+            }
+
+            if (! $task->clinicalCase instanceof ClinicalCase) {
+                throw new \DomainException(__('Clinical case for care task not found.'));
+            }
+
+            $this->assertCanManageCareTasks($actor, $task->clinicalCase, $task);
+
+            if ($normalizedAction === 'complete') {
+                app(CompleteCareTaskAction::class)->execute($task, $actor, $payload);
+
+                return;
+            }
+
+            if ($normalizedAction === 'skip') {
+                $reason = trim((string) ($payload['reason'] ?? $payload['skip_reason'] ?? 'Skipped offline'));
+                app(SkipCareTaskAction::class)->execute($task, $actor, $reason);
+
+                return;
+            }
+
+            if ($normalizedAction === 'reschedule') {
+                $dueDate = (string) ($payload['due_date'] ?? now()->toDateString());
+                $dueTime = isset($payload['due_time']) ? (string) $payload['due_time'] : null;
+                app(RescheduleCareTaskAction::class)->execute($task, $dueDate, $dueTime);
+
+                return;
+            }
+
+            if ($normalizedAction === 'cancel_series') {
+                app(CancelCareTaskSeriesAction::class)->execute($task);
+
+                return;
+            }
+        } catch (ValidationException $e) {
+            $firstMessage = collect($e->errors())->flatten()->first() ?? $e->getMessage();
+            throw new \DomainException((string) $firstMessage, 0, $e);
+        } catch (ModelNotFoundException|\ValueError $e) {
+            throw new \DomainException($e->getMessage(), 0, $e);
+        }
+
+        throw new \InvalidArgumentException("Unsupported care_task action: {$action}");
+    }
+
+    private function assertCanManageCareTasks(User $actor, ClinicalCase $case, ?ClinicalCareTask $task = null): void
+    {
+        if ($this->canUpdateAnyCase) {
+            return;
+        }
+
+        if ($this->canUpdateOwnCase && ($case->isAssignedTo($actor) || ($task instanceof ClinicalCareTask && (string) $task->assigned_to_user_id === (string) $actor->id))) {
+            return;
+        }
+
+        throw new \DomainException(__('Actor is not authorized to manage care tasks for this clinical case.'));
     }
 
     /**

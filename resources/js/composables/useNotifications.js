@@ -249,6 +249,9 @@ export function resolveNotificationUrl(item) {
     const entityType = item?.entity_type || '';
     const entityId = item?.entity_id || '';
 
+    if (entityType === 'clinical_plan') {
+        return '/portal/clinical-plan';
+    }
     if (entityType === 'case' && entityId) {
         return `/portal/cases/${entityId}`;
     }

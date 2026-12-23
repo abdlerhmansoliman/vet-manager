@@ -47,6 +47,8 @@ class ClinicSettings extends Settings
 
     public bool $notify_on_medication_due = true;
 
+    public bool $notify_on_care_plan_due = true;
+
     public int $medication_reminder_lead_minutes = 5;
 
     /** @var list<string> */
@@ -92,6 +94,7 @@ class ClinicSettings extends Settings
             'notify_on_low_stock' => $this->notify_on_low_stock,
             'notify_on_visit_signed' => $this->notify_on_visit_signed,
             'notify_on_medication_due' => $this->notify_on_medication_due,
+            'notify_on_care_plan_due' => $this->notify_on_care_plan_due,
             'medication_reminder_lead_minutes' => $this->medication_reminder_lead_minutes,
             'medication_reminder_times' => $this->medication_reminder_times,
         ];

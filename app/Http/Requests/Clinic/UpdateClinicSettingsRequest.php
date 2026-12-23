@@ -54,6 +54,7 @@ class UpdateClinicSettingsRequest extends FormRequest
             'notify_on_low_stock' => ['sometimes', 'boolean'],
             'notify_on_visit_signed' => ['sometimes', 'boolean'],
             'notify_on_medication_due' => ['sometimes', 'boolean'],
+            'notify_on_care_plan_due' => ['sometimes', 'boolean'],
             'medication_reminder_lead_minutes' => ['sometimes', 'integer', 'min:1', 'max:120'],
             'medication_reminder_times' => ['sometimes', 'array', 'max:6'],
             'medication_reminder_times.*' => ['required', 'string', 'regex:/^([01]\d|2[0-3]):[0-5]\d$/', 'distinct'],

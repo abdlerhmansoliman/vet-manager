@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace App\Actions\Cases;
 
 use App\DTOs\Cases\UpdateCaseDTO;
+use App\Enums\CareTaskStatus;
 use App\Enums\CaseStatus;
+use App\Models\ClinicalCareTask;
 use App\Models\ClinicalCase;
 use App\Models\User;
 use App\Notifications\CaseAssignedNotification;
 use App\Services\Notifications\TenantNotificationDispatcher;
+use Illuminate\Support\Facades\Schema;
 
 class UpdateCaseAction
 {
@@ -49,6 +52,19 @@ class UpdateCaseAction
         }
 
         $case->update($changes);
+
+        if (
+            in_array($dto->status, [CaseStatus::Discharged, CaseStatus::Closed], true)
+            && Schema::connection('tenant')->hasTable('clinical_care_tasks')
+        ) {
+            ClinicalCareTask::query()
+                ->where('case_id', $case->id)
+                ->where('status', CareTaskStatus::Pending->value)
+                ->update([
+                    'status' => CareTaskStatus::Cancelled->value,
+                    'updated_at' => now()->utc(),
+                ]);
+        }
 
         $newlyAddedCollaboratorIds = [];
         if ($dto->assignedVeterinarianIds !== null) {

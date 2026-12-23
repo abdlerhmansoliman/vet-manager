@@ -12,12 +12,16 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Cases\OpenCaseRequest;
 use App\Http\Requests\Cases\UpdateCaseRequest;
 use App\Models\ClinicalCase;
+use App\Models\ClinicService;
 use App\Models\InventoryProduct;
 use App\Models\MedicationOrder;
 use App\Models\Patient;
 use App\Models\User;
 use App\Services\Cases\CaseSummaryService;
 use App\Services\Tenancy\TenantManager;
+use App\Settings\ClinicSettings;
+use App\Transformers\ClinicalCareTaskTransformer;
+use App\Transformers\ClinicServiceTransformer;
 use App\Transformers\MedicationOrderTransformer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -97,6 +101,14 @@ class ClinicalCaseController extends Controller
                 'scheduledDoses.administeredBy',
                 'scheduledDoses.skippedBy',
             ])->orderByDesc('created_at'),
+            'careTasks' => fn ($q) => $q->with([
+                'clinicalCase.patient',
+                'service',
+                'assignedTo:id,name',
+                'completedBy:id,name',
+                'skippedBy:id,name',
+                'linkedVisit:id,title',
+            ])->orderBy('due_date')->orderBy('due_time'),
         ]);
 
         $user = $request->user();
@@ -137,12 +149,30 @@ class ClinicalCaseController extends Controller
             ])
             ->values();
 
+        $clinicServices = ClinicService::query()
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get();
+
+        $clinicStaff = User::query()
+            ->where('is_active', true)
+            ->whereIn('role', [StaffRole::Owner->value, StaffRole::HeadVet->value, StaffRole::Doctor->value, StaffRole::FieldDoctor->value])
+            ->orderBy('name')
+            ->get(['id', 'name'])
+            ->map(fn (User $u): array => ['id' => (string) $u->id, 'name' => $u->name])
+            ->values()
+            ->all();
+
         return Inertia::render('Cases/Show', [
             'case' => $case,
             'patient' => $case->patient,
             'visits' => $case->visits,
             'diagnoses' => $case->diagnoses,
             'medicationOrders' => MedicationOrderTransformer::items($case->medicationOrders),
+            'careTasks' => ClinicalCareTaskTransformer::items($case->careTasks),
+            'clinicServices' => ClinicServiceTransformer::items($clinicServices),
+            'clinicStaff' => $clinicStaff,
+            'currency' => app(ClinicSettings::class)->currency,
             'activePatientMedications' => $activePatientMedications,
             'products' => $pharmacyProducts,
             'canEditCase' => $canEditCase,

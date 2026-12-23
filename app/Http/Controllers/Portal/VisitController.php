@@ -7,19 +7,24 @@ namespace App\Http\Controllers\Portal;
 use App\Actions\Visits\CreateVisitAction;
 use App\Actions\Visits\UpdateVisitAction;
 use App\Enums\MedicationOrderStatus;
+use App\Enums\StaffRole;
 use App\Enums\StockMovementType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Visits\CreateVisitRequest;
 use App\Http\Requests\Visits\UpdateVisitRequest;
 use App\Models\ClinicalCase;
 use App\Models\ClinicalProgressNote;
+use App\Models\ClinicService;
 use App\Models\DoseAdministration;
 use App\Models\InventoryProduct;
 use App\Models\MedicationOrder;
+use App\Models\User;
 use App\Models\Visit;
 use App\Services\Inventory\BatchDeductionService;
 use App\Services\Media\MediaService;
 use App\Services\Tenancy\TenantManager;
+use App\Settings\ClinicSettings;
+use App\Transformers\ClinicServiceTransformer;
 use App\Transformers\MedicationOrderTransformer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -141,6 +146,20 @@ class VisitController extends Controller
             ->values()
             ->all();
 
+        $clinicServices = ClinicService::query()
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get();
+
+        $clinicStaff = User::query()
+            ->where('is_active', true)
+            ->whereIn('role', [StaffRole::Owner->value, StaffRole::HeadVet->value, StaffRole::Doctor->value, StaffRole::FieldDoctor->value])
+            ->orderBy('name')
+            ->get(['id', 'name'])
+            ->map(fn (User $u): array => ['id' => (string) $u->id, 'name' => $u->name])
+            ->values()
+            ->all();
+
         return Inertia::render('Visits/Show', [
             'visit' => $visit,
             'case' => $visit->case,
@@ -154,6 +173,10 @@ class VisitController extends Controller
             'products' => $pharmacyProducts,
             'activePatientMedications' => $activePatientMedications,
             'canPrescribeMedication' => $canPrescribeMedication,
+            'canEditCase' => $canEditCase,
+            'clinicServices' => ClinicServiceTransformer::items($clinicServices),
+            'clinicStaff' => $clinicStaff,
+            'currency' => app(ClinicSettings::class)->currency,
         ]);
     }
 
