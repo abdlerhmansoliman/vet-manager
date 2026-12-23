@@ -42,7 +42,7 @@ class CaseDoseAdministrationController extends Controller
             $visit = Visit::query()->find($visitId);
             if ($visit && $visit->is_signed) {
                 throw ValidationException::withMessages([
-                    'visit_id' => 'Clinical visit is signed and locked (is_signed=true). Medication doses cannot be added to a signed visit.',
+                    'visit_id' => __('Clinical visit is signed and locked (is_signed=true). Medication doses cannot be added to a signed visit.'),
                 ]);
             }
         }
@@ -91,7 +91,7 @@ class CaseDoseAdministrationController extends Controller
         });
 
         return response()->json([
-            'message' => 'Medication dose administered and batch stock deducted successfully.',
+            'message' => __('Medication dose administered and batch stock deducted successfully.'),
             'data' => DoseAdministrationTransformer::item($result['dose_administration']),
             'inventory' => [
                 'total_deducted' => $result['deduction']['total_deducted'],

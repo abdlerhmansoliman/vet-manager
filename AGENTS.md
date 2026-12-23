@@ -201,3 +201,10 @@ Every user-facing task, feature, screen, component, modal, validation error, bad
   - Full RTL/LTR directional support (`Directionality`, `start`/`end` alignments).
 - **Task Completion Gate**: Any task touching user interface where Arabic or English strings are missing, hardcoded, or untranslated will be rejected immediately as incomplete.
 
+## 7. Backend Git Workflow (NEVER Push Directly to `main`)
+Agents MUST **NEVER** push directly to `main` on the Backend repository (`/home/abdelrhaman/www/vet-manager`):
+- Always switch to `main` and pull the latest changes first (`git checkout main && git pull origin main`).
+- Create a dedicated feature/fix branch from `main` (e.g., `feat/...` or `fix/...`) before committing any backend/web work.
+- Push only the feature/fix branch to `origin` (`git push origin <branch-name>`) and let the user review and merge via Pull Request.
+
+

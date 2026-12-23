@@ -21,7 +21,7 @@ class LandlordLoginAction
             $dto->remember
         )) {
             throw ValidationException::withMessages([
-                'email' => ['The provided credentials do not match our records.'],
+                'email' => [__('The provided credentials do not match our records.')],
             ]);
         }
 
@@ -29,7 +29,7 @@ class LandlordLoginAction
             Auth::guard('landlord')->logout();
 
             throw ValidationException::withMessages([
-                'email' => ['This platform administrator account has been deactivated.'],
+                'email' => [__('This platform administrator account has been deactivated.')],
             ]);
         }
 

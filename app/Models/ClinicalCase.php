@@ -111,6 +111,18 @@ class ClinicalCase extends Model
             ->orderByDesc('created_at');
     }
 
+    public function medicationOrders(): HasMany
+    {
+        return $this->hasMany(MedicationOrder::class, 'case_id')
+            ->orderByDesc('created_at');
+    }
+
+    public function scheduledDoses(): HasMany
+    {
+        return $this->hasMany(ScheduledDose::class, 'case_id')
+            ->orderBy('scheduled_at');
+    }
+
     public function visits(): HasMany
     {
         return $this->hasMany(Visit::class, 'case_id')

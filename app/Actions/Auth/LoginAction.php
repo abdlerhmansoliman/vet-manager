@@ -28,7 +28,7 @@ class LoginAction
 
         if (! $tenant instanceof Tenant) {
             throw ValidationException::withMessages([
-                'tenant' => ['No active tenant context resolved for login.'],
+                'tenant' => [__('No active tenant context resolved for login.')],
             ]);
         }
 
@@ -39,13 +39,13 @@ class LoginAction
 
         if (! $user instanceof User || ! Hash::check($dto->password, $user->password)) {
             throw ValidationException::withMessages([
-                'email' => ['Invalid credentials.'],
+                'email' => [__('Invalid credentials.')],
             ]);
         }
 
         if (! $user->is_active) {
             throw ValidationException::withMessages([
-                'email' => ['This account is deactivated. Please contact your clinic manager.'],
+                'email' => [__('This account is deactivated. Please contact your clinic manager.')],
             ]);
         }
 

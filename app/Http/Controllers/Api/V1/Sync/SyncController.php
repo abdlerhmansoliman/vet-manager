@@ -110,6 +110,12 @@ class SyncController extends Controller
         $products = $fetchDeltas('inventory_products');
         $batches = $fetchDeltas('inventory_batches');
         $containers = $fetchDeltas('inventory_containers');
+        $medicationOrders = DB::getSchemaBuilder()->hasTable('medication_orders')
+            ? $fetchDeltas('medication_orders')
+            : collect();
+        $scheduledDoses = DB::getSchemaBuilder()->hasTable('scheduled_doses')
+            ? $fetchDeltas('scheduled_doses')
+            : collect();
 
         $hasMore = $clients->count() >= $limit
             || $patients->count() >= $limit
@@ -122,7 +128,9 @@ class SyncController extends Controller
             || $doses->count() >= $limit
             || $products->count() >= $limit
             || $batches->count() >= $limit
-            || $containers->count() >= $limit;
+            || $containers->count() >= $limit
+            || $medicationOrders->count() >= $limit
+            || $scheduledDoses->count() >= $limit;
 
         $notes = $notesRaw->map(function ($note): array {
             $arr = (array) $note;
@@ -134,7 +142,7 @@ class SyncController extends Controller
         });
 
         $maxUpdatedAt = null;
-        $collections = [$clients, $patients, $species, $cases, $visits, $reproductiveCases, $reproductiveVisits, $notesRaw, $doses, $products, $batches, $containers];
+        $collections = [$clients, $patients, $species, $cases, $visits, $reproductiveCases, $reproductiveVisits, $notesRaw, $doses, $products, $batches, $containers, $medicationOrders, $scheduledDoses];
 
         foreach ($collections as $collection) {
             if ($collection->isNotEmpty()) {
@@ -177,6 +185,8 @@ class SyncController extends Controller
                 'inventory_products' => $products,
                 'inventory_batches' => $batches,
                 'inventory_containers' => $containers,
+                'medication_orders' => $medicationOrders,
+                'scheduled_doses' => $scheduledDoses,
             ],
         ]);
     }

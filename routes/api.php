@@ -21,6 +21,8 @@ use App\Http\Controllers\Api\V1\Inventory\InventoryStockController;
 use App\Http\Controllers\Api\V1\Inventory\InventoryWasteController;
 use App\Http\Controllers\Api\V1\Inventory\ProductController;
 use App\Http\Controllers\Api\V1\Media\MediaController;
+use App\Http\Controllers\Api\V1\Medications\MedicationOrderController;
+use App\Http\Controllers\Api\V1\Medications\ScheduledDoseController;
 use App\Http\Controllers\Api\V1\Notifications\NotificationController;
 use App\Http\Controllers\Api\V1\Patient\PatientController;
 use App\Http\Controllers\Api\V1\Reports\PdfController;
@@ -150,6 +152,14 @@ Route::middleware('tenant')->group(function (): void {
             // Clinical Dose Administrations (eMAR)
             Route::get('/cases/{case}/dose-administrations', [CaseDoseAdministrationController::class, 'index']);
             Route::post('/cases/{case}/dose-administrations', [CaseDoseAdministrationController::class, 'store']);
+
+            // Medication Courses & Scheduled Doses (MAR)
+            Route::get('/patients/{patient}/active-medications', [MedicationOrderController::class, 'activeForPatient']);
+            Route::get('/cases/{case}/medication-orders', [MedicationOrderController::class, 'index']);
+            Route::post('/cases/{case}/medication-orders', [MedicationOrderController::class, 'store']);
+            Route::post('/medication-orders/{medicationOrder}/discontinue', [MedicationOrderController::class, 'discontinue']);
+            Route::post('/scheduled-doses/{scheduledDose}/administer', [ScheduledDoseController::class, 'administer']);
+            Route::post('/scheduled-doses/{scheduledDose}/skip', [ScheduledDoseController::class, 'skip']);
 
             // Reproductive Module (Parallel Level 2 & Level 3 Track)
             Route::get('/patients/{patient}/reproductive-cases', [ReproductiveCaseController::class, 'forPatient']);

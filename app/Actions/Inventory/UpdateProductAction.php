@@ -24,7 +24,7 @@ class UpdateProductAction
 
             if ($hasContainers || $hasMovements) {
                 throw ValidationException::withMessages([
-                    'base_unit' => ['Cannot change the base unit of a product with existing stock transactions or containers.'],
+                    'base_unit' => [__('Cannot change the base unit of a product with existing stock transactions or containers.')],
                 ]);
             }
         }

@@ -279,6 +279,65 @@
                                 <input v-model="form.notify_on_visit_signed" type="checkbox" :disabled="!canManageClinic" class="rounded border-stone-300 text-emerald-600 focus:ring-emerald-500" />
                                 <span class="font-medium text-stone-800">{{ $t('Alert When Visit is Signed') }}</span>
                             </label>
+
+                            <label class="flex items-center gap-2.5 p-3 rounded-xl border border-stone-200 bg-stone-50/50 cursor-pointer">
+                                <input v-model="form.notify_on_medication_due" type="checkbox" :disabled="!canManageClinic" class="rounded border-stone-300 text-emerald-600 focus:ring-emerald-500" />
+                                <span class="font-medium text-stone-800">{{ $t('Alert on Scheduled Medication Doses') }}</span>
+                            </label>
+
+                            <div class="p-3 rounded-xl border border-stone-200 bg-stone-50/50 flex items-center justify-between gap-2">
+                                <span class="font-medium text-stone-800">{{ $t('Remind Before Dose (Minutes)') }}</span>
+                                <input v-model.number="form.medication_reminder_lead_minutes" type="number" min="1" max="120" :disabled="!canManageClinic" class="w-20 rounded-lg border border-stone-200 px-2 py-1 text-xs text-stone-900 font-mono" />
+                            </div>
+                        </div>
+
+                        <!-- Configurable Shift Digest Reminder Times -->
+                        <div class="p-4 rounded-xl border border-stone-200 bg-stone-50/50 space-y-2.5">
+                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                                <div>
+                                    <span class="font-bold text-stone-800 block">{{ $t('Daily Shift Reminder Times') }}</span>
+                                    <span class="text-[11px] text-stone-500">{{ $t('Optional times to send a summary of pending or overdue doses (max 6).') }}</span>
+                                </div>
+                                <div v-if="canManageClinic" class="flex items-center gap-2">
+                                    <input
+                                        v-model="newReminderTime"
+                                        type="time"
+                                        class="rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-xs font-mono text-stone-900"
+                                    />
+                                    <button
+                                        type="button"
+                                        @click="addReminderTime"
+                                        :disabled="!newReminderTime || form.medication_reminder_times.length >= 6"
+                                        class="px-3 py-1.5 rounded-lg text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 disabled:opacity-40 transition"
+                                    >
+                                        {{ $t('+ Add Time') }}
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap gap-2">
+                                <span
+                                    v-for="time in form.medication_reminder_times"
+                                    :key="time"
+                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-stone-200 text-xs font-mono font-bold text-stone-800"
+                                >
+                                    <span>{{ time }}</span>
+                                    <button
+                                        v-if="canManageClinic"
+                                        type="button"
+                                        @click="removeReminderTime(time)"
+                                        :aria-label="$t('Remove time')"
+                                        class="text-stone-400 hover:text-rose-600 font-bold"
+                                    >
+                                        &times;
+                                    </button>
+                                </span>
+                                <span v-if="form.medication_reminder_times.length === 0" class="text-[11px] text-stone-400">
+                                    {{ $t('No shift summary times configured (only pre-dose alerts will be sent).') }}
+                                </span>
+                            </div>
+                            <p v-if="form.errors.medication_reminder_times" class="text-xs text-rose-600 font-semibold">
+                                {{ form.errors.medication_reminder_times }}
+                            </p>
                         </div>
                     </div>
 
@@ -344,7 +403,23 @@ const buildFormData = (s) => ({
     notify_on_emergency_triage: s.notify_on_emergency_triage !== undefined ? Boolean(s.notify_on_emergency_triage) : true,
     notify_on_low_stock: s.notify_on_low_stock !== undefined ? Boolean(s.notify_on_low_stock) : true,
     notify_on_visit_signed: s.notify_on_visit_signed !== undefined ? Boolean(s.notify_on_visit_signed) : true,
+    notify_on_medication_due: s.notify_on_medication_due !== undefined ? Boolean(s.notify_on_medication_due) : true,
+    medication_reminder_lead_minutes: Number(s.medication_reminder_lead_minutes ?? 5),
+    medication_reminder_times: Array.isArray(s.medication_reminder_times) ? [...s.medication_reminder_times] : ['08:00', '18:00'],
 });
+
+const newReminderTime = ref('');
+const addReminderTime = () => {
+    const val = (newReminderTime.value || '').trim();
+    if (!val || form.medication_reminder_times.includes(val) || form.medication_reminder_times.length >= 6) {
+        return;
+    }
+    form.medication_reminder_times = [...form.medication_reminder_times, val].sort();
+    newReminderTime.value = '';
+};
+const removeReminderTime = (time) => {
+    form.medication_reminder_times = form.medication_reminder_times.filter((t) => t !== time);
+};
 
 const form = useForm(buildFormData(props.clinicSettings));
 

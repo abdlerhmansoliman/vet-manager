@@ -31,7 +31,7 @@ class AdministerReproductiveDoseAction
         ?string $idempotencyKey = null
     ): array {
         if ($visit->is_signed) {
-            throw new \DomainException('Reproductive visit is signed and locked (is_signed=true). Medication doses cannot be added.');
+            throw new \DomainException(__('Reproductive visit is signed and locked (is_signed=true). Medication doses cannot be added.'));
         }
 
         $case = $visit->reproductiveCase()->firstOrFail();

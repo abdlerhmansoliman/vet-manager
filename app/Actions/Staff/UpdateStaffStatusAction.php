@@ -16,7 +16,7 @@ class UpdateStaffStatusAction
     {
         if ($user->id === $actor->id && ! $isActive) {
             throw ValidationException::withMessages([
-                'user' => ['You cannot deactivate your own account.'],
+                'user' => [__('You cannot deactivate your own account.')],
             ]);
         }
 

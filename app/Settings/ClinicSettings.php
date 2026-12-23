@@ -45,6 +45,13 @@ class ClinicSettings extends Settings
 
     public bool $notify_on_visit_signed = true;
 
+    public bool $notify_on_medication_due = true;
+
+    public int $medication_reminder_lead_minutes = 5;
+
+    /** @var list<string> */
+    public array $medication_reminder_times = ['08:00', '18:00'];
+
     public static function group(): string
     {
         return 'clinic';
@@ -84,6 +91,9 @@ class ClinicSettings extends Settings
             'notify_on_emergency_triage' => $this->notify_on_emergency_triage,
             'notify_on_low_stock' => $this->notify_on_low_stock,
             'notify_on_visit_signed' => $this->notify_on_visit_signed,
+            'notify_on_medication_due' => $this->notify_on_medication_due,
+            'medication_reminder_lead_minutes' => $this->medication_reminder_lead_minutes,
+            'medication_reminder_times' => $this->medication_reminder_times,
         ];
     }
 }

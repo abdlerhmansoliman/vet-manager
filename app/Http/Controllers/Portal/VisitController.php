@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Portal;
 
 use App\Actions\Visits\CreateVisitAction;
 use App\Actions\Visits\UpdateVisitAction;
+use App\Enums\MedicationOrderStatus;
 use App\Enums\StockMovementType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Visits\CreateVisitRequest;
@@ -14,10 +15,12 @@ use App\Models\ClinicalCase;
 use App\Models\ClinicalProgressNote;
 use App\Models\DoseAdministration;
 use App\Models\InventoryProduct;
+use App\Models\MedicationOrder;
 use App\Models\Visit;
 use App\Services\Inventory\BatchDeductionService;
 use App\Services\Media\MediaService;
 use App\Services\Tenancy\TenantManager;
+use App\Transformers\MedicationOrderTransformer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -74,6 +77,7 @@ class VisitController extends Controller
         $visit->load([
             'case.patient.client',
             'case.primaryVeterinarian',
+            'case.assignedVeterinarians:id,name,role',
             'case.diagnoses' => fn ($q) => $q->select(['id', 'case_id', 'diagnosis', 'status', 'created_at']),
             'case.visits' => fn ($q) => $q->select(['id', 'case_id', 'title', 'visit_type', 'visit_date', 'status', 'is_signed', 'signed_at', 'signed_by', 'created_at'])
                 ->orderByDesc('visit_date')
@@ -115,6 +119,28 @@ class VisitController extends Controller
             ])
             ->values();
 
+        $user = auth('web')->user() ?? auth()->user();
+        $isAssigned = $visit->case->isAssignedTo($user);
+        $canEditCase = ($user?->hasPermission('cases.update_any') ?? false)
+            || (($user?->hasPermission('cases.update_own') ?? false) && $isAssigned);
+        $canPrescribeMedication = ($user?->hasPermission('clinical.prescribe') ?? false) && $canEditCase;
+
+        $activePatientMedications = MedicationOrder::query()
+            ->where('patient_id', $visit->case->patient_id)
+            ->where('status', MedicationOrderStatus::Active)
+            ->whereHas('clinicalCase')
+            ->with(['clinicalCase', 'product', 'prescribedBy', 'scheduledDoses'])
+            ->orderByDesc('created_at')
+            ->get()
+            ->map(function (MedicationOrder $order) use ($visit): array {
+                $payload = MedicationOrderTransformer::item($order);
+                $payload['is_current_case'] = (string) $order->case_id === (string) $visit->case_id;
+
+                return $payload;
+            })
+            ->values()
+            ->all();
+
         return Inertia::render('Visits/Show', [
             'visit' => $visit,
             'case' => $visit->case,
@@ -126,6 +152,8 @@ class VisitController extends Controller
             'administeredDoses' => $doses,
             'mediaImages' => $mediaService->getImagesForModel($visit),
             'products' => $pharmacyProducts,
+            'activePatientMedications' => $activePatientMedications,
+            'canPrescribeMedication' => $canPrescribeMedication,
         ]);
     }
 

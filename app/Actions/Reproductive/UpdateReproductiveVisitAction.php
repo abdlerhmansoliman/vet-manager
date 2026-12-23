@@ -16,7 +16,7 @@ class UpdateReproductiveVisitAction
     public function execute(ReproductiveVisit $visit, UpdateReproductiveVisitDTO $dto): ReproductiveVisit
     {
         if ($visit->is_signed) {
-            throw new \DomainException('Reproductive visit is signed and locked (is_signed=true).');
+            throw new \DomainException(__('Reproductive visit is signed and locked (is_signed=true).'));
         }
 
         $attributes = [];

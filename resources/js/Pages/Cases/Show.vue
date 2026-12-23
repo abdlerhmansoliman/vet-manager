@@ -2,75 +2,86 @@
     <ClinicLayout :title="$t('Case: :number', { number: cCase.case_number || '' })">
         <div class="space-y-6">
             <!-- LEVEL 2 HEADER & PRIMARY CTA -->
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div>
-                    <div class="flex items-center space-x-2.5 rtl:space-x-reverse">
-                        <Link :href="`/portal/patients/${patient.id}`" class="text-xs font-semibold text-emerald-700 hover:underline">
-                            <span class="inline-block rtl:rotate-180">&larr;</span> {{ patient.name_or_tag }}
-                        </Link>
-                        <span class="text-stone-300">/</span>
-                        <h1 class="text-xl sm:text-2xl font-extrabold text-stone-900 tracking-tight font-mono">
-                            {{ cCase.case_number }}
-                        </h1>
-                        <TriageBadge :priority="cCase.priority || 'routine'" />
-                        <StatusBadge :status="cCase.status || 'open'" />
-                        <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-teal-50 text-teal-700 border border-teal-200">
-                            {{ $t('Level 2 Case') }}
-                        </span>
-                    </div>
-
-                    <p class="text-xs sm:text-sm text-stone-500 mt-1">
-                        {{ $t('Problem umbrella for') }} <strong>{{ patient.name_or_tag }}</strong> ({{ $t(patient.species || 'Unknown') }}) &bull;
-                        {{ $t('Attending:') }} <strong>{{ cCase.primary_veterinarian?.name || $t('Unassigned') }}</strong>
-                        <template v-if="cCase.assigned_veterinarians && cCase.assigned_veterinarians.length">
-                            &bull; {{ $t('Additional Doctors:') }}
-                            <strong>{{ cCase.assigned_veterinarians.map((v) => v.name).join(', ') }}</strong>
-                        </template>
-                    </p>
+            <div class="space-y-3">
+                <!-- Top Breadcrumb Row -->
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                    <Link
+                        :href="`/portal/patients/${patient.id}`"
+                        class="inline-flex items-center gap-1 whitespace-nowrap font-semibold text-emerald-700 hover:underline"
+                    >
+                        <span class="inline-block rtl:rotate-180">&larr;</span>
+                        <span>{{ patient.name_or_tag }}</span>
+                    </Link>
+                    <span class="text-stone-300">/</span>
+                    <span class="whitespace-nowrap px-2 py-0.5 rounded-md text-[11px] font-bold bg-teal-50 text-teal-700 border border-teal-200">
+                        {{ $t('Level 2 Case') }}
+                    </span>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
-                    <Link
-                        :href="`/portal/cases/${cCase.id}/summary`"
-                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 shadow-2xs transition active:scale-95"
-                    >
-                        <svg class="w-4 h-4 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                        </svg>
-                        <span>{{ $t('Full Case Flowsheet') }}</span>
-                    </Link>
+                <!-- Main Title + Action Bar -->
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                    <div class="min-w-0 space-y-1">
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <h1 class="text-xl sm:text-2xl font-extrabold text-stone-900 tracking-tight font-mono whitespace-nowrap">
+                                {{ cCase.case_number }}
+                            </h1>
+                            <TriageBadge :priority="cCase.priority || 'routine'" />
+                            <StatusBadge :status="cCase.status || 'open'" />
+                        </div>
 
-                    <a
-                        :href="`/portal/cases/${cCase.id}/pdf`"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="inline-flex items-center space-x-1.5 rtl:space-x-reverse px-3.5 py-2 rounded-xl text-xs font-bold text-stone-700 bg-white hover:bg-stone-50 border border-stone-200 shadow-2xs transition active:scale-95"
-                    >
-                        <svg class="w-4 h-4 text-stone-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                        </svg>
-                        <span>{{ $t('Export PDF') }}</span>
-                    </a>
+                        <p class="text-xs sm:text-sm text-stone-500">
+                            {{ $t('Problem umbrella for') }} <strong>{{ patient.name_or_tag }}</strong> ({{ $t(patient.species || 'Unknown') }}) &bull;
+                            {{ $t('Attending:') }} <strong>{{ cCase.primary_veterinarian?.name || $t('Unassigned') }}</strong>
+                            <template v-if="cCase.assigned_veterinarians && cCase.assigned_veterinarians.length">
+                                &bull; {{ $t('Additional Doctors:') }}
+                                <strong>{{ cCase.assigned_veterinarians.map((v) => v.name).join(', ') }}</strong>
+                            </template>
+                        </p>
+                    </div>
 
-                    <Link
-                        v-if="canEditCase"
-                        :href="`/portal/cases/${cCase.id}/edit`"
-                        class="px-3.5 py-2 rounded-xl text-xs font-bold text-stone-700 bg-white hover:bg-stone-50 border border-stone-200 shadow-2xs transition active:scale-95"
-                    >
-                        {{ $t('Edit Case & Diagnoses') }}
-                    </Link>
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <Link
+                            :href="`/portal/cases/${cCase.id}/summary`"
+                            class="inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 shadow-2xs transition active:scale-95"
+                        >
+                            <svg class="w-4 h-4 shrink-0 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                            </svg>
+                            <span>{{ $t('Full Case Flowsheet') }}</span>
+                        </Link>
 
-                    <!-- PRIMARY CTA FOR LEVEL 2: START NEW VISIT -->
-                    <Link
-                        v-if="canCreateVisit"
-                        :href="`/portal/visits/create?case_id=${cCase.id}`"
-                        class="inline-flex items-center space-x-1.5 rtl:space-x-reverse px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition active:scale-95"
-                    >
-                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
-                        </svg>
-                        <span>{{ $t('Start New Visit') }}</span>
-                    </Link>
+                        <a
+                            :href="`/portal/cases/${cCase.id}/pdf`"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-bold text-stone-700 bg-white hover:bg-stone-50 border border-stone-200 shadow-2xs transition active:scale-95"
+                        >
+                            <svg class="w-4 h-4 shrink-0 text-stone-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                            </svg>
+                            <span>{{ $t('Export PDF') }}</span>
+                        </a>
+
+                        <Link
+                            v-if="canEditCase"
+                            :href="`/portal/cases/${cCase.id}/edit`"
+                            class="whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-bold text-stone-700 bg-white hover:bg-stone-50 border border-stone-200 shadow-2xs transition active:scale-95"
+                        >
+                            {{ $t('Edit Case & Diagnoses') }}
+                        </Link>
+
+                        <!-- PRIMARY CTA FOR LEVEL 2: START NEW VISIT -->
+                        <Link
+                            v-if="canCreateVisit"
+                            :href="`/portal/visits/create?case_id=${cCase.id}`"
+                            class="inline-flex items-center gap-1.5 whitespace-nowrap px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition active:scale-95"
+                        >
+                            <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
+                            </svg>
+                            <span>{{ $t('Start New Visit') }}</span>
+                        </Link>
+                    </div>
                 </div>
             </div>
 
@@ -127,9 +138,42 @@
                 </div>
             </div>
 
+            <!-- LEVEL 2 TABS: VISITS TIMELINE & MEDICATION SCHEDULE -->
+            <div class="flex flex-wrap items-center gap-2 border-b border-stone-200 pb-1">
+                <button
+                    type="button"
+                    @click="activeTab = 'visits'"
+                    class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2"
+                    :class="activeTab === 'visits' ? 'bg-emerald-600 text-white shadow-2xs' : 'bg-white text-stone-600 hover:bg-stone-100 border border-stone-200'"
+                >
+                    <span>{{ $t('Encounters Timeline') }}</span>
+                    <span
+                        class="px-1.5 py-0.5 rounded-md text-[10px] font-mono"
+                        :class="activeTab === 'visits' ? 'bg-white/20 text-white' : 'bg-stone-100 text-stone-700'"
+                    >
+                        {{ visits.length }}
+                    </span>
+                </button>
+                <button
+                    type="button"
+                    @click="activeTab = 'medications'"
+                    class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2"
+                    :class="activeTab === 'medications' ? 'bg-emerald-600 text-white shadow-2xs' : 'bg-white text-stone-600 hover:bg-stone-100 border border-stone-200'"
+                >
+                    <span>{{ $t('Medication Schedule') }}</span>
+                    <span
+                        v-if="pendingDosesCount > 0"
+                        class="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-extrabold"
+                        :class="overdueDosesCount > 0 ? 'bg-rose-500 text-white' : (activeTab === 'medications' ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-800')"
+                    >
+                        {{ pendingDosesCount }}
+                    </span>
+                </button>
+            </div>
+
             <!-- LEVEL 2 EXCLUSIVE CONTENT: VISITS TIMELINE AS COMPACT TILES -->
             <!-- (Strictly ZERO media galleries allowed here! Media is strictly Level 3) -->
-            <div class="p-6 rounded-2xl bg-white border border-stone-200 shadow-2xs space-y-4">
+            <div v-show="activeTab === 'visits'" class="p-6 rounded-2xl bg-white border border-stone-200 shadow-2xs space-y-4">
                 <div class="flex items-center justify-between pb-3 border-b border-stone-100">
                     <div>
                         <h2 class="text-base font-bold text-stone-900">
@@ -170,12 +214,23 @@
                     <VisitCard v-for="visit in visits" :key="visit.id" :visit="visit" />
                 </div>
             </div>
+
+            <!-- LEVEL 2 MEDICATION SCHEDULE TAB -->
+            <MedicationSchedulePanel
+                v-show="activeTab === 'medications'"
+                :case-id="cCase.id"
+                :medication-orders="medicationOrders"
+                :active-patient-medications="activePatientMedications"
+                :products="products"
+                :open-visits="openVisits"
+                :can-prescribe-medication="canPrescribeMedication"
+            />
         </div>
     </ClinicLayout>
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import ClinicLayout from '@/Layouts/ClinicLayout.vue';
@@ -183,6 +238,7 @@ import TriageBadge from '@/Components/TriageBadge.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
 import VisitCard from '@/Components/VisitCard.vue';
 import MedicalAlertBanner from '@/Components/MedicalAlertBanner.vue';
+import MedicationSchedulePanel from '@/Components/MedicationSchedulePanel.vue';
 
 const props = defineProps({
     case: {
@@ -205,6 +261,18 @@ const props = defineProps({
         type: Array,
         default: () => [],
     },
+    medicationOrders: {
+        type: Array,
+        default: () => [],
+    },
+    activePatientMedications: {
+        type: Array,
+        default: () => [],
+    },
+    products: {
+        type: Array,
+        default: () => [],
+    },
     canEditCase: {
         type: Boolean,
         default: true,
@@ -213,6 +281,10 @@ const props = defineProps({
         type: Boolean,
         default: true,
     },
+    canPrescribeMedication: {
+        type: Boolean,
+        default: false,
+    },
     canAssignDoctor: {
         type: Boolean,
         default: false,
@@ -220,6 +292,10 @@ const props = defineProps({
 });
 
 const cCase = computed(() => props.clinicalCase || props.case || {});
+const activeTab = ref('visits');
+const openVisits = computed(() => props.visits.filter((v) => !v.is_signed));
+const pendingDosesCount = computed(() => props.medicationOrders.reduce((sum, o) => sum + (Number(o.pending_count) || 0), 0));
+const overdueDosesCount = computed(() => props.medicationOrders.reduce((sum, o) => sum + (Number(o.overdue_count) || 0), 0));
 
 const CASE_TYPE_MAP = {
     outpatient: 'Outpatient',

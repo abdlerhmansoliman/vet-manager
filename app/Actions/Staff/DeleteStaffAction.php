@@ -16,7 +16,7 @@ class DeleteStaffAction
     {
         if ($user->id === $actor->id) {
             throw ValidationException::withMessages([
-                'user' => ['You cannot delete your own account.'],
+                'user' => [__('You cannot delete your own account.')],
             ]);
         }
 

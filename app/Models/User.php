@@ -153,8 +153,8 @@ class User extends Authenticatable
 
         if (Cache::has($lockoutKey)) {
             throw ValidationException::withMessages([
-                'pin' => ['Witness PIN is temporarily locked due to too many failed attempts. Try again in 15 minutes.'],
-                'witness_pin' => ['Witness PIN is temporarily locked due to too many failed attempts. Try again in 15 minutes.'],
+                'pin' => [__('Witness PIN is temporarily locked due to too many failed attempts. Try again in 15 minutes.')],
+                'witness_pin' => [__('Witness PIN is temporarily locked due to too many failed attempts. Try again in 15 minutes.')],
             ]);
         }
 
@@ -164,8 +164,8 @@ class User extends Authenticatable
                 Cache::put($lockoutKey, true, now()->addMinutes(15));
                 Cache::forget($attemptsKey);
                 throw ValidationException::withMessages([
-                    'pin' => ['Witness PIN is temporarily locked due to too many failed attempts. Try again in 15 minutes.'],
-                    'witness_pin' => ['Witness PIN is temporarily locked due to too many failed attempts. Try again in 15 minutes.'],
+                    'pin' => [__('Witness PIN is temporarily locked due to too many failed attempts. Try again in 15 minutes.')],
+                    'witness_pin' => [__('Witness PIN is temporarily locked due to too many failed attempts. Try again in 15 minutes.')],
                 ]);
             }
 

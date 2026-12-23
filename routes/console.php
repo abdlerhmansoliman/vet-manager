@@ -13,3 +13,7 @@ Artisan::command('inspire', function (): void {
 Schedule::command('inventory:check-expiring-batches')
     ->dailyAt('08:00')
     ->withoutOverlapping();
+
+Schedule::command('medications:send-reminders')
+    ->everyMinute()
+    ->withoutOverlapping();

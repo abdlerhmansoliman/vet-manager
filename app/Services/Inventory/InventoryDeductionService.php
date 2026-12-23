@@ -53,13 +53,15 @@ class InventoryDeductionService
         if ($product->is_controlled) {
             if (! $witness instanceof User) {
                 throw ValidationException::withMessages([
-                    'witness' => ['Controlled substances (DEA Schedule II-V) strictly require dual-clinician witness verification.'],
+                    'witness' => [__('Controlled substances (DEA Schedule II-V) strictly require dual-clinician witness verification.')],
                 ]);
             }
 
             if (! $witness->role->canWitnessControlledSubstances()) {
                 throw ValidationException::withMessages([
-                    'witness' => ["Staff member with role '{$witness->role->value}' is not authorized to witness controlled substances."],
+                    'witness' => [__("Staff member with role ':role' is not authorized to witness controlled substances.", [
+                        'role' => $witness->role->value,
+                    ])],
                 ]);
             }
         }
@@ -96,7 +98,7 @@ class InventoryDeductionService
 
                     if ($existingMovements->first()->product_id !== $lockedProduct->id || bccomp($originalTotal, $requiredQuantityStr, 4) !== 0) {
                         throw ValidationException::withMessages([
-                            'idempotency_key' => ['Idempotency key was already used with a different product or quantity.'],
+                            'idempotency_key' => [__('Idempotency key was already used with a different product or quantity.')],
                         ]);
                     }
 
@@ -160,7 +162,12 @@ class InventoryDeductionService
             if (! $allowNegativeBalance && $totalAvailableVO->comp($quantityVO) < 0) {
                 throw ValidationException::withMessages([
                     'quantity' => [
-                        "Insufficient unexpired stock for '{$lockedProduct->name}'. Available: {$totalAvailableVO->value()} {$lockedProduct->base_unit->value}, Requested: {$requiredQuantityStr} {$lockedProduct->base_unit->value}.",
+                        __("Insufficient unexpired stock for ':product'. Available: :available :unit, Requested: :requested :unit.", [
+                            'product' => $lockedProduct->name,
+                            'available' => $totalAvailableVO->value(),
+                            'unit' => $lockedProduct->base_unit->value,
+                            'requested' => $requiredQuantityStr,
+                        ]),
                     ],
                 ]);
             }
@@ -264,7 +271,11 @@ class InventoryDeductionService
             if (! $allowNegativeBalance && $remainingToDeductVO->isPositive()) {
                 throw ValidationException::withMessages([
                     'quantity' => [
-                        "Insufficient unexpired stock to satisfy full deduction for '{$lockedProduct->name}'. Remaining unallocated: {$remainingToDeductVO->value()} {$lockedProduct->base_unit->value}.",
+                        __("Insufficient unexpired stock to satisfy full deduction for ':product'. Remaining unallocated: :remaining :unit.", [
+                            'product' => $lockedProduct->name,
+                            'remaining' => $remainingToDeductVO->value(),
+                            'unit' => $lockedProduct->base_unit->value,
+                        ]),
                     ],
                 ]);
             }

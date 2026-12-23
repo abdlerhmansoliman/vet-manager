@@ -18,7 +18,7 @@ class DeleteClientAction
     {
         if ($client->activePatients()->exists()) {
             throw ValidationException::withMessages([
-                'client' => ['Cannot delete a client with active patients. Discharge or transfer all patients first.'],
+                'client' => [__('Cannot delete a client with active patients. Discharge or transfer all patients first.')],
             ]);
         }
 

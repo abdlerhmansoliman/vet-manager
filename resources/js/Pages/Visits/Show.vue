@@ -1057,7 +1057,7 @@
             </section>
         </div>
 
-        <!-- MODAL: ADMINISTER MEDICATION DOSE (eMAR) -->
+        <!-- MODAL: ADMINISTER MEDICATION DOSE / START COURSE (eMAR) -->
         <div
             v-if="isDoseModalOpen && !visit.is_signed"
             role="dialog"
@@ -1066,7 +1066,7 @@
             class="fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
             @click.self="closeDose"
         >
-            <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-stone-200 p-6 space-y-4">
+            <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-stone-200 p-6 space-y-4 max-h-[90vh] overflow-y-auto">
                 <div class="flex items-center justify-between pb-3 border-b border-stone-100">
                     <div class="flex items-center gap-2">
                         <span class="material-symbols-outlined text-[#00685f] text-2xl" aria-hidden="true">vaccines</span>
@@ -1077,8 +1077,45 @@
                     </button>
                 </div>
 
+                <!-- 2-Mode Segmented Toggle: Single Dose vs Treatment Course -->
+                <div v-if="canPrescribeMedication" class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-stone-100 border border-stone-200/80">
+                    <button
+                        type="button"
+                        @click="doseMode = 'single'; doseForm.clearErrors()"
+                        class="py-2 px-3 rounded-lg text-xs font-bold transition"
+                        :class="doseMode === 'single' ? 'bg-white text-[#00685f] shadow-2xs' : 'text-stone-600 hover:text-stone-900'"
+                    >
+                        {{ $t('Single Dose') }}
+                    </button>
+                    <button
+                        type="button"
+                        @click="doseMode = 'course'; doseForm.clearErrors()"
+                        class="py-2 px-3 rounded-lg text-xs font-bold transition"
+                        :class="doseMode === 'course' ? 'bg-white text-[#00685f] shadow-2xs' : 'text-stone-600 hover:text-stone-900'"
+                    >
+                        {{ $t('Treatment Course') }}
+                    </button>
+                </div>
+
                 <!-- Allergy Warning inside Dose Modal -->
                 <MedicalAlertBanner :allergies="patient.high_risk_allergies" />
+
+                <!-- Active Medications Warning Banner -->
+                <div
+                    v-if="activePatientMedications.length > 0"
+                    class="p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-1"
+                >
+                    <div class="text-xs font-extrabold text-amber-900">
+                        {{ $t('Active Medications Already Prescribed for This Patient') }}
+                    </div>
+                    <ul class="space-y-0.5 text-[11px] text-amber-900">
+                        <li v-for="med in activePatientMedications" :key="med.id" class="flex flex-wrap items-center gap-1.5">
+                            <span class="font-bold">{{ med.product_name }}</span>
+                            <span class="font-mono">({{ med.dose_amount_base_units }} {{ med.base_unit || '' }})</span>
+                            <span v-if="med.case_number" class="text-amber-700">&bull; {{ med.case_number }}</span>
+                        </li>
+                    </ul>
+                </div>
 
                 <form @submit.prevent="administerDose" class="space-y-4">
                     <div>
@@ -1100,12 +1137,18 @@
 
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label for="modal_dose_amount" class="block text-xs font-bold text-stone-700">{{ $t('Dose Quantity *') }}</label>
+                            <label for="modal_dose_amount" class="block text-xs font-bold text-stone-700">
+                                {{ $t('Dose Quantity *') }}
+                                <span v-if="selectedDoseProduct?.base_unit" class="text-[#00685f] font-mono">
+                                    ({{ selectedDoseProduct.base_unit }})
+                                </span>
+                            </label>
                             <input
                                 id="modal_dose_amount"
                                 v-model="doseForm.dose_amount_base_units"
                                 type="number"
                                 step="0.0001"
+                                min="0.0001"
                                 required
                                 :placeholder="$t('e.g. 2.5000')"
                                 class="mt-1 w-full rounded-xl border border-stone-300 p-2.5 text-xs text-stone-900 focus:border-[#00685f] focus:outline-none font-mono"
@@ -1120,18 +1163,65 @@
                             <select
                                 id="modal_route"
                                 v-model="doseForm.route_administered"
-                                class="mt-1 w-full rounded-xl border border-stone-300 p-2.5 text-xs text-stone-900 focus:border-[#00685f] focus:outline-none"
+                                class="mt-1 w-full rounded-xl border border-stone-300 bg-white p-2.5 text-xs text-stone-900 focus:border-[#00685f] focus:outline-none"
                             >
-                                <option value="SC">{{ $t('Subcutaneous (SC)') }}</option>
-                                <option value="IV">{{ $t('Intravenous (IV)') }}</option>
                                 <option value="IM">{{ $t('Intramuscular (IM)') }}</option>
+                                <option value="IV">{{ $t('Intravenous (IV)') }}</option>
+                                <option value="SC">{{ $t('Subcutaneous (SC)') }}</option>
                                 <option value="PO">{{ $t('Oral (PO)') }}</option>
                                 <option value="Topical">{{ $t('Topical') }}</option>
                                 <option value="Inhalation">{{ $t('Inhalation') }}</option>
                             </select>
-                            <p v-if="doseForm.errors.route_administered" class="text-xs text-rose-600 mt-1 font-semibold">
-                                {{ doseForm.errors.route_administered }}
+                            <p v-if="doseForm.errors.route_administered || doseForm.errors.route" class="text-xs text-rose-600 mt-1 font-semibold">
+                                {{ doseForm.errors.route_administered || doseForm.errors.route }}
                             </p>
+                        </div>
+                    </div>
+
+                    <!-- Course Scheduling Fields -->
+                    <div v-if="doseMode === 'course'" class="grid grid-cols-2 gap-3 p-3.5 rounded-xl bg-stone-50 border border-stone-200/80">
+                        <div>
+                            <label for="modal_frequency" class="block text-xs font-bold text-stone-700">{{ $t('Frequency') }} *</label>
+                            <select
+                                id="modal_frequency"
+                                v-model="doseForm.frequency"
+                                class="mt-1 w-full rounded-xl border border-stone-300 bg-white p-2.5 text-xs text-stone-900 focus:border-[#00685f] focus:outline-none"
+                            >
+                                <option value="q24h">{{ $t('Once Daily (q24h)') }}</option>
+                                <option value="q12h">{{ $t('Every 12 Hours (q12h)') }}</option>
+                                <option value="q8h">{{ $t('Every 8 Hours (q8h)') }}</option>
+                                <option value="q6h">{{ $t('Every 6 Hours (q6h)') }}</option>
+                                <option value="q48h">{{ $t('Every 48 Hours (q48h)') }}</option>
+                            </select>
+                            <p v-if="doseForm.errors.frequency" class="text-xs text-rose-600 mt-1 font-semibold">
+                                {{ doseForm.errors.frequency }}
+                            </p>
+                        </div>
+
+                        <div>
+                            <label for="modal_duration_days" class="block text-xs font-bold text-stone-700">{{ $t('Duration (Days)') }} *</label>
+                            <input
+                                id="modal_duration_days"
+                                v-model="doseForm.duration_days"
+                                type="number"
+                                min="1"
+                                max="90"
+                                required
+                                class="mt-1 w-full rounded-xl border border-stone-300 bg-white p-2.5 text-xs text-stone-900 font-mono focus:border-[#00685f] focus:outline-none"
+                            />
+                            <p v-if="doseForm.errors.duration_days" class="text-xs text-rose-600 mt-1 font-semibold">
+                                {{ doseForm.errors.duration_days }}
+                            </p>
+                        </div>
+
+                        <div class="col-span-2 text-[11px] text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
+                            <strong>{{ $t('Total Doses: :total', { total: coursePreviewTotalDoses }) }}</strong> &mdash;
+                            <span v-if="coursePreviewTotalDoses === 1">
+                                {{ $t('1 dose will be administered & deducted from inventory immediately.') }}
+                            </span>
+                            <span v-else>
+                                {{ $t('Dose #1 will be administered & deducted now; :pending remaining doses will be scheduled as pending.', { pending: coursePreviewTotalDoses - 1 }) }}
+                            </span>
                         </div>
                     </div>
 
@@ -1144,16 +1234,16 @@
                             :placeholder="$t('e.g. Tolerated without adverse reaction')"
                             class="mt-1 w-full rounded-xl border border-stone-300 p-2.5 text-xs text-stone-900 focus:border-[#00685f] focus:outline-none"
                         />
-                        <p v-if="doseForm.errors.clinical_notes" class="text-xs text-rose-600 mt-1 font-semibold">
-                            {{ doseForm.errors.clinical_notes }}
+                        <p v-if="doseForm.errors.clinical_notes || doseForm.errors.instructions" class="text-xs text-rose-600 mt-1 font-semibold">
+                            {{ doseForm.errors.clinical_notes || doseForm.errors.instructions }}
                         </p>
                     </div>
 
                     <!-- Catch-all error feedback for stock or business rule errors -->
-                    <div v-if="Object.keys(doseForm.errors).some(k => !['product_id', 'dose_amount_base_units', 'route_administered', 'clinical_notes'].includes(k))" class="p-3 rounded-xl bg-rose-50 border border-rose-200">
+                    <div v-if="Object.keys(doseForm.errors).some(k => !['product_id', 'dose_amount_base_units', 'route_administered', 'route', 'frequency', 'duration_days', 'clinical_notes', 'instructions'].includes(k))" class="p-3 rounded-xl bg-rose-50 border border-rose-200">
                         <p
                             v-for="(msg, key) in doseForm.errors"
-                            v-show="!['product_id', 'dose_amount_base_units', 'route_administered', 'clinical_notes'].includes(key)"
+                            v-show="!['product_id', 'dose_amount_base_units', 'route_administered', 'route', 'frequency', 'duration_days', 'clinical_notes', 'instructions'].includes(key)"
                             :key="key"
                             class="text-xs text-rose-700 font-semibold"
                         >
@@ -1174,7 +1264,13 @@
                             :disabled="doseForm.processing"
                             class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#00685f] hover:bg-[#005049] transition disabled:opacity-50"
                         >
-                            {{ doseForm.processing ? $t('Deducting Stock...') : $t('Administer & Deduct Stock') }}
+                            {{
+                                doseForm.processing
+                                    ? $t('Deducting Stock...')
+                                    : doseMode === 'course'
+                                      ? $t('Start Course & Administer Dose #1')
+                                      : $t('Administer & Deduct Stock')
+                            }}
                         </button>
                     </div>
                 </form>
@@ -1339,6 +1435,14 @@ const props = defineProps({
         type: Object,
         default: () => null,
     },
+    activePatientMedications: {
+        type: Array,
+        default: () => [],
+    },
+    canPrescribeMedication: {
+        type: Boolean,
+        default: true,
+    },
     vitalHistory: {
         type: Array,
         default: () => [],
@@ -1433,27 +1537,77 @@ const saveSoap = () => {
 
 // 2. Medication Administration (eMAR) Form
 const isDoseModalOpen = ref(false);
+const doseMode = ref('single');
 const doseForm = useForm({
     product_id: '',
     dose_amount_base_units: '',
-    route_administered: 'SC',
+    route_administered: 'IM',
+    frequency: 'q24h',
+    duration_days: 5,
     clinical_notes: '',
+});
+
+const selectedDoseProduct = computed(() => props.products.find((p) => p.id === doseForm.product_id) || null);
+
+const coursePreviewTotalDoses = computed(() => {
+    const days = Math.max(1, Number(doseForm.duration_days) || 1);
+    switch (doseForm.frequency) {
+        case 'q6h':
+            return days * 4;
+        case 'q8h':
+            return days * 3;
+        case 'q12h':
+            return days * 2;
+        case 'q48h':
+            return Math.ceil(days / 2);
+        case 'q24h':
+        default:
+            return days;
+    }
 });
 
 const closeDose = (force = false) => {
     if (!force && doseForm.processing) return;
     doseForm.reset();
     doseForm.clearErrors();
+    doseMode.value = 'single';
     isDoseModalOpen.value = false;
 };
 
 const administerDose = () => {
-    doseForm.post(`/portal/visits/${props.visit.id}/dose`, {
-        preserveScroll: true,
-        onSuccess: () => {
-            closeDose(true);
-        },
-    });
+    if (doseMode.value === 'course') {
+        doseForm
+            .transform((data) => ({
+                product_id: data.product_id,
+                dose_amount_base_units: data.dose_amount_base_units,
+                route: data.route_administered,
+                frequency: data.frequency,
+                duration_days: data.duration_days,
+                visit_id: props.visit.id,
+                instructions: data.clinical_notes,
+            }))
+            .post(`/portal/cases/${cCase.value.id}/medication-orders`, {
+                preserveScroll: true,
+                onSuccess: () => {
+                    closeDose(true);
+                },
+            });
+        return;
+    }
+
+    doseForm
+        .transform((data) => ({
+            product_id: data.product_id,
+            dose_amount_base_units: data.dose_amount_base_units,
+            route_administered: data.route_administered,
+            clinical_notes: data.clinical_notes,
+        }))
+        .post(`/portal/visits/${props.visit.id}/dose`, {
+            preserveScroll: true,
+            onSuccess: () => {
+                closeDose(true);
+            },
+        });
 };
 
 // 3. MinIO S3 Media Upload Form
