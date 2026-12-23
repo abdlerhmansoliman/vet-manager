@@ -7,6 +7,7 @@ use App\Http\Controllers\Portal\ClientController;
 use App\Http\Controllers\Portal\ClinicalCaseController;
 use App\Http\Controllers\Portal\DashboardController;
 use App\Http\Controllers\Portal\InventoryController;
+use App\Http\Controllers\Portal\MedicationScheduleController;
 use App\Http\Controllers\Portal\NotificationController;
 use App\Http\Controllers\Portal\PatientController;
 use App\Http\Controllers\Portal\PdfController;
@@ -70,6 +71,12 @@ Route::middleware(['auth:web', 'tenant'])->group(function (): void {
     Route::get('/cases/{case}/edit', [ClinicalCaseController::class, 'edit'])->name('portal.cases.edit');
     Route::put('/cases/{case}', [ClinicalCaseController::class, 'update'])->name('portal.cases.update');
     Route::get('/cases/{case}/pdf', [PdfController::class, 'case'])->name('portal.cases.pdf');
+
+    // Medication Courses & Scheduled Doses (MAR)
+    Route::post('/cases/{case}/medication-orders', [MedicationScheduleController::class, 'store'])->name('portal.cases.medication-orders.store');
+    Route::post('/medication-orders/{medicationOrder}/discontinue', [MedicationScheduleController::class, 'discontinue'])->name('portal.medication-orders.discontinue');
+    Route::post('/scheduled-doses/{scheduledDose}/administer', [MedicationScheduleController::class, 'administer'])->name('portal.scheduled-doses.administer');
+    Route::post('/scheduled-doses/{scheduledDose}/skip', [MedicationScheduleController::class, 'skip'])->name('portal.scheduled-doses.skip');
 
     // Level 3: Clinical Visits (Exclusive Workspace for SOAP, eMAR Dosing & MinIO S3 Media)
     Route::get('/visits/create', [VisitController::class, 'create'])->name('portal.visits.create');

@@ -32,7 +32,7 @@ class IdentifyTenant
             }
 
             return new JsonResponse([
-                'message' => 'Tenant identification required. Please provide X-Tenant-ID header.',
+                'message' => __('Tenant identification required. Please provide X-Tenant-ID header.'),
             ], Response::HTTP_BAD_REQUEST);
         }
 
@@ -40,21 +40,21 @@ class IdentifyTenant
 
         if (! $tenant instanceof Tenant) {
             if (! $request->expectsJson() && ! $request->is('api/*')) {
-                return redirect()->route('portal.login')->withErrors(['email' => 'Clinic not found.']);
+                return redirect()->route('portal.login')->withErrors(['email' => __('Clinic not found.')]);
             }
 
             return new JsonResponse([
-                'message' => 'Tenant not found.',
+                'message' => __('Tenant not found.'),
             ], Response::HTTP_NOT_FOUND);
         }
 
         if ($tenant->isSuspended() || ! $tenant->isActive()) {
             if (! $request->expectsJson() && ! $request->is('api/*')) {
-                return redirect()->route('portal.login')->withErrors(['email' => 'Clinic account is suspended or inactive.']);
+                return redirect()->route('portal.login')->withErrors(['email' => __('Clinic account is suspended or inactive.')]);
             }
 
             return new JsonResponse([
-                'message' => 'Tenant account suspended or inactive.',
+                'message' => __('Tenant account suspended or inactive.'),
             ], Response::HTTP_FORBIDDEN);
         }
 

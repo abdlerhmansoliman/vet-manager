@@ -15,7 +15,7 @@ class DeleteReproductiveVisitAction
     public function execute(ReproductiveVisit $visit): void
     {
         if ($visit->is_signed) {
-            throw new \DomainException('Reproductive visit is signed and locked (is_signed=true).');
+            throw new \DomainException(__('Reproductive visit is signed and locked (is_signed=true).'));
         }
 
         $case = $visit->reproductiveCase;

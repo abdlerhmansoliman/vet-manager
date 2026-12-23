@@ -29,19 +29,21 @@ class VerifyPinAction
 
         if (! $witness instanceof User) {
             throw ValidationException::withMessages([
-                'witness' => ['Witness staff member not found or is inactive.'],
+                'witness' => [__('Witness staff member not found or is inactive.')],
             ]);
         }
 
         if (! $witness->role->canWitnessControlledSubstances()) {
             throw ValidationException::withMessages([
-                'witness' => ["Staff member with role '{$witness->role->value}' is not authorized to witness controlled substances."],
+                'witness' => [__("Staff member with role ':role' is not authorized to witness controlled substances.", [
+                    'role' => $witness->role->value,
+                ])],
             ]);
         }
 
         if (! $witness->verifyPin($dto->pin)) {
             throw ValidationException::withMessages([
-                'pin' => ['Invalid witness verification PIN.'],
+                'pin' => [__('Invalid witness verification PIN.')],
             ]);
         }
 

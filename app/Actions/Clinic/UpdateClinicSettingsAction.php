@@ -100,6 +100,20 @@ class UpdateClinicSettingsAction
         if (array_key_exists('notify_on_visit_signed', $data)) {
             $settings->notify_on_visit_signed = (bool) $data['notify_on_visit_signed'];
         }
+        if (array_key_exists('notify_on_medication_due', $data)) {
+            $settings->notify_on_medication_due = (bool) $data['notify_on_medication_due'];
+        }
+        if (array_key_exists('medication_reminder_lead_minutes', $data)) {
+            $settings->medication_reminder_lead_minutes = (int) $data['medication_reminder_lead_minutes'];
+        }
+        if (array_key_exists('medication_reminder_times', $data) && is_array($data['medication_reminder_times'])) {
+            $times = array_values(array_unique(array_map(
+                static fn (mixed $time): string => trim((string) $time),
+                $data['medication_reminder_times']
+            )));
+            sort($times);
+            $settings->medication_reminder_times = $times;
+        }
 
         $settings->save();
 

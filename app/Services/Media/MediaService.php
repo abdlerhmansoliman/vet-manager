@@ -206,20 +206,20 @@ class MediaService
         $ext = strtolower((string) pathinfo($filename, PATHINFO_EXTENSION));
         if ($ext === '' || ! in_array($ext, self::ALLOWED_UPLOAD_EXTENSIONS, true)) {
             throw ValidationException::withMessages([
-                'filename' => ['Unsupported media file extension. Allowed: jpg, jpeg, png, webp, pdf.'],
+                'filename' => [__('Unsupported media file extension. Allowed: jpg, jpeg, png, webp, pdf.')],
             ]);
         }
 
         $effectiveContentType = $contentType ?: 'image/webp';
         if (! in_array($effectiveContentType, self::ALLOWED_UPLOAD_MIME_TYPES, true)) {
             throw ValidationException::withMessages([
-                'content_type' => ['Unsupported media content type.'],
+                'content_type' => [__('Unsupported media content type.')],
             ]);
         }
 
         if ($visitId !== null && $visitId !== '' && ! preg_match('/^[A-Za-z0-9_-]+$/', $visitId)) {
             throw ValidationException::withMessages([
-                'visit_id' => ['Invalid visit identifier format.'],
+                'visit_id' => [__('Invalid visit identifier format.')],
             ]);
         }
 
@@ -284,14 +284,14 @@ class MediaService
 
         if ($key === null || str_contains($key, '..') || ! str_starts_with($key, $expectedPrefix)) {
             throw ValidationException::withMessages([
-                'file_url' => ['The media file path does not belong to this tenant or case.'],
+                'file_url' => [__('The media file path does not belong to this tenant or case.')],
             ]);
         }
 
         $disk = Storage::disk($this->mediaDiskName());
         if (! $disk->exists($key)) {
             throw ValidationException::withMessages([
-                'file_url' => ['The uploaded media file does not exist in storage.'],
+                'file_url' => [__('The uploaded media file does not exist in storage.')],
             ]);
         }
 

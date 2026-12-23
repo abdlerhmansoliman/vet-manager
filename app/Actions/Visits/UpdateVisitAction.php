@@ -20,7 +20,7 @@ class UpdateVisitAction
     {
         if ($visit->is_signed) {
             throw ValidationException::withMessages([
-                'visit' => 'Clinical visit is signed and locked (is_signed=true). Modifications are strictly rejected.',
+                'visit' => __('Clinical visit is signed and locked (is_signed=true). Modifications are strictly rejected.'),
             ]);
         }
 

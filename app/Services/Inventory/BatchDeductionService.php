@@ -80,7 +80,7 @@ class BatchDeductionService
 
                     if ($existingMovements->first()->product_id !== $lockedProduct->id || bccomp($originalTotal, $doseAmountStr, 4) !== 0) {
                         throw ValidationException::withMessages([
-                            'idempotency_key' => ['Idempotency key was already used with a different product or quantity.'],
+                            'idempotency_key' => [__('Idempotency key was already used with a different product or quantity.')],
                         ]);
                     }
 
@@ -121,7 +121,12 @@ class BatchDeductionService
             if (! $allowNegativeBalance && $totalAvailableVO->comp($quantityVO) < 0) {
                 throw ValidationException::withMessages([
                     'dose_amount_base_units' => [
-                        "Insufficient stock for '{$lockedProduct->name}'. Available: {$totalAvailableVO->value()} {$lockedProduct->base_unit->value}, Requested: {$doseAmountStr} {$lockedProduct->base_unit->value}.",
+                        __("Insufficient stock for ':product'. Available: :available :unit, Requested: :requested :unit.", [
+                            'product' => $lockedProduct->name,
+                            'available' => $totalAvailableVO->value(),
+                            'unit' => $lockedProduct->base_unit->value,
+                            'requested' => $doseAmountStr,
+                        ]),
                     ],
                 ]);
             }
@@ -174,7 +179,11 @@ class BatchDeductionService
             if (! $allowNegativeBalance && $remainingToDeductVO->isPositive()) {
                 throw ValidationException::withMessages([
                     'dose_amount_base_units' => [
-                        "Insufficient unexpired batch stock to satisfy full deduction for '{$lockedProduct->name}'. Remaining: {$remainingToDeductVO->value()} {$lockedProduct->base_unit->value}.",
+                        __("Insufficient unexpired batch stock to satisfy full deduction for ':product'. Remaining: :remaining :unit.", [
+                            'product' => $lockedProduct->name,
+                            'remaining' => $remainingToDeductVO->value(),
+                            'unit' => $lockedProduct->base_unit->value,
+                        ]),
                     ],
                 ]);
             }

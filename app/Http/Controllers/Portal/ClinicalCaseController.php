@@ -6,15 +6,19 @@ namespace App\Http\Controllers\Portal;
 
 use App\Actions\Cases\OpenCaseAction;
 use App\Actions\Cases\UpdateCaseAction;
+use App\Enums\MedicationOrderStatus;
 use App\Enums\StaffRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Cases\OpenCaseRequest;
 use App\Http\Requests\Cases\UpdateCaseRequest;
 use App\Models\ClinicalCase;
+use App\Models\InventoryProduct;
+use App\Models\MedicationOrder;
 use App\Models\Patient;
 use App\Models\User;
 use App\Services\Cases\CaseSummaryService;
 use App\Services\Tenancy\TenantManager;
+use App\Transformers\MedicationOrderTransformer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -85,6 +89,14 @@ class ClinicalCaseController extends Controller
             'assignedVeterinarians:id,name,role',
             'diagnoses',
             'visits' => fn ($q) => $q->withCount('progressNotes')->orderByDesc('visit_date'),
+            'medicationOrders' => fn ($q) => $q->with([
+                'clinicalCase',
+                'product',
+                'prescribedBy',
+                'discontinuedBy',
+                'scheduledDoses.administeredBy',
+                'scheduledDoses.skippedBy',
+            ])->orderByDesc('created_at'),
         ]);
 
         $user = $request->user();
@@ -93,14 +105,49 @@ class ClinicalCaseController extends Controller
             || (($user?->hasPermission('cases.update_own') ?? false) && $isAssigned);
         $canCreateVisit = ($user?->hasPermission('visits.create_any') ?? false)
             || (($user?->hasPermission('visits.create_own') ?? false) && $isAssigned);
+        $canPrescribeMedication = ($user?->hasPermission('clinical.prescribe') ?? false) && $canEditCase;
+
+        $activePatientMedications = MedicationOrder::query()
+            ->where('patient_id', $case->patient_id)
+            ->where('status', MedicationOrderStatus::Active)
+            ->whereHas('clinicalCase')
+            ->with(['clinicalCase', 'product', 'prescribedBy', 'scheduledDoses'])
+            ->orderByDesc('created_at')
+            ->get()
+            ->map(function (MedicationOrder $order) use ($case): array {
+                $payload = MedicationOrderTransformer::item($order);
+                $payload['is_current_case'] = (string) $order->case_id === (string) $case->id;
+
+                return $payload;
+            })
+            ->values()
+            ->all();
+
+        $pharmacyProducts = InventoryProduct::query()
+            ->with('batches')
+            ->orderBy('name')
+            ->get()
+            ->filter(fn (InventoryProduct $p): bool => (float) $p->calculateTotalStock() > 0)
+            ->map(fn (InventoryProduct $p): array => [
+                'id' => $p->id,
+                'name' => $p->name,
+                'sku' => $p->sku,
+                'base_unit' => is_object($p->base_unit) ? $p->base_unit->value : (string) $p->base_unit,
+                'total_stock' => $p->calculateTotalStock(),
+            ])
+            ->values();
 
         return Inertia::render('Cases/Show', [
             'case' => $case,
             'patient' => $case->patient,
             'visits' => $case->visits,
             'diagnoses' => $case->diagnoses,
+            'medicationOrders' => MedicationOrderTransformer::items($case->medicationOrders),
+            'activePatientMedications' => $activePatientMedications,
+            'products' => $pharmacyProducts,
             'canEditCase' => $canEditCase,
             'canCreateVisit' => $canCreateVisit,
+            'canPrescribeMedication' => $canPrescribeMedication,
             'canAssignDoctor' => $user?->hasPermission('cases.assign_doctor') ?? false,
         ]);
     }

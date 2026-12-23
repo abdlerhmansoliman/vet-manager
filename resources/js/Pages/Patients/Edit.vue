@@ -156,6 +156,72 @@
                         </div>
                     </div>
 
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label for="ear_tag_id" class="block text-xs font-bold text-stone-700 uppercase tracking-wider">{{ $t('Ear Tag ID') }}</label>
+                            <input
+                                id="ear_tag_id"
+                                v-model="form.ear_tag_id"
+                                type="text"
+                                class="mt-1.5 w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-xs sm:text-sm text-stone-900 font-mono focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                            />
+                            <p v-if="form.errors.ear_tag_id" class="mt-1 text-xs text-rose-600 font-medium">{{ form.errors.ear_tag_id }}</p>
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between">
+                                <label for="age" class="block text-xs font-bold text-stone-700 uppercase tracking-wider">{{ $t('Age (Years)') }}</label>
+                                <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-stone-600 cursor-pointer">
+                                    <input v-model="form.is_approximate_age" type="checkbox" class="rounded border-stone-300 text-emerald-600 focus:ring-emerald-500" />
+                                    <span>{{ $t('Approximate') }}</span>
+                                </label>
+                            </div>
+                            <input
+                                id="age"
+                                v-model="form.age"
+                                type="number"
+                                min="0"
+                                max="100"
+                                class="mt-1.5 w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-xs sm:text-sm text-stone-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                            />
+                            <p v-if="form.errors.age" class="mt-1 text-xs text-rose-600 font-medium">{{ form.errors.age }}</p>
+                        </div>
+
+                        <div>
+                            <label for="coat_color_markings" class="block text-xs font-bold text-stone-700 uppercase tracking-wider">{{ $t('Coat Color & Markings') }}</label>
+                            <input
+                                id="coat_color_markings"
+                                v-model="form.coat_color_markings"
+                                type="text"
+                                class="mt-1.5 w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-xs sm:text-sm text-stone-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                            />
+                            <p v-if="form.errors.coat_color_markings" class="mt-1 text-xs text-rose-600 font-medium">{{ form.errors.coat_color_markings }}</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="history" class="block text-xs font-bold text-stone-700 uppercase tracking-wider">{{ $t('Medical History') }}</label>
+                            <textarea
+                                id="history"
+                                v-model="form.history"
+                                rows="2"
+                                class="mt-1.5 w-full rounded-xl border border-stone-300 px-3.5 py-2 text-xs sm:text-sm text-stone-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                            />
+                            <p v-if="form.errors.history" class="mt-1 text-xs text-rose-600 font-medium">{{ form.errors.history }}</p>
+                        </div>
+                        <div>
+                            <label for="notes" class="block text-xs font-bold text-stone-700 uppercase tracking-wider">{{ $t('General Notes') }}</label>
+                            <textarea
+                                id="notes"
+                                v-model="form.notes"
+                                rows="2"
+                                class="mt-1.5 w-full rounded-xl border border-stone-300 px-3.5 py-2 text-xs sm:text-sm text-stone-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                            />
+                            <p v-if="form.errors.notes" class="mt-1 text-xs text-rose-600 font-medium">{{ form.errors.notes }}</p>
+                        </div>
+                    </div>
+
                     <div class="p-4 rounded-xl bg-rose-50/60 border border-rose-200 space-y-1.5">
                         <label for="high_risk_allergies" class="block text-xs font-bold text-rose-900 uppercase tracking-wider">
                             {{ $t('High-Risk Allergies & Drug Adverse Reactions') }}
@@ -251,10 +317,15 @@ const form = useForm({
     breed: props.patient.breed || '',
     gender: props.patient.gender || 'unknown',
     date_of_birth: props.patient.date_of_birth ? props.patient.date_of_birth.substring(0, 10) : '',
+    age: props.patient.age ?? '',
+    is_approximate_age: Boolean(props.patient.is_approximate_age),
     current_weight_kg: props.patient.current_weight_kg || '',
     microchip_number: props.patient.microchip_number || '',
+    ear_tag_id: props.patient.ear_tag_id || '',
+    coat_color_markings: props.patient.coat_color_markings || '',
     high_risk_allergies: initialAllergies,
     status: props.patient.status || 'active',
+    history: props.patient.history || '',
     notes: props.patient.notes || '',
 });
 

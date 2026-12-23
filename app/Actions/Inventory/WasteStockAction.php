@@ -33,19 +33,19 @@ class WasteStockAction
 
             if (! $witness instanceof User) {
                 throw ValidationException::withMessages([
-                    'witness_id' => ['Specified witness user does not exist or is inactive.'],
+                    'witness_id' => [__('Specified witness user does not exist or is inactive.')],
                 ]);
             }
 
             if ($product->is_controlled && ($dto->witnessPin === null || $dto->witnessPin === '')) {
                 throw ValidationException::withMessages([
-                    'witness_pin' => ['Witness PIN is required for controlled substance transactions.'],
+                    'witness_pin' => [__('Witness PIN is required for controlled substance transactions.')],
                 ]);
             }
 
             if ($dto->witnessPin !== null && ! $witness->verifyPin($dto->witnessPin)) {
                 throw ValidationException::withMessages([
-                    'witness_pin' => ['Invalid witness PIN.'],
+                    'witness_pin' => [__('Invalid witness PIN.')],
                 ]);
             }
         }

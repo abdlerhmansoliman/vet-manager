@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Enums\CaseStatus;
 use App\Enums\CaseType;
+use App\Enums\MedicationOrderStatus;
 use App\Enums\PatientGender;
 use App\Enums\PatientStatus;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -103,6 +104,20 @@ class Patient extends Model
     public function doseAdministrations(): HasMany
     {
         return $this->hasMany(DoseAdministration::class, 'patient_id')
+            ->orderByDesc('created_at');
+    }
+
+    public function medicationOrders(): HasMany
+    {
+        return $this->hasMany(MedicationOrder::class, 'patient_id')
+            ->orderByDesc('created_at');
+    }
+
+    public function activeMedicationOrders(): HasMany
+    {
+        return $this->hasMany(MedicationOrder::class, 'patient_id')
+            ->where('status', MedicationOrderStatus::Active)
+            ->whereHas('clinicalCase')
             ->orderByDesc('created_at');
     }
 

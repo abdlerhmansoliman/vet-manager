@@ -26,7 +26,7 @@ class DeleteAccountAction
     {
         if (! Hash::check($password, $user->password)) {
             throw ValidationException::withMessages([
-                'password' => ['The provided password was incorrect.'],
+                'password' => [__('The provided password was incorrect.')],
             ]);
         }
 

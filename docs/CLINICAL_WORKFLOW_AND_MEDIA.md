@@ -144,6 +144,35 @@ The mobile app streams binary bytes directly to `upload_url`:
 - `route_administered` (string)
 - `administered_at` (timestamp)
 
+### `medication_orders` Table (Level 2 Case Medication Courses)
+- `id` (UUID, primary key)
+- `case_id` (UUID foreign key to `cases`)
+- `patient_id` (UUID foreign key to `patients`)
+- `product_id` (UUID foreign key to `inventory_products`)
+- `prescribed_by_user_id` (UUID foreign key to `users`)
+- `dose_amount_base_units` (decimal 12,4)
+- `route` (string, nullable)
+- `frequency` (enum: `once`, `q6h`, `q8h`, `q12h`, `q24h`, `q48h`)
+- `interval_hours`, `duration_days`, `total_doses` (unsigned small integers)
+- `started_at` (timestamp — anchored to Dose #1 administration time `T0`)
+- `status` (enum: `active`, `completed`, `discontinued`)
+- `discontinued_at`, `discontinued_by_user_id`, `discontinuation_reason`, `instructions`
+
+### `scheduled_doses` Table (MAR Schedule Rows)
+- `id` (UUID, primary key)
+- `medication_order_id` (UUID foreign key to `medication_orders`, cascade on delete)
+- `case_id`, `patient_id`, `product_id` (UUID foreign keys)
+- `sequence_number` (unsigned small integer)
+- `scheduled_at` (timestamp — `T0 + (sequence_number - 1) * interval_hours`)
+- `status` (enum: `pending`, `administered`, `skipped`, `cancelled`)
+- `dose_administration_id` (UUID nullable foreign key to `dose_administrations`; null until administered)
+- `administered_at`, `administered_by_user_id`, `skipped_at`, `skipped_by_user_id`, `skip_reason`, `reminder_sent_at`
+
+### `medication_reminder_logs` Table
+- `id` (UUID, primary key)
+- `user_id` (UUID foreign key to `users`)
+- `reminder_date` (date), `slot_time` (HH:MM), `sent_at` (timestamp) — prevents duplicate shift digest notifications.
+
 ### `sync_mutation_receipts` Table
 - `id` (UUID v7, primary key)
 - `tenant_id` (UUID foreign key)
@@ -232,8 +261,8 @@ The mobile app streams binary bytes directly to `upload_url`:
 
 ## 6. Bidirectional Sync Engine Parity
 
-- **Delta Pull (`GET /api/v1/sync/pull`)**:
-  - `SyncController.php` queries `visits` and other domain entities modified since `since` timestamp:
+  - **Delta Pull (`GET /api/v1/sync/pull`)**:
+    - `SyncController.php` queries `visits`, `medication_orders`, `scheduled_doses`, and other domain entities modified since `since` timestamp, and includes `clinic_settings` reminder configuration (`notify_on_medication_due`, `medication_reminder_lead_minutes`, `medication_reminder_times`).
     ```php
     'visits' => Visit::where('tenant_id', $tenantId)
         ->where('updated_at', '>', $since)

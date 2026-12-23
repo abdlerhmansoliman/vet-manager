@@ -11,7 +11,7 @@ class DeleteReproductiveCaseAction
     public function execute(ReproductiveCase $reproductiveCase): void
     {
         if ($reproductiveCase->visits()->where('is_signed', true)->exists()) {
-            throw new \DomainException('Cannot delete a reproductive case that contains signed visits.');
+            throw new \DomainException(__('Cannot delete a reproductive case that contains signed visits.'));
         }
 
         $reproductiveCase->visits()->delete();

@@ -26,7 +26,7 @@ class UpdatePatientAction
 
             if ($duplicate) {
                 throw ValidationException::withMessages([
-                    'microchip_number' => ['Another patient is already registered with this microchip number.'],
+                    'microchip_number' => [__('Another patient is already registered with this microchip number.')],
                 ]);
             }
         }

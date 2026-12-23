@@ -6,6 +6,8 @@ namespace App\Http\Controllers\Portal;
 
 use App\Actions\Patient\CreatePatientAction;
 use App\Actions\Patient\UpdatePatientAction;
+use App\Enums\MedicationOrderStatus;
+use App\Enums\ScheduledDoseStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Patient\CreatePatientRequest;
 use App\Http\Requests\Patient\UpdatePatientRequest;
@@ -161,7 +163,16 @@ class PatientController extends Controller
     {
         $patient->load([
             'client',
-            'cases' => fn ($q) => $q->withCount('visits')->with(['primaryVeterinarian', 'diagnoses'])->latest(),
+            'cases' => fn ($q) => $q->withCount([
+                'visits',
+                'scheduledDoses as pending_scheduled_doses_count' => fn ($sq) => $sq
+                    ->where('status', ScheduledDoseStatus::Pending->value)
+                    ->whereHas('medicationOrder', fn ($oq) => $oq->where('status', MedicationOrderStatus::Active->value)),
+                'scheduledDoses as overdue_scheduled_doses_count' => fn ($sq) => $sq
+                    ->where('status', ScheduledDoseStatus::Pending->value)
+                    ->where('scheduled_at', '<', now())
+                    ->whereHas('medicationOrder', fn ($oq) => $oq->where('status', MedicationOrderStatus::Active->value)),
+            ])->with(['primaryVeterinarian', 'diagnoses'])->latest(),
         ]);
 
         $identificationForms = $mediaService->getImagesForModel($patient)

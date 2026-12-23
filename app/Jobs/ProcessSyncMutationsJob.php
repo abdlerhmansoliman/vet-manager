@@ -4,12 +4,18 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Actions\Medications\AdministerScheduledDoseAction;
+use App\Actions\Medications\CreateMedicationOrderAction;
+use App\Actions\Medications\DiscontinueMedicationOrderAction;
+use App\Actions\Medications\SkipScheduledDoseAction;
 use App\Actions\Reproductive\RecalculateReproductiveCaseRollupAction;
 use App\Enums\StockMovementType;
 use App\Events\SyncBatchCompletedEvent;
 use App\Models\ClinicalCase;
 use App\Models\InventoryProduct;
+use App\Models\MedicationOrder;
 use App\Models\ReproductiveCase;
+use App\Models\ScheduledDose;
 use App\Models\User;
 use App\Notifications\CaseAssignedNotification;
 use App\Notifications\SyncMutationRejectedNotification;
@@ -19,10 +25,12 @@ use App\Services\Reproductive\GestationCalculator;
 use App\Services\Tenancy\TenantManager;
 use Carbon\Carbon;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class ProcessSyncMutationsJob implements ShouldQueue
 {
@@ -272,6 +280,8 @@ class ProcessSyncMutationsJob implements ShouldQueue
                                         'reproductive_visit', 'reproductive_visits' => $this->applyReproductiveVisitMutation($action, $targetId, $payload, $fallbackVetId, $existingClientIds, $existingPatientIds, $existingReproductiveCaseIds),
                                         'progress_note', 'progress_notes', 'clinical_progress_note', 'clinical_progress_notes' => $this->applyProgressNoteMutation($action, $targetId, $payload, $fallbackVetId, $existingClientIds, $existingPatientIds, $existingCaseIds, $existingVetIds),
                                         'dose', 'doses', 'dose_administration', 'dose_administrations' => $this->applyDoseMutation($action, $targetId, $payload, $fallbackVetId),
+                                        'medication_order', 'medication_orders' => $this->applyMedicationOrderMutation($action, $targetId, $payload, $fallbackVetId, $idempotencyKey),
+                                        'scheduled_dose', 'scheduled_doses' => $this->applyScheduledDoseMutation($action, $targetId, $payload, $fallbackVetId, $idempotencyKey),
                                         'species' => $this->applySpeciesMutation($action, $targetId, $payload),
                                         default => throw new \InvalidArgumentException("Unsupported entity type: {$entityType}"),
                                     };
@@ -1954,6 +1964,154 @@ class ProcessSyncMutationsJob implements ShouldQueue
                     allowNegativeBalance: true
                 );
             }
+        }
+    }
+
+    /**
+     * Apply offline medication_order mutations (create / discontinue).
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    private function applyMedicationOrderMutation(
+        string $action,
+        string $orderId,
+        array $payload,
+        string $fallbackVetId,
+        ?string $idempotencyKey,
+    ): void {
+        if (! Schema::connection('tenant')->hasTable('medication_orders')) {
+            return;
+        }
+
+        $actor = User::query()->find($this->userId) ?? User::query()->find($fallbackVetId);
+        if (! $actor instanceof User) {
+            throw new \DomainException('Authenticated actor not found for medication order mutation.');
+        }
+
+        $normalizedAction = strtolower($action);
+
+        try {
+            if (in_array($normalizedAction, ['create', 'upsert', 'update'], true)) {
+                if (MedicationOrder::query()->where('id', $orderId)->exists()) {
+                    return;
+                }
+
+                $caseId = (string) ($payload['case_id'] ?? '');
+                $case = ClinicalCase::query()->find($caseId);
+                if (! $case instanceof ClinicalCase) {
+                    throw new \DomainException("Clinical case [{$caseId}] not found for medication order.");
+                }
+
+                $this->assertCanManageCaseMedications($actor, $case);
+
+                $payload['id'] = $orderId;
+                app(CreateMedicationOrderAction::class)->execute(
+                    case: $case,
+                    actor: $actor,
+                    data: $payload,
+                    idempotencyKey: $idempotencyKey,
+                );
+
+                return;
+            }
+
+            if ($normalizedAction === 'discontinue') {
+                $order = MedicationOrder::query()->with('clinicalCase')->find($orderId);
+                if (! $order instanceof MedicationOrder) {
+                    throw new \DomainException("Medication order [{$orderId}] not found.");
+                }
+
+                if (! $order->clinicalCase instanceof ClinicalCase) {
+                    throw new \DomainException("Clinical case for medication order [{$orderId}] not found.");
+                }
+
+                $this->assertCanManageCaseMedications($actor, $order->clinicalCase);
+
+                $reason = trim((string) ($payload['reason'] ?? $payload['discontinuation_reason'] ?? 'Discontinued offline'));
+                app(DiscontinueMedicationOrderAction::class)->execute($order, $actor, $reason);
+
+                return;
+            }
+        } catch (ValidationException $e) {
+            $firstMessage = collect($e->errors())->flatten()->first() ?? $e->getMessage();
+            throw new \DomainException((string) $firstMessage, 0, $e);
+        } catch (ModelNotFoundException|\ValueError $e) {
+            throw new \DomainException($e->getMessage(), 0, $e);
+        }
+
+        throw new \InvalidArgumentException("Unsupported medication_order action: {$action}");
+    }
+
+    /**
+     * Apply offline scheduled_dose mutations (administer / skip).
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    private function applyScheduledDoseMutation(
+        string $action,
+        string $doseId,
+        array $payload,
+        string $fallbackVetId,
+        ?string $idempotencyKey,
+    ): void {
+        if (! Schema::connection('tenant')->hasTable('scheduled_doses')) {
+            return;
+        }
+
+        $actor = User::query()->find($this->userId) ?? User::query()->find($fallbackVetId);
+        if (! $actor instanceof User) {
+            throw new \DomainException('Authenticated actor not found for scheduled dose mutation.');
+        }
+
+        $dose = ScheduledDose::query()->with('clinicalCase')->find($doseId);
+        if (! $dose instanceof ScheduledDose) {
+            throw new \DomainException("Scheduled dose [{$doseId}] not found.");
+        }
+
+        if (! $dose->clinicalCase instanceof ClinicalCase) {
+            throw new \DomainException("Clinical case for scheduled dose [{$doseId}] not found.");
+        }
+
+        $this->assertCanManageCaseMedications($actor, $dose->clinicalCase);
+
+        $normalizedAction = strtolower($action);
+
+        try {
+            if ($normalizedAction === 'administer') {
+                app(AdministerScheduledDoseAction::class)->execute(
+                    scheduledDose: $dose,
+                    actor: $actor,
+                    data: $payload,
+                    idempotencyKey: $idempotencyKey,
+                );
+
+                return;
+            }
+
+            if ($normalizedAction === 'skip') {
+                $reason = trim((string) ($payload['reason'] ?? $payload['skip_reason'] ?? 'Skipped offline'));
+                app(SkipScheduledDoseAction::class)->execute($dose, $actor, $reason);
+
+                return;
+            }
+        } catch (ValidationException $e) {
+            $firstMessage = collect($e->errors())->flatten()->first() ?? $e->getMessage();
+            throw new \DomainException((string) $firstMessage, 0, $e);
+        } catch (ModelNotFoundException|\ValueError $e) {
+            throw new \DomainException($e->getMessage(), 0, $e);
+        }
+
+        throw new \InvalidArgumentException("Unsupported scheduled_dose action: {$action}");
+    }
+
+    private function assertCanManageCaseMedications(User $actor, ClinicalCase $case): void
+    {
+        if (! $actor->hasPermission('clinical.prescribe')) {
+            throw new \DomainException('Actor lacks clinical.prescribe permission.');
+        }
+
+        if (! $this->canUpdateAnyCase && ! ($this->canUpdateOwnCase && $case->isAssignedTo($actor))) {
+            throw new \DomainException('Actor is not authorized to manage medications for this clinical case.');
         }
     }
 

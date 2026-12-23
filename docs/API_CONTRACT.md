@@ -695,22 +695,20 @@ Allows legal corrective addenda without modifying original clinical notes.
 
 ## 5. Active Medications & High-Precision Dose Administration
 
-### 5.1 Prescribe Active Medication
+### 5.1 Prescribe Active Medication Course & Schedule (Clinic MAR)
 - **Method**: `POST`
-- **Path**: `/api/v1/cases/{id}/medications`
-- **Request Body**:
-```json
-{
-  "product_id": "018f4a20-8888-7000-8000-000000000020",
-  "prescribed_dose_amount": 2.5000,
-  "frequency": "q12h",
-  "route": "IV",
-  "start_date": "2026-10-13",
-  "end_date": "2026-10-16",
-  "special_instructions": "Dilute slowly in 20 ml sterile saline over 3 minutes."
-}
-```
-- **Response `201 Created`**: Returns created active medication record.
+- **Path**: `/api/v1/cases/{case}/medication-orders`
+- **Behavior**: Atomically creates a `MedicationOrder`, administers Dose #1 immediately (creating `DoseAdministration` + deducting FEFO inventory), and schedules remaining doses as `pending` anchored to `T0`.
+- **Supporting Endpoints**:
+  - `GET /api/v1/cases/{case}/medication-orders` (returns case courses + `active_patient_medications` across all cases)
+  - `GET /api/v1/patients/{patient}/active-medications`
+  - `POST /api/v1/medication-orders/{medicationOrder}/discontinue` (cancels remaining `pending` doses only)
+  - `POST /api/v1/scheduled-doses/{scheduledDose}/administer` (deducts stock and auto-completes order on last dose)
+  - `POST /api/v1/scheduled-doses/{scheduledDose}/skip` (marks skipped with reason, zero stock deduction)
+- **Clinic Settings Reminder Fields (`PUT/PATCH /api/v1/clinic/settings`)**:
+  - `notify_on_medication_due` (`boolean`, default `true`)
+  - `medication_reminder_lead_minutes` (`integer 1..120`, default `5`)
+  - `medication_reminder_times` (`array<string>` of `HH:MM`, max 6, default `["08:00", "18:00"]`)
 
 ---
 

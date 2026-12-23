@@ -217,7 +217,19 @@
                             </div>
                         </div>
 
-                        <div class="flex items-center space-x-2 rtl:space-x-reverse shrink-0">
+                        <div class="flex flex-wrap items-center gap-2 shrink-0">
+                            <span
+                                v-if="(c.overdue_scheduled_doses_count || 0) > 0"
+                                class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200"
+                            >
+                                {{ $t(':count overdue doses', { count: c.overdue_scheduled_doses_count }) }}
+                            </span>
+                            <span
+                                v-else-if="(c.pending_scheduled_doses_count || 0) > 0"
+                                class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200"
+                            >
+                                {{ $t(':count pending doses', { count: c.pending_scheduled_doses_count }) }}
+                            </span>
                             <StatusBadge :status="c.status" />
                             <Link
                                 :href="`/portal/cases/${c.id}`"

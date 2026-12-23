@@ -19,7 +19,7 @@ class SignClinicalProgressNoteAction
     {
         if ($note->is_signed) {
             throw ValidationException::withMessages([
-                'progress_note' => 'This clinical progress note has already been signed and legally finalized.',
+                'progress_note' => __('This clinical progress note has already been signed and legally finalized.'),
             ]);
         }
 
