@@ -9,6 +9,7 @@ use App\Actions\Clinic\UpdateClinicSettingsAction;
 use App\Actions\Clinic\UploadClinicLogoAction;
 use App\Enums\StaffRole;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\SetLocaleMiddleware;
 use App\Http\Requests\Clinic\UpdateClinicSettingsRequest;
 use App\Http\Requests\Clinic\UploadClinicLogoRequest;
 use App\Models\Tenant;
@@ -47,10 +48,34 @@ class SettingsController extends Controller
         ClinicSettings $settings,
         UpdateClinicSettingsAction $action
     ): RedirectResponse {
+        $previousDefaultLocale = $settings->default_locale;
         $tenant = $this->resolveTenant($request);
         $action->execute($tenant, $settings, $request->validated());
 
-        return back()->with('success', __('Clinic settings updated successfully.'));
+        $response = back()->with('success', __('Clinic settings updated successfully.'));
+
+        if (
+            $settings->default_locale !== $previousDefaultLocale
+            && in_array($settings->default_locale, SetLocaleMiddleware::SUPPORTED_LOCALES, true)
+        ) {
+            $request->session()->put('locale', $settings->default_locale);
+            app()->setLocale($settings->default_locale);
+            $response->withCookie(
+                cookie(
+                    SetLocaleMiddleware::COOKIE_NAME,
+                    $settings->default_locale,
+                    60 * 24 * 365,
+                    '/',
+                    null,
+                    null,
+                    false,
+                    false,
+                    'lax'
+                )
+            );
+        }
+
+        return $response;
     }
 
     public function uploadLogo(

@@ -55,7 +55,7 @@ createInertiaApp({
                 vueApp.mount(el);
                 mounted = true;
             }
-        }, 100);
+        }, 1500);
     },
     progress: {
         color: '#0D9488',

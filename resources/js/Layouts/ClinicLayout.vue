@@ -235,12 +235,13 @@ const isClinicMenuOpen = ref(false);
 const isUserMenuOpen = ref(false);
 const isMobileSidebarOpen = ref(false);
 
-const navigationItems = computed(() =>
-    sidebarItems.map((item) => ({
+const navigationItems = computed(() => {
+    void currentLocale.value;
+    return sidebarItems.map((item) => ({
         ...item,
         name: trans(item.labelKey),
-    }))
-);
+    }));
+});
 
 const isNavActive = (item) => {
     const url = page.url || '';
@@ -258,10 +259,13 @@ const switchClinic = (tenantId) => {
     router.post('/portal/switch-clinic', { tenant_id: tenantId });
 };
 
-const switchLocale = (lang) => {
-    const url = new URL(window.location.href);
-    url.searchParams.set('lang', lang);
-    router.visit(url.pathname + url.search, { preserveScroll: true, preserveState: true });
+const switchLocale = async (lang) => {
+    try {
+        await loadLanguageAsync(lang);
+    } catch (err) {
+        console.error('Failed to load language chunk:', err);
+    }
+    router.post('/locale', { locale: lang }, { preserveScroll: true });
 };
 
 const logout = () => {

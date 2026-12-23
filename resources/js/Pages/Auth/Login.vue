@@ -1,13 +1,39 @@
 <template>
     <div class="min-h-screen bg-[#FAF8F5] flex flex-col justify-center py-12 sm:px-6 lg:px-8 selection:bg-emerald-500 selection:text-white">
+        <div class="fixed top-4 end-4 z-20 flex items-center gap-1 rounded-xl bg-white/90 border border-stone-200 p-1 shadow-xs">
+            <button
+                type="button"
+                @click="switchLocale('ar')"
+                :class="[
+                    'px-2.5 py-1 rounded-lg text-xs font-bold transition',
+                    currentLocale === 'ar'
+                        ? 'bg-emerald-600 text-white'
+                        : 'text-stone-600 hover:bg-stone-100',
+                ]"
+            >
+                العربية
+            </button>
+            <button
+                type="button"
+                @click="switchLocale('en')"
+                :class="[
+                    'px-2.5 py-1 rounded-lg text-xs font-bold transition',
+                    currentLocale === 'en'
+                        ? 'bg-emerald-600 text-white'
+                        : 'text-stone-600 hover:bg-stone-100',
+                ]"
+            >
+                EN
+            </button>
+        </div>
         <div class="sm:mx-auto sm:w-full sm:max-w-md text-center">
             <div class="inline-flex w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 items-center justify-center text-white shadow-md mb-4">
                 <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4.5v15m7.5-7.5h-15" />
                 </svg>
             </div>
-            <h2 class="text-2xl sm:text-3xl font-extrabold text-stone-900 tracking-tight">VetManager Clinic Portal</h2>
-            <p class="mt-1.5 text-xs sm:text-sm text-stone-500">Dedicated Clinical Practice & Inpatient System</p>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-stone-900 tracking-tight">{{ $t('VetManager Clinic Portal') }}</h2>
+            <p class="mt-1.5 text-xs sm:text-sm text-stone-500">{{ $t('Dedicated Clinical Practice & Inpatient System') }}</p>
         </div>
 
         <div class="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4 sm:px-0">
@@ -20,13 +46,13 @@
                 <!-- STEP 1: EMAIL DISCOVERY -->
                 <div v-if="step === 1">
                     <div class="mb-5">
-                        <h3 class="text-sm font-bold text-stone-900">Sign in to your practice</h3>
-                        <p class="text-xs text-stone-500 mt-0.5">Enter your doctor or staff email to discover associated clinic tenants.</p>
+                        <h3 class="text-sm font-bold text-stone-900">{{ $t('Sign in to your practice') }}</h3>
+                        <p class="text-xs text-stone-500 mt-0.5">{{ $t('Enter your doctor or staff email to discover associated clinic tenants.') }}</p>
                     </div>
 
                     <form @submit.prevent="handleDiscover" class="space-y-4">
                         <div>
-                            <label for="email" class="block text-xs font-bold text-stone-700 uppercase tracking-wider">Email Address</label>
+                            <label for="email" class="block text-xs font-bold text-stone-700 uppercase tracking-wider">{{ $t('Email Address') }}</label>
                             <input
                                 id="email"
                                 v-model="discoverForm.email"
@@ -46,7 +72,7 @@
                             :disabled="discoverForm.processing"
                             class="w-full flex justify-center py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition active:scale-98 disabled:opacity-50"
                         >
-                            {{ discoverForm.processing ? 'Discovering Clinics...' : 'Continue with Email' }}
+                            {{ discoverForm.processing ? $t('Discovering Clinics...') : $t('Continue with Email') }}
                         </button>
                     </form>
                 </div>
@@ -55,17 +81,17 @@
                 <div v-else>
                     <div class="mb-4 flex items-center justify-between pb-3 border-b border-stone-100">
                         <div>
-                            <span class="text-[11px] text-stone-400 font-bold uppercase tracking-wider block">Identified Practitioner</span>
+                            <span class="text-[11px] text-stone-400 font-bold uppercase tracking-wider block">{{ $t('Identified Practitioner') }}</span>
                             <span class="text-xs font-bold text-stone-900">{{ discoverForm.email }}</span>
                         </div>
                         <button @click="resetDiscovery" class="text-xs font-semibold text-emerald-700 hover:underline">
-                            Change
+                            {{ $t('Change') }}
                         </button>
                     </div>
 
                     <div class="mb-4">
                         <label class="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-2">
-                            Select Clinic Practice
+                            {{ $t('Select Clinic Practice') }}
                         </label>
 
                         <div class="space-y-2">
@@ -98,7 +124,7 @@
                     <!-- Password form for selected clinic -->
                     <form @submit.prevent="handleLogin" class="space-y-4">
                         <div>
-                            <label for="password" class="block text-xs font-bold text-stone-700 uppercase tracking-wider">Account Password</label>
+                            <label for="password" class="block text-xs font-bold text-stone-700 uppercase tracking-wider">{{ $t('Account Password') }}</label>
                             <input
                                 id="password"
                                 v-model="loginForm.password"
@@ -119,7 +145,7 @@
                         <div class="flex items-center justify-between">
                             <label class="flex items-center text-xs text-stone-600">
                                 <input v-model="loginForm.remember" type="checkbox" class="rounded border-stone-300 text-emerald-600 focus:ring-emerald-500 me-2" />
-                                Remember this session
+                                {{ $t('Remember this session') }}
                             </label>
                         </div>
 
@@ -128,7 +154,7 @@
                             :disabled="loginForm.processing || !selectedClinic"
                             class="w-full flex justify-center py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition active:scale-98 disabled:opacity-50"
                         >
-                            {{ loginForm.processing ? 'Signing in...' : 'Sign In to ' + (selectedClinic?.name || 'Clinic') }}
+                            {{ loginForm.processing ? $t('Signing in...') : $t('Sign In to :clinic', { clinic: selectedClinic?.name || $t('Clinic') }) }}
                         </button>
                     </form>
                 </div>
@@ -138,8 +164,21 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
-import { useForm, router } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import { useForm, usePage, router } from '@inertiajs/vue3';
+import { loadLanguageAsync } from 'laravel-vue-i18n';
+
+const page = usePage();
+const currentLocale = computed(() => page.props.locale || 'en');
+
+const switchLocale = async (lang) => {
+    try {
+        await loadLanguageAsync(lang);
+    } catch (err) {
+        console.error('Failed to load language chunk:', err);
+    }
+    router.post('/locale', { locale: lang }, { preserveScroll: true });
+};
 
 const props = defineProps({
     step: {
