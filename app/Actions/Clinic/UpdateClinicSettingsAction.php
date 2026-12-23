@@ -103,6 +103,9 @@ class UpdateClinicSettingsAction
         if (array_key_exists('notify_on_medication_due', $data)) {
             $settings->notify_on_medication_due = (bool) $data['notify_on_medication_due'];
         }
+        if (array_key_exists('notify_on_care_plan_due', $data)) {
+            $settings->notify_on_care_plan_due = (bool) $data['notify_on_care_plan_due'];
+        }
         if (array_key_exists('medication_reminder_lead_minutes', $data)) {
             $settings->medication_reminder_lead_minutes = (int) $data['medication_reminder_lead_minutes'];
         }

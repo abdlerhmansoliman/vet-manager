@@ -1003,6 +1003,16 @@
                                 <span class="material-symbols-outlined text-[18px] text-[#00685f] group-hover:text-white" aria-hidden="true">radiology</span>
                                 <span>{{ $t('+ Imaging') }}</span>
                             </button>
+
+                            <button
+                                v-if="canEditCase"
+                                type="button"
+                                @click="isCareTaskModalOpen = true"
+                                class="col-span-2 h-11 rounded-xl bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-900 border border-emerald-200 font-bold flex items-center justify-center gap-1.5 transition-all shadow-2xs group"
+                            >
+                                <span class="material-symbols-outlined text-[18px] text-emerald-700 group-hover:text-white" aria-hidden="true">event_note</span>
+                                <span>{{ $t('+ Schedule Care Task / Follow-up') }}</span>
+                            </button>
                         </div>
                     </div>
 
@@ -1393,6 +1403,15 @@
                 </a>
             </div>
         </div>
+
+        <CareTaskModal
+            :show="isCareTaskModalOpen"
+            :fixed-case-id="cCase.id"
+            :clinic-services="clinicServices"
+            :clinic-staff="clinicStaff"
+            :currency="currency"
+            @close="isCareTaskModalOpen = false"
+        />
     </ClinicLayout>
 </template>
 
@@ -1405,6 +1424,7 @@ import TriageBadge from '@/Components/TriageBadge.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
 import MedicalAlertBanner from '@/Components/MedicalAlertBanner.vue';
 import ProductSelect from '@/Components/ProductSelect.vue';
+import CareTaskModal from '@/Components/CareTaskModal.vue';
 
 const props = defineProps({
     visit: {
@@ -1442,6 +1462,22 @@ const props = defineProps({
     canPrescribeMedication: {
         type: Boolean,
         default: true,
+    },
+    canEditCase: {
+        type: Boolean,
+        default: true,
+    },
+    clinicServices: {
+        type: Array,
+        default: () => [],
+    },
+    clinicStaff: {
+        type: Array,
+        default: () => [],
+    },
+    currency: {
+        type: String,
+        default: 'USD',
     },
     vitalHistory: {
         type: Array,
@@ -1536,6 +1572,7 @@ const saveSoap = () => {
 };
 
 // 2. Medication Administration (eMAR) Form
+const isCareTaskModalOpen = ref(false);
 const isDoseModalOpen = ref(false);
 const doseMode = ref('single');
 const doseForm = useForm({

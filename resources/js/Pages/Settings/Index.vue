@@ -285,6 +285,11 @@
                                 <span class="font-medium text-stone-800">{{ $t('Alert on Scheduled Medication Doses') }}</span>
                             </label>
 
+                            <label class="flex items-center gap-2.5 p-3 rounded-xl border border-stone-200 bg-stone-50/50 cursor-pointer">
+                                <input v-model="form.notify_on_care_plan_due" type="checkbox" :disabled="!canManageClinic" class="rounded border-stone-300 text-emerald-600 focus:ring-emerald-500" />
+                                <span class="font-medium text-stone-800">{{ $t('Alert on Daily Care Plan Tasks') }}</span>
+                            </label>
+
                             <div class="p-3 rounded-xl border border-stone-200 bg-stone-50/50 flex items-center justify-between gap-2">
                                 <span class="font-medium text-stone-800">{{ $t('Remind Before Dose (Minutes)') }}</span>
                                 <input v-model.number="form.medication_reminder_lead_minutes" type="number" min="1" max="120" :disabled="!canManageClinic" class="w-20 rounded-lg border border-stone-200 px-2 py-1 text-xs text-stone-900 font-mono" />
@@ -404,6 +409,7 @@ const buildFormData = (s) => ({
     notify_on_low_stock: s.notify_on_low_stock !== undefined ? Boolean(s.notify_on_low_stock) : true,
     notify_on_visit_signed: s.notify_on_visit_signed !== undefined ? Boolean(s.notify_on_visit_signed) : true,
     notify_on_medication_due: s.notify_on_medication_due !== undefined ? Boolean(s.notify_on_medication_due) : true,
+    notify_on_care_plan_due: s.notify_on_care_plan_due !== undefined ? Boolean(s.notify_on_care_plan_due) : true,
     medication_reminder_lead_minutes: Number(s.medication_reminder_lead_minutes ?? 5),
     medication_reminder_times: Array.isArray(s.medication_reminder_times) ? [...s.medication_reminder_times] : ['08:00', '18:00'],
 });

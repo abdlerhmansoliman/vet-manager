@@ -1230,3 +1230,21 @@ All endpoints require `X-Tenant-ID` and `Authorization: Bearer <token>`:
 - `POST /portal/clients/quick` — Inline modal JSON endpoint (`CreateClientRequest`) returning `201 Created` with `{ "client": { ... } }` for immediate selection in the Patient form.
 - `GET /portal/clients/{client}` — Renders Inertia `Clients/Show` with full contact details and linked patients.
 - `GET /portal/clients/{client}/edit` / `PUT /portal/clients/{client}` — Dedicated client edit page & update submission.
+
+---
+
+## Clinic Services & Clinical Care Plan Endpoints (`/api/v1/...` & `/portal/...`)
+
+- `GET /api/v1/clinic-services` — List clinic services catalog (`?active_only=1`, `?category=...`, `?search=...`).
+- `POST /api/v1/clinic-services` — Create a clinic service (`name`, `code`, `category`, `default_price`, `is_active`, `description`).
+- `PUT /api/v1/clinic-services/{clinicService}` — Update a clinic service.
+- `DELETE /api/v1/clinic-services/{clinicService}` — Soft-delete a clinic service.
+- `GET /api/v1/cases/{case}/care-tasks` — List care tasks under a clinical case.
+- `POST /api/v1/cases/{case}/care-tasks` — Schedule one or recurring (`once`, `daily`, `every_2_days`, `every_3_days`, `weekly`) care tasks under a case, snapshotting `unit_price` and `category`.
+- `POST /api/v1/care-tasks/{careTask}/complete` — Mark a pending care task completed (with optional `unit_price` override, `completion_notes`, `linked_visit_id`, or `start_visit`).
+- `POST /api/v1/care-tasks/{careTask}/reschedule` — Reschedule a pending care task (`due_date`, `due_time`).
+- `POST /api/v1/care-tasks/{careTask}/skip` — Skip a pending care task with required `reason`.
+- `POST /api/v1/care-tasks/{careTask}/cancel-series` — Cancel all remaining pending tasks sharing the same `recurrence_group_id`.
+- `GET /api/v1/clinical-plan` — Daily & Saturday–Friday weekly clinical plan aggregation (`?date=YYYY-MM-DD&scope=mine|all`).
+- `GET /api/v1/sync/pull` & `POST /api/v1/sync/push` — Includes `clinic_services` and `clinical_care_tasks` deltas and mutations (`create`, `complete`, `reschedule`, `skip`, `cancel_series`).
+- Web Portal Inertia routes: `/portal/clinical-plan` and `/portal/services`.

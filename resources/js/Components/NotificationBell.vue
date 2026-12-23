@@ -235,7 +235,7 @@ const iconClasses = (type) => {
     if (type === 'case_assigned' || type === 'patient_assigned') {
         return 'bg-emerald-100 text-emerald-700';
     }
-    if (type === 'medication_dose_due' || type === 'medication_shift_digest') {
+    if (type === 'medication_dose_due' || type === 'medication_shift_digest' || type === 'care_plan_daily_digest') {
         return 'bg-teal-100 text-teal-700';
     }
     if (type === 'low_stock' || type === 'batch_expiring_soon') {

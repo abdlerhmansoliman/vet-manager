@@ -8,6 +8,9 @@ use App\Http\Controllers\Api\V1\Auth\LogoutController;
 use App\Http\Controllers\Api\V1\Auth\MeController;
 use App\Http\Controllers\Api\V1\Auth\ResolveTenantsController;
 use App\Http\Controllers\Api\V1\Auth\VerifyPinController;
+use App\Http\Controllers\Api\V1\CarePlan\ClinicalCareTaskController;
+use App\Http\Controllers\Api\V1\CarePlan\ClinicalPlanController;
+use App\Http\Controllers\Api\V1\CarePlan\ClinicServiceController;
 use App\Http\Controllers\Api\V1\Cases\CaseDoseAdministrationController;
 use App\Http\Controllers\Api\V1\Cases\ClinicalCaseController;
 use App\Http\Controllers\Api\V1\Cases\ClinicalProgressNoteController;
@@ -160,6 +163,19 @@ Route::middleware('tenant')->group(function (): void {
             Route::post('/medication-orders/{medicationOrder}/discontinue', [MedicationOrderController::class, 'discontinue']);
             Route::post('/scheduled-doses/{scheduledDose}/administer', [ScheduledDoseController::class, 'administer']);
             Route::post('/scheduled-doses/{scheduledDose}/skip', [ScheduledDoseController::class, 'skip']);
+
+            // Daily & Weekly Clinical Plan + Service Catalog
+            Route::get('/clinical-plan', [ClinicalPlanController::class, 'index']);
+            Route::get('/clinic-services', [ClinicServiceController::class, 'index']);
+            Route::post('/clinic-services', [ClinicServiceController::class, 'store']);
+            Route::put('/clinic-services/{clinicService}', [ClinicServiceController::class, 'update']);
+            Route::delete('/clinic-services/{clinicService}', [ClinicServiceController::class, 'destroy']);
+            Route::get('/cases/{case}/care-tasks', [ClinicalCareTaskController::class, 'index']);
+            Route::post('/cases/{case}/care-tasks', [ClinicalCareTaskController::class, 'store']);
+            Route::post('/care-tasks/{careTask}/complete', [ClinicalCareTaskController::class, 'complete']);
+            Route::post('/care-tasks/{careTask}/reschedule', [ClinicalCareTaskController::class, 'reschedule']);
+            Route::post('/care-tasks/{careTask}/skip', [ClinicalCareTaskController::class, 'skip']);
+            Route::post('/care-tasks/{careTask}/cancel-series', [ClinicalCareTaskController::class, 'cancelSeries']);
 
             // Reproductive Module (Parallel Level 2 & Level 3 Track)
             Route::get('/patients/{patient}/reproductive-cases', [ReproductiveCaseController::class, 'forPatient']);

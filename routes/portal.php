@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Http\Controllers\Portal\AuthController;
 use App\Http\Controllers\Portal\ClientController;
 use App\Http\Controllers\Portal\ClinicalCaseController;
+use App\Http\Controllers\Portal\ClinicalPlanController;
+use App\Http\Controllers\Portal\ClinicServiceController;
 use App\Http\Controllers\Portal\DashboardController;
 use App\Http\Controllers\Portal\InventoryController;
 use App\Http\Controllers\Portal\MedicationScheduleController;
@@ -77,6 +79,19 @@ Route::middleware(['auth:web', 'tenant'])->group(function (): void {
     Route::post('/medication-orders/{medicationOrder}/discontinue', [MedicationScheduleController::class, 'discontinue'])->name('portal.medication-orders.discontinue');
     Route::post('/scheduled-doses/{scheduledDose}/administer', [MedicationScheduleController::class, 'administer'])->name('portal.scheduled-doses.administer');
     Route::post('/scheduled-doses/{scheduledDose}/skip', [MedicationScheduleController::class, 'skip'])->name('portal.scheduled-doses.skip');
+
+    // Daily & Weekly Clinical Plan + Service Catalog
+    Route::get('/clinical-plan', [ClinicalPlanController::class, 'index'])->name('portal.clinical-plan.index');
+    Route::post('/cases/{case}/care-tasks', [ClinicalPlanController::class, 'storeTask'])->name('portal.cases.care-tasks.store');
+    Route::post('/care-tasks/{careTask}/complete', [ClinicalPlanController::class, 'completeTask'])->name('portal.care-tasks.complete');
+    Route::post('/care-tasks/{careTask}/reschedule', [ClinicalPlanController::class, 'rescheduleTask'])->name('portal.care-tasks.reschedule');
+    Route::post('/care-tasks/{careTask}/skip', [ClinicalPlanController::class, 'skipTask'])->name('portal.care-tasks.skip');
+    Route::post('/care-tasks/{careTask}/cancel-series', [ClinicalPlanController::class, 'cancelSeries'])->name('portal.care-tasks.cancel-series');
+
+    Route::get('/services', [ClinicServiceController::class, 'index'])->name('portal.services.index');
+    Route::post('/services', [ClinicServiceController::class, 'store'])->name('portal.services.store');
+    Route::put('/services/{clinicService}', [ClinicServiceController::class, 'update'])->name('portal.services.update');
+    Route::delete('/services/{clinicService}', [ClinicServiceController::class, 'destroy'])->name('portal.services.destroy');
 
     // Level 3: Clinical Visits (Exclusive Workspace for SOAP, eMAR Dosing & MinIO S3 Media)
     Route::get('/visits/create', [VisitController::class, 'create'])->name('portal.visits.create');

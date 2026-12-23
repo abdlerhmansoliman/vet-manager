@@ -113,6 +113,13 @@ class Patient extends Model
             ->orderByDesc('created_at');
     }
 
+    public function careTasks(): HasMany
+    {
+        return $this->hasMany(ClinicalCareTask::class, 'patient_id')
+            ->orderBy('due_date')
+            ->orderBy('due_time');
+    }
+
     public function activeMedicationOrders(): HasMany
     {
         return $this->hasMany(MedicationOrder::class, 'patient_id')

@@ -17,3 +17,7 @@ Schedule::command('inventory:check-expiring-batches')
 Schedule::command('medications:send-reminders')
     ->everyMinute()
     ->withoutOverlapping();
+
+Schedule::command('care-plan:send-reminders')
+    ->everyMinute()
+    ->withoutOverlapping();

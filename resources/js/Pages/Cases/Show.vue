@@ -169,6 +169,21 @@
                         {{ pendingDosesCount }}
                     </span>
                 </button>
+                <button
+                    type="button"
+                    @click="activeTab = 'care_plan'"
+                    class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2"
+                    :class="activeTab === 'care_plan' ? 'bg-emerald-600 text-white shadow-2xs' : 'bg-white text-stone-600 hover:bg-stone-100 border border-stone-200'"
+                >
+                    <span>{{ $t('Care Plan') }}</span>
+                    <span
+                        v-if="pendingCareTasksCount > 0"
+                        class="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-extrabold"
+                        :class="activeTab === 'care_plan' ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-800'"
+                    >
+                        {{ pendingCareTasksCount }}
+                    </span>
+                </button>
             </div>
 
             <!-- LEVEL 2 EXCLUSIVE CONTENT: VISITS TIMELINE AS COMPACT TILES -->
@@ -225,6 +240,70 @@
                 :open-visits="openVisits"
                 :can-prescribe-medication="canPrescribeMedication"
             />
+
+            <!-- LEVEL 2 CARE PLAN TAB -->
+            <div v-show="activeTab === 'care_plan'" class="bg-white rounded-2xl border border-stone-200 p-6 shadow-2xs space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-stone-100">
+                    <div>
+                        <h2 class="text-base font-bold text-stone-900">{{ $t('Scheduled Care & Follow-up Tasks') }}</h2>
+                        <p class="text-xs text-stone-500 mt-0.5">{{ $t('Procedures and rechecks scheduled for this clinical case.') }}</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <Link
+                            href="/portal/clinical-plan"
+                            class="px-3 py-1.5 rounded-xl text-xs font-bold text-stone-700 bg-stone-100 hover:bg-stone-200 transition"
+                        >
+                            {{ $t('Open Full Clinical Plan') }}
+                        </Link>
+                        <button
+                            v-if="canEditCase"
+                            type="button"
+                            @click="isCareTaskModalOpen = true"
+                            class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition"
+                        >
+                            + {{ $t('Schedule Care Task') }}
+                        </button>
+                    </div>
+                </div>
+
+                <div v-if="careTasks.length === 0" class="py-10 text-center text-xs text-stone-500">
+                    {{ $t('No care tasks scheduled for this case yet.') }}
+                </div>
+                <div v-else class="divide-y divide-stone-100">
+                    <div
+                        v-for="task in careTasks"
+                        :key="task.id"
+                        class="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs"
+                    >
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="font-bold text-stone-900">{{ task.title }}</span>
+                                <span class="font-mono text-stone-600">{{ task.due_date }}</span>
+                                <span v-if="task.due_time" class="font-mono text-stone-500">{{ task.due_time }}</span>
+                                <span class="px-2 py-0.5 rounded bg-stone-100 text-stone-700 font-mono font-bold">
+                                    {{ Number(task.unit_price) > 0 ? `${task.unit_price} ${currency}` : $t('Free / Included') }}
+                                </span>
+                            </div>
+                            <p v-if="task.notes" class="text-stone-500 mt-0.5">{{ task.notes }}</p>
+                        </div>
+                        <span
+                            class="px-2.5 py-1 rounded-lg text-[11px] font-bold self-start sm:self-auto"
+                            :class="task.status === 'completed' ? 'bg-emerald-100 text-emerald-800' : task.status === 'skipped' ? 'bg-stone-200 text-stone-700' : task.status === 'cancelled' ? 'bg-stone-100 text-stone-400' : 'bg-amber-100 text-amber-800'"
+                        >
+                            {{ $t(task.status.charAt(0).toUpperCase() + task.status.slice(1)) }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <CareTaskModal
+                :show="isCareTaskModalOpen"
+                :fixed-case-id="cCase.id"
+                :clinic-services="clinicServices"
+                :clinic-staff="clinicStaff"
+                :currency="currency"
+                @close="isCareTaskModalOpen = false"
+            />
         </div>
     </ClinicLayout>
 </template>
@@ -239,6 +318,7 @@ import StatusBadge from '@/Components/StatusBadge.vue';
 import VisitCard from '@/Components/VisitCard.vue';
 import MedicalAlertBanner from '@/Components/MedicalAlertBanner.vue';
 import MedicationSchedulePanel from '@/Components/MedicationSchedulePanel.vue';
+import CareTaskModal from '@/Components/CareTaskModal.vue';
 
 const props = defineProps({
     case: {
@@ -264,6 +344,22 @@ const props = defineProps({
     medicationOrders: {
         type: Array,
         default: () => [],
+    },
+    careTasks: {
+        type: Array,
+        default: () => [],
+    },
+    clinicServices: {
+        type: Array,
+        default: () => [],
+    },
+    clinicStaff: {
+        type: Array,
+        default: () => [],
+    },
+    currency: {
+        type: String,
+        default: 'USD',
     },
     activePatientMedications: {
         type: Array,
@@ -293,9 +389,11 @@ const props = defineProps({
 
 const cCase = computed(() => props.clinicalCase || props.case || {});
 const activeTab = ref('visits');
+const isCareTaskModalOpen = ref(false);
 const openVisits = computed(() => props.visits.filter((v) => !v.is_signed));
 const pendingDosesCount = computed(() => props.medicationOrders.reduce((sum, o) => sum + (Number(o.pending_count) || 0), 0));
 const overdueDosesCount = computed(() => props.medicationOrders.reduce((sum, o) => sum + (Number(o.overdue_count) || 0), 0));
+const pendingCareTasksCount = computed(() => props.careTasks.filter((t) => t.status === 'pending').length);
 
 const CASE_TYPE_MAP = {
     outpatient: 'Outpatient',

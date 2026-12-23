@@ -116,6 +116,12 @@ class SyncController extends Controller
         $scheduledDoses = DB::getSchemaBuilder()->hasTable('scheduled_doses')
             ? $fetchDeltas('scheduled_doses')
             : collect();
+        $clinicServices = DB::getSchemaBuilder()->hasTable('clinic_services')
+            ? $fetchDeltas('clinic_services')
+            : collect();
+        $careTasks = DB::getSchemaBuilder()->hasTable('clinical_care_tasks')
+            ? $fetchDeltas('clinical_care_tasks')
+            : collect();
 
         $hasMore = $clients->count() >= $limit
             || $patients->count() >= $limit
@@ -130,7 +136,9 @@ class SyncController extends Controller
             || $batches->count() >= $limit
             || $containers->count() >= $limit
             || $medicationOrders->count() >= $limit
-            || $scheduledDoses->count() >= $limit;
+            || $scheduledDoses->count() >= $limit
+            || $clinicServices->count() >= $limit
+            || $careTasks->count() >= $limit;
 
         $notes = $notesRaw->map(function ($note): array {
             $arr = (array) $note;
@@ -142,7 +150,7 @@ class SyncController extends Controller
         });
 
         $maxUpdatedAt = null;
-        $collections = [$clients, $patients, $species, $cases, $visits, $reproductiveCases, $reproductiveVisits, $notesRaw, $doses, $products, $batches, $containers, $medicationOrders, $scheduledDoses];
+        $collections = [$clients, $patients, $species, $cases, $visits, $reproductiveCases, $reproductiveVisits, $notesRaw, $doses, $products, $batches, $containers, $medicationOrders, $scheduledDoses, $clinicServices, $careTasks];
 
         foreach ($collections as $collection) {
             if ($collection->isNotEmpty()) {
@@ -187,6 +195,8 @@ class SyncController extends Controller
                 'inventory_containers' => $containers,
                 'medication_orders' => $medicationOrders,
                 'scheduled_doses' => $scheduledDoses,
+                'clinic_services' => $clinicServices,
+                'clinical_care_tasks' => $careTasks,
             ],
         ]);
     }
