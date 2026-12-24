@@ -6,10 +6,12 @@ namespace App\Http\Controllers\Portal;
 
 use App\Actions\Auth\ResolveTenantsAction;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\SetLocaleMiddleware;
 use App\Models\Tenant;
 use App\Models\TenantStaffLookup;
 use App\Models\User;
 use App\Services\Tenancy\TenantManager;
+use App\Settings\ClinicSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -148,10 +150,18 @@ class AuthController extends Controller
         $request->session()->regenerate();
         $request->session()->put('active_tenant_id', $tenant->id);
 
-        return redirect()->intended(route('portal.dashboard'))->with(
+        /** @var User $authenticatedUser */
+        $authenticatedUser = Auth::guard('web')->user();
+        $cookieLocale = $this->syncLocaleAfterAuth($request, $authenticatedUser);
+
+        $response = redirect()->intended(route('portal.dashboard'))->with(
             'success',
-            __('Welcome back, :name.', ['name' => Auth::guard('web')->user()->name])
+            __('Welcome back, :name.', ['name' => $authenticatedUser->name])
         );
+
+        return $cookieLocale !== null
+            ? $response->withCookie(cookie(SetLocaleMiddleware::COOKIE_NAME, $cookieLocale, 60 * 24 * 365, '/', null, null, false, false, 'lax'))
+            : $response;
     }
 
     /**
@@ -200,10 +210,67 @@ class AuthController extends Controller
         Auth::guard('web')->login($targetUser);
         $request->session()->put('active_tenant_id', $targetTenant->id);
 
-        return redirect()->route('portal.dashboard')->with(
+        $cookieLocale = $this->syncLocaleAfterAuth($request, $targetUser);
+
+        $response = redirect()->route('portal.dashboard')->with(
             'success',
             __('Switched active practice to :clinic.', ['clinic' => $targetTenant->name])
         );
+
+        return $cookieLocale !== null
+            ? $response->withCookie(cookie(SetLocaleMiddleware::COOKIE_NAME, $cookieLocale, 60 * 24 * 365, '/', null, null, false, false, 'lax'))
+            : $response;
+    }
+
+    /**
+     * Synchronize the user's persisted DB locale, browser cookie/session, and clinic default locale.
+     */
+    private function syncLocaleAfterAuth(Request $request, User $user): ?string
+    {
+        $explicit = $request->cookie(SetLocaleMiddleware::COOKIE_NAME)
+            ?? ($request->hasSession() ? $request->session()->get('locale') : null);
+        $hasExplicit = is_string($explicit) && in_array($explicit, SetLocaleMiddleware::SUPPORTED_LOCALES, true);
+
+        $userLocale = is_string($user->locale) && in_array($user->locale, SetLocaleMiddleware::SUPPORTED_LOCALES, true)
+            ? $user->locale
+            : null;
+
+        if ($userLocale !== null && ! $hasExplicit) {
+            if ($request->hasSession()) {
+                $request->session()->put('locale', $userLocale);
+            }
+            app()->setLocale($userLocale);
+
+            return $userLocale;
+        }
+
+        if ($userLocale === null && $hasExplicit) {
+            $user->forceFill(['locale' => $explicit])->save();
+            if ($request->hasSession()) {
+                $request->session()->put('locale', $explicit);
+            }
+            app()->setLocale($explicit);
+
+            return $explicit;
+        }
+
+        if ($userLocale === null && ! $hasExplicit) {
+            try {
+                $clinicDefault = app(ClinicSettings::class)->default_locale;
+                if (is_string($clinicDefault) && in_array($clinicDefault, SetLocaleMiddleware::SUPPORTED_LOCALES, true)) {
+                    if ($request->hasSession()) {
+                        $request->session()->put('locale', $clinicDefault);
+                    }
+                    app()->setLocale($clinicDefault);
+
+                    return $clinicDefault;
+                }
+            } catch (\Throwable) {
+                // ClinicSettings may not be seeded in minimal test fixtures
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -211,11 +278,19 @@ class AuthController extends Controller
      */
     public function destroy(Request $request): RedirectResponse
     {
+        $preferredLocale = $request->session()->get('locale')
+            ?? $request->cookie(SetLocaleMiddleware::COOKIE_NAME);
+
         Auth::guard('web')->logout();
 
         $request->session()->forget('active_tenant_id');
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
+        if (is_string($preferredLocale) && in_array($preferredLocale, SetLocaleMiddleware::SUPPORTED_LOCALES, true)) {
+            $request->session()->put('locale', $preferredLocale);
+            app()->setLocale($preferredLocale);
+        }
 
         $this->tenantManager->reset();
 

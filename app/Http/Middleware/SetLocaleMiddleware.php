@@ -19,6 +19,16 @@ class SetLocaleMiddleware
     public const SUPPORTED_LOCALES = ['en', 'ar'];
 
     /**
+     * Persistent cookie name storing the user's chosen UI locale.
+     */
+    public const COOKIE_NAME = 'vetmanager_locale';
+
+    /**
+     * Cookie lifetime in minutes (1 year).
+     */
+    private const COOKIE_LIFETIME_MINUTES = 60 * 24 * 365;
+
+    /**
      * Default fallback locale.
      */
     public const DEFAULT_LOCALE = 'en';
@@ -30,7 +40,8 @@ class SetLocaleMiddleware
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $locale = $this->determineLocale($request);
+        $persistCookie = false;
+        $locale = $this->determineLocale($request, $persistCookie);
 
         App::setLocale($locale);
 
@@ -38,13 +49,29 @@ class SetLocaleMiddleware
 
         $response->headers->set('Content-Language', $locale);
 
+        if ($persistCookie && ! $request->is('api/*')) {
+            $response->headers->setCookie(
+                cookie(
+                    self::COOKIE_NAME,
+                    $locale,
+                    self::COOKIE_LIFETIME_MINUTES,
+                    '/',
+                    null,
+                    null,
+                    false,
+                    false,
+                    'lax'
+                )
+            );
+        }
+
         return $response;
     }
 
     /**
-     * Determine preferred locale from query parameter or Accept-Language header.
+     * Determine preferred locale from query parameter, session, persistent cookie, or Accept-Language header.
      */
-    private function determineLocale(Request $request): string
+    private function determineLocale(Request $request, bool &$persistCookie): string
     {
         // 1. Explicit query parameter override
         $explicit = $request->query('lang') ?? $request->query('locale');
@@ -53,6 +80,7 @@ class SetLocaleMiddleware
             if ($request->hasSession()) {
                 $request->session()->put('locale', $lang);
             }
+            $persistCookie = true;
 
             return $lang;
         }
@@ -61,11 +89,25 @@ class SetLocaleMiddleware
         if ($request->hasSession() && $request->session()->has('locale')) {
             $sessionLocale = (string) $request->session()->get('locale');
             if (in_array($sessionLocale, self::SUPPORTED_LOCALES, true)) {
+                if ($request->cookie(self::COOKIE_NAME) !== $sessionLocale) {
+                    $persistCookie = true;
+                }
+
                 return $sessionLocale;
             }
         }
 
-        // 3. Accept-Language header
+        // 3. Persistent browser cookie preference (survives session expiry & logout)
+        $cookieLocale = $request->cookie(self::COOKIE_NAME);
+        if (is_string($cookieLocale) && in_array($cookieLocale, self::SUPPORTED_LOCALES, true)) {
+            if ($request->hasSession()) {
+                $request->session()->put('locale', $cookieLocale);
+            }
+
+            return $cookieLocale;
+        }
+
+        // 4. Accept-Language header
         $header = $request->header('Accept-Language');
         if ($header !== null && $header !== '') {
             $parsed = $this->parseAcceptLanguage($header);

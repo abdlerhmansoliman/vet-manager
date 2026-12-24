@@ -1248,3 +1248,11 @@ All endpoints require `X-Tenant-ID` and `Authorization: Bearer <token>`:
 - `GET /api/v1/clinical-plan` — Daily & Saturday–Friday weekly clinical plan aggregation (`?date=YYYY-MM-DD&scope=mine|all`).
 - `GET /api/v1/sync/pull` & `POST /api/v1/sync/push` — Includes `clinic_services` and `clinical_care_tasks` deltas and mutations (`create`, `complete`, `reschedule`, `skip`, `cancel_series`).
 - Web Portal Inertia routes: `/portal/clinical-plan` and `/portal/services`.
+
+---
+
+## Locale Persistence Endpoints (Web & Mobile Cross-Device)
+
+- `POST /locale` — Web endpoint (`LocaleController@update`) accepting `{ "locale": "en" | "ar" }`; persists in session, 1-year `vetmanager_locale` browser cookie, and `users.locale` when authenticated.
+- `PATCH /api/v1/auth/locale` — Authenticated mobile/API endpoint (`UpdateLocaleController`) accepting `{ "locale": "en" | "ar" }`; persists `users.locale` in tenant DB and returns `{ "locale": "...", "user": { ... } }`.
+- `GET /api/v1/auth/me` & `POST /api/v1/auth/login` — Return `user.locale` (`"en" | "ar" | null`) for cross-device hydration.

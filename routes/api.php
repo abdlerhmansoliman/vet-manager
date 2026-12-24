@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\Auth\LoginController;
 use App\Http\Controllers\Api\V1\Auth\LogoutController;
 use App\Http\Controllers\Api\V1\Auth\MeController;
 use App\Http\Controllers\Api\V1\Auth\ResolveTenantsController;
+use App\Http\Controllers\Api\V1\Auth\UpdateLocaleController;
 use App\Http\Controllers\Api\V1\Auth\VerifyPinController;
 use App\Http\Controllers\Api\V1\CarePlan\ClinicalCareTaskController;
 use App\Http\Controllers\Api\V1\CarePlan\ClinicalPlanController;
@@ -73,6 +74,7 @@ Route::middleware('tenant')->group(function (): void {
         // Authenticated Tenant Routes
         Route::middleware(['auth:sanctum', 'tenant.token'])->group(function (): void {
             Route::get('/auth/me', MeController::class);
+            Route::patch('/auth/locale', UpdateLocaleController::class);
             Route::post('/auth/logout', LogoutController::class);
             Route::post('/auth/verify-pin', VerifyPinController::class);
             Route::delete('/auth/account', DeleteAccountController::class);

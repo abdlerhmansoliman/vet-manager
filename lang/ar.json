@@ -1230,5 +1230,21 @@
     "Clinical case not found for care task.": "الحالة السريرية غير موجودة لمهمة المتابعة.",
     "Care task not found.": "مهمة المتابعة غير موجودة.",
     "Clinical case for care task not found.": "الحالة السريرية لمهمة المتابعة غير موجودة.",
-    "Actor is not authorized to manage care tasks for this clinical case.": "المستخدم غير مخول بإدارة مهام المتابعة لهذه الحالة السريرية."
+    "Actor is not authorized to manage care tasks for this clinical case.": "المستخدم غير مخول بإدارة مهام المتابعة لهذه الحالة السريرية.",
+    "VetManager Clinic Portal": "بوابة عيادة VetManager",
+    "Dedicated Clinical Practice & Inpatient System": "نظام متكامل لإدارة العيادات البيطرية والحالات السريرية",
+    "Sign in to your practice": "تسجيل الدخول إلى عيادتك",
+    "Enter your doctor or staff email to discover associated clinic tenants.": "أدخل بريدك الإلكتروني كطبيب أو موظف لاكتشاف العيادات المرتبطة بحسابك.",
+    "Email Address": "البريد الإلكتروني",
+    "Discovering Clinics...": "جاري البحث عن العيادات...",
+    "Continue with Email": "المتابعة بالبريد الإلكتروني",
+    "Identified Practitioner": "الممارس المحدّد",
+    "Change": "تغيير",
+    "Select Clinic Practice": "اختر العيادة",
+    "Account Password": "كلمة المرور",
+    "Remember me": "تذكرني",
+    "Remember this session": "تذكر هذه الجلسة",
+    "Signing in...": "جاري تسجيل الدخول...",
+    "Sign In to :clinic": "تسجيل الدخول إلى :clinic",
+    "Clinic": "العيادة"
 }

@@ -177,7 +177,7 @@ All three levels MUST support complete editing without violating medical record 
 
 ## 4. Continuous Documentation & Roadmap Synchronization
 Whenever ANY modification is made to the backend or mobile codebase:
-- All related `.md` documentation files (`AGENTS.md`, `docs/CLINICAL_WORKFLOW_AND_MEDIA.md`, `docs/API_CONTRACT.md`, `CLINICAL_WORKFLOW_ARCHITECTURE.md`, `MOBILE_TASKS.md`, `walkthrough.md`) MUST be updated immediately in the same task.
+- All related `.md` documentation files (`AGENTS.md`, `docs/tasks/`, `docs/CLINICAL_WORKFLOW_AND_MEDIA.md`, `docs/API_CONTRACT.md`, `CLINICAL_WORKFLOW_ARCHITECTURE.md`, `MOBILE_TASKS.md`, `walkthrough.md`) MUST be updated immediately in the same task.
 - Zero undocumented APIs, schemas, or architectural shifts are allowed.
 
 ## 5. Mandatory Automated Testing (Zero Untested Code)
@@ -206,5 +206,11 @@ Agents MUST **NEVER** push directly to `main` on the Backend repository (`/home/
 - Always switch to `main` and pull the latest changes first (`git checkout main && git pull origin main`).
 - Create a dedicated feature/fix branch from `main` (e.g., `feat/...` or `fix/...`) before committing any backend/web work.
 - Push only the feature/fix branch to `origin` (`git push origin <branch-name>`) and let the user review and merge via Pull Request.
+
+## 8. Dedicated Per-Feature Task Specification (`.md`) Before Implementation
+- Applies to **new features** (not bug fixes).
+- Right after finishing requirements discussion with the user and agreeing on the design (and **before** starting implementation), create a dedicated, standalone `.md` file for that feature under `docs/tasks/<feature-slug>.md` and register it in `docs/tasks/README.md`.
+- The file MUST capture the agreed scope, architectural decisions, DB schema, API & sync contracts, Web/Mobile UI changes, localization keys, and test scenarios.
+- Update the same file upon completion with final verification results and branch/PR metadata—never cram multiple features into a single monolithic task file.
 
 

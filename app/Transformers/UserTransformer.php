@@ -21,6 +21,7 @@ class UserTransformer extends Transformer
             'role' => $item->role->value,
             'phone' => $item->phone,
             'is_active' => $item->is_active,
+            'locale' => $item->locale,
             'profile' => $item->relationLoaded('profile') && $item->profile
                 ? VeterinarianProfileTransformer::item($item->profile)
                 : null,

@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Landlord;
 
 use App\Actions\Landlord\LandlordLoginAction;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\SetLocaleMiddleware;
 use App\Http\Requests\Landlord\LandlordLoginRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -54,10 +55,18 @@ class AuthController extends Controller
      */
     public function destroy(Request $request): RedirectResponse
     {
+        $preferredLocale = $request->session()->get('locale')
+            ?? $request->cookie(SetLocaleMiddleware::COOKIE_NAME);
+
         Auth::guard('landlord')->logout();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
+        if (is_string($preferredLocale) && in_array($preferredLocale, SetLocaleMiddleware::SUPPORTED_LOCALES, true)) {
+            $request->session()->put('locale', $preferredLocale);
+            app()->setLocale($preferredLocale);
+        }
 
         return redirect()->route('landlord.login')->with(
             'success',

@@ -1,0 +1,13 @@
+# VetManager — Tasks Documentation Index
+
+> [!NOTE]
+> Every feature or fix task has its own dedicated `.md` file under `docs/tasks/` instead of appending all tasks into a single monolithic document.
+
+| Task | Trello Card | Status | Backend Branch / PR | Mobile Branch / Part | Documentation |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Medication Courses & Scheduled Doses (MAR)** | `#12` (`6b2ad4e3250e52e52c283b73`) | Merged | `feat/medication-schedule` (PR #18) | `main` (Part 18) | [medication-schedule-mar.md](./medication-schedule-mar.md) |
+| **Daily & Weekly Clinical Plan + Clinic Services** | `#13` (`6b2ad4e4848e60846e381a8f`) | Merged | `feat/clinical-care-plan` (PR #19) | `main` (Part 19) | [clinical-care-plan-and-services.md](./clinical-care-plan-and-services.md) |
+| **Per-User Locale Persistence (Web + Mobile)** | `#10` (`6b253a2d1eec2135941625d8`) | Verified (Ready for PR) | `fix/persist-user-locale` | `main` (Part 20) | [user-locale-persistence.md](./user-locale-persistence.md) |
+| **Central Plans & Subscriptions** | — | Merged | `feat/central-plans-and-subscriptions` | — | [central-plans-and-subscriptions.md](./central-plans-and-subscriptions.md) |
+| **Multi-Tenant Clinic Settings (Spatie)** | — | Merged | `feat/spatie-clinic-settings` | `main` | [spatie-clinic-settings.md](./spatie-clinic-settings.md) |
+| **Inventory Movement History** | — | Merged | `feat/inventory-movement-history` | — | [inventory-movement-history.md](./inventory-movement-history.md) |

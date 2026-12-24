@@ -1230,5 +1230,21 @@
     "Clinical case not found for care task.": "Clinical case not found for care task.",
     "Care task not found.": "Care task not found.",
     "Clinical case for care task not found.": "Clinical case for care task not found.",
-    "Actor is not authorized to manage care tasks for this clinical case.": "Actor is not authorized to manage care tasks for this clinical case."
+    "Actor is not authorized to manage care tasks for this clinical case.": "Actor is not authorized to manage care tasks for this clinical case.",
+    "VetManager Clinic Portal": "VetManager Clinic Portal",
+    "Dedicated Clinical Practice & Inpatient System": "Dedicated Clinical Practice & Inpatient System",
+    "Sign in to your practice": "Sign in to your practice",
+    "Enter your doctor or staff email to discover associated clinic tenants.": "Enter your doctor or staff email to discover associated clinic tenants.",
+    "Email Address": "Email Address",
+    "Discovering Clinics...": "Discovering Clinics...",
+    "Continue with Email": "Continue with Email",
+    "Identified Practitioner": "Identified Practitioner",
+    "Change": "Change",
+    "Select Clinic Practice": "Select Clinic Practice",
+    "Account Password": "Account Password",
+    "Remember me": "Remember me",
+    "Remember this session": "Remember this session",
+    "Signing in...": "Signing in...",
+    "Sign In to :clinic": "Sign In to :clinic",
+    "Clinic": "Clinic"
 }
