@@ -8,6 +8,7 @@ use App\Http\Controllers\Portal\ClinicalCaseController;
 use App\Http\Controllers\Portal\ClinicalPlanController;
 use App\Http\Controllers\Portal\ClinicServiceController;
 use App\Http\Controllers\Portal\DashboardController;
+use App\Http\Controllers\Portal\DiscountController;
 use App\Http\Controllers\Portal\InventoryController;
 use App\Http\Controllers\Portal\MedicationScheduleController;
 use App\Http\Controllers\Portal\NotificationController;
@@ -17,6 +18,8 @@ use App\Http\Controllers\Portal\ReproductiveController;
 use App\Http\Controllers\Portal\RoleController;
 use App\Http\Controllers\Portal\SettingsController;
 use App\Http\Controllers\Portal\StaffController;
+use App\Http\Controllers\Portal\SupplierController;
+use App\Http\Controllers\Portal\TaxController;
 use App\Http\Controllers\Portal\VisitController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Broadcast;
@@ -155,6 +158,22 @@ Route::middleware(['auth:web', 'tenant'])->group(function (): void {
     Route::post('/roles', [RoleController::class, 'store'])->name('portal.roles.store');
     Route::put('/roles/{role}', [RoleController::class, 'update'])->name('portal.roles.update');
     Route::delete('/roles/{role}', [RoleController::class, 'destroy'])->name('portal.roles.destroy');
+
+    // Billing Foundations (Suppliers, Taxes, Discounts)
+    Route::get('/suppliers', [SupplierController::class, 'index'])->name('portal.suppliers.index');
+    Route::post('/suppliers', [SupplierController::class, 'store'])->name('portal.suppliers.store');
+    Route::put('/suppliers/{supplier}', [SupplierController::class, 'update'])->name('portal.suppliers.update');
+    Route::delete('/suppliers/{supplier}', [SupplierController::class, 'destroy'])->name('portal.suppliers.destroy');
+
+    Route::get('/taxes', [TaxController::class, 'index'])->name('portal.taxes.index');
+    Route::post('/taxes', [TaxController::class, 'store'])->name('portal.taxes.store');
+    Route::put('/taxes/{tax}', [TaxController::class, 'update'])->name('portal.taxes.update');
+    Route::delete('/taxes/{tax}', [TaxController::class, 'destroy'])->name('portal.taxes.destroy');
+
+    Route::get('/discounts', [DiscountController::class, 'index'])->name('portal.discounts.index');
+    Route::post('/discounts', [DiscountController::class, 'store'])->name('portal.discounts.store');
+    Route::put('/discounts/{discount}', [DiscountController::class, 'update'])->name('portal.discounts.update');
+    Route::delete('/discounts/{discount}', [DiscountController::class, 'destroy'])->name('portal.discounts.destroy');
 
     // Clinic Settings
     Route::get('/settings', [SettingsController::class, 'index'])->name('portal.settings.index');

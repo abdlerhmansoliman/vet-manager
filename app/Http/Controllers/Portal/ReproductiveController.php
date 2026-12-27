@@ -37,10 +37,35 @@ class ReproductiveController extends Controller
 {
     public function index(Request $request, ReproductiveCaseQueryService $queryService): Response
     {
-        $cases = $queryService->filteredQuery($request->query())->get();
+        $allowedSorts = [
+            'case_number',
+            'cycle_type',
+            'status',
+            'latest_pregnancy_status',
+            'next_visit_date',
+            'expected_delivery_date',
+            'created_at',
+        ];
+        $sortBy = in_array((string) $request->input('sort_by'), $allowedSorts, true)
+            ? (string) $request->input('sort_by')
+            : 'created_at';
+        $sortDir = strtolower((string) $request->input('sort_dir')) === 'asc' ? 'asc' : 'desc';
+
+        $query = $queryService->filteredQuery($request->query());
+        if ($request->filled('sort_by')) {
+            $query->reorder($sortBy, $sortDir);
+        }
+
+        $paginator = $query->paginate(20)->withQueryString();
 
         return Inertia::render('Reproductive/Index', [
-            'reproductiveCases' => ReproductiveCaseTransformer::items($cases),
+            'reproductiveCases' => ReproductiveCaseTransformer::items(collect($paginator->items())),
+            'pagination' => [
+                'links' => $paginator->linkCollection()->toArray(),
+                'current_page' => $paginator->currentPage(),
+                'last_page' => $paginator->lastPage(),
+                'total' => $paginator->total(),
+            ],
             'kpis' => $queryService->kpis(),
             'filters' => [
                 'search' => (string) $request->query('search', ''),
@@ -48,6 +73,8 @@ class ReproductiveController extends Controller
                 'cycle_type' => (string) $request->query('cycle_type', ''),
                 'pregnancy_status' => (string) $request->query('pregnancy_status', ''),
                 'due' => (string) $request->query('due', ''),
+                'sort_by' => $sortBy,
+                'sort_dir' => $sortDir,
             ],
         ]);
     }

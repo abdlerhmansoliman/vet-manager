@@ -9,6 +9,9 @@ use App\Http\Controllers\Api\V1\Auth\MeController;
 use App\Http\Controllers\Api\V1\Auth\ResolveTenantsController;
 use App\Http\Controllers\Api\V1\Auth\UpdateLocaleController;
 use App\Http\Controllers\Api\V1\Auth\VerifyPinController;
+use App\Http\Controllers\Api\V1\Billing\DiscountController;
+use App\Http\Controllers\Api\V1\Billing\SupplierController;
+use App\Http\Controllers\Api\V1\Billing\TaxController;
 use App\Http\Controllers\Api\V1\CarePlan\ClinicalCareTaskController;
 use App\Http\Controllers\Api\V1\CarePlan\ClinicalPlanController;
 use App\Http\Controllers\Api\V1\CarePlan\ClinicServiceController;
@@ -206,6 +209,23 @@ Route::middleware('tenant')->group(function (): void {
             Route::get('/visits/{visit}/images', [MediaController::class, 'indexForVisit']);
             Route::post('/visits/{visit}/images', [MediaController::class, 'uploadForVisit']);
             Route::delete('/images/{image}', [MediaController::class, 'destroy']);
+
+            // Billing Foundations (Suppliers, Taxes, Discounts)
+            Route::get('/suppliers', [SupplierController::class, 'index']);
+            Route::post('/suppliers', [SupplierController::class, 'store']);
+            Route::get('/suppliers/{supplier}', [SupplierController::class, 'show']);
+            Route::put('/suppliers/{supplier}', [SupplierController::class, 'update']);
+            Route::delete('/suppliers/{supplier}', [SupplierController::class, 'destroy']);
+
+            Route::get('/taxes', [TaxController::class, 'index']);
+            Route::post('/taxes', [TaxController::class, 'store']);
+            Route::put('/taxes/{tax}', [TaxController::class, 'update']);
+            Route::delete('/taxes/{tax}', [TaxController::class, 'destroy']);
+
+            Route::get('/discounts', [DiscountController::class, 'index']);
+            Route::post('/discounts', [DiscountController::class, 'store']);
+            Route::put('/discounts/{discount}', [DiscountController::class, 'update']);
+            Route::delete('/discounts/{discount}', [DiscountController::class, 'destroy']);
 
             // High-Precision Fractional Inventory Engine
             Route::get('/inventory/products', [ProductController::class, 'index']);

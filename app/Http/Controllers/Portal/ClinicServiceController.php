@@ -29,13 +29,41 @@ class ClinicServiceController extends Controller
             ? $user->role
             : ($user?->role ? StaffRole::tryFrom((string) $user->role) : null);
 
-        $services = ClinicService::query()
-            ->orderByDesc('is_active')
-            ->orderBy('name')
-            ->get();
+        $search = trim((string) $request->input('search', ''));
+        $allowedSorts = ['name', 'code', 'category', 'default_price', 'is_active', 'created_at'];
+        $sortBy = in_array((string) $request->input('sort_by'), $allowedSorts, true)
+            ? (string) $request->input('sort_by')
+            : 'is_active';
+        $sortDir = $request->filled('sort_dir')
+            ? (strtolower((string) $request->input('sort_dir')) === 'asc' ? 'asc' : 'desc')
+            : ($sortBy === 'is_active' ? 'desc' : 'asc');
+
+        $paginator = ClinicService::query()
+            ->when($search !== '', function ($query) use ($search): void {
+                $like = "%{$search}%";
+                $query->where(function ($q) use ($like): void {
+                    $q->where('name', 'like', $like)
+                        ->orWhere('code', 'like', $like);
+                });
+            })
+            ->orderBy($sortBy, $sortDir)
+            ->when($sortBy !== 'name', fn ($q) => $q->orderBy('name'))
+            ->paginate(20)
+            ->withQueryString();
 
         return Inertia::render('Services/Index', [
-            'services' => ClinicServiceTransformer::items($services),
+            'services' => ClinicServiceTransformer::items(collect($paginator->items())),
+            'pagination' => [
+                'links' => $paginator->linkCollection()->toArray(),
+                'current_page' => $paginator->currentPage(),
+                'last_page' => $paginator->lastPage(),
+                'total' => $paginator->total(),
+            ],
+            'filters' => [
+                'search' => $search,
+                'sort_by' => $sortBy,
+                'sort_dir' => $sortDir,
+            ],
             'currency' => app(ClinicSettings::class)->currency,
             'canManageServices' => $role?->canManageStaff() ?? false,
         ]);
