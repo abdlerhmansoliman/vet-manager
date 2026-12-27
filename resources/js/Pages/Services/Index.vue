@@ -21,61 +21,64 @@
                 </button>
             </div>
 
-            <div class="bg-white rounded-2xl border border-stone-200 shadow-2xs overflow-hidden">
-                <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-stone-100 text-xs">
-                        <thead class="bg-stone-50 text-stone-600 uppercase text-[11px] font-bold">
-                            <tr>
-                                <th class="px-4 py-3 text-start">{{ $t('Service Name') }}</th>
-                                <th class="px-4 py-3 text-start">{{ $t('Code') }}</th>
-                                <th class="px-4 py-3 text-start">{{ $t('Category') }}</th>
-                                <th class="px-4 py-3 text-start">{{ $t('Default Price') }}</th>
-                                <th class="px-4 py-3 text-start">{{ $t('Status') }}</th>
-                                <th v-if="canManageServices" class="px-4 py-3 text-end">{{ $t('Actions') }}</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-stone-100">
-                            <tr v-for="srv in services" :key="srv.id" class="hover:bg-stone-50/70">
-                                <td class="px-4 py-3 font-bold text-stone-900">{{ srv.name }}</td>
-                                <td class="px-4 py-3 font-mono text-stone-500">{{ srv.code || '—' }}</td>
-                                <td class="px-4 py-3 text-stone-700">{{ categoryLabel(srv.category) }}</td>
-                                <td class="px-4 py-3 font-mono font-bold">
-                                    <span v-if="Number(srv.default_price) > 0" class="text-emerald-700">
-                                        {{ srv.default_price }} {{ currency }}
-                                    </span>
-                                    <span v-else class="px-2 py-0.5 rounded-md bg-stone-100 text-stone-600">
-                                        {{ $t('Free / Included') }} (0.00)
-                                    </span>
-                                </td>
-                                <td class="px-4 py-3">
-                                    <span
-                                        class="px-2 py-0.5 rounded-md text-[11px] font-bold"
-                                        :class="srv.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-stone-100 text-stone-500'"
-                                    >
-                                        {{ srv.is_active ? $t('Active') : $t('Inactive') }}
-                                    </span>
-                                </td>
-                                <td v-if="canManageServices" class="px-4 py-3 text-end space-x-2 rtl:space-x-reverse">
-                                    <button
-                                        type="button"
-                                        @click="openEdit(srv)"
-                                        class="text-emerald-700 font-bold hover:underline"
-                                    >
-                                        {{ $t('Edit') }}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        @click="archiveService(srv)"
-                                        class="text-rose-600 font-bold hover:underline"
-                                    >
-                                        {{ $t('Archive') }}
-                                    </button>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+            <DataTable
+                :columns="columns"
+                :rows="services"
+                :pagination="pagination"
+                :sort-by="filters.sort_by || 'is_active'"
+                :sort-dir="filters.sort_dir || 'desc'"
+                compact
+                @sort="handleSort"
+            >
+                <template #cell-name="{ row: srv }">
+                    <span class="font-bold text-stone-900">{{ srv.name }}</span>
+                </template>
+
+                <template #cell-code="{ row: srv }">
+                    <span class="font-mono text-stone-500">{{ srv.code || '—' }}</span>
+                </template>
+
+                <template #cell-category="{ row: srv }">
+                    <span class="text-stone-700">{{ categoryLabel(srv.category) }}</span>
+                </template>
+
+                <template #cell-default_price="{ row: srv }">
+                    <span v-if="Number(srv.default_price) > 0" class="font-mono font-bold text-emerald-700">
+                        {{ srv.default_price }} {{ currency }}
+                    </span>
+                    <span v-else class="px-2 py-0.5 rounded-md bg-stone-100 text-stone-600 font-mono font-bold">
+                        {{ $t('Free / Included') }} (0.00)
+                    </span>
+                </template>
+
+                <template #cell-is_active="{ row: srv }">
+                    <span
+                        class="px-2 py-0.5 rounded-md text-[11px] font-bold"
+                        :class="srv.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-stone-100 text-stone-500'"
+                    >
+                        {{ srv.is_active ? $t('Active') : $t('Inactive') }}
+                    </span>
+                </template>
+
+                <template #cell-actions="{ row: srv }">
+                    <div class="space-x-2 rtl:space-x-reverse whitespace-nowrap">
+                        <button
+                            type="button"
+                            @click="openEdit(srv)"
+                            class="text-emerald-700 font-bold hover:underline"
+                        >
+                            {{ $t('Edit') }}
+                        </button>
+                        <button
+                            type="button"
+                            @click="archiveService(srv)"
+                            class="text-rose-600 font-bold hover:underline"
+                        >
+                            {{ $t('Archive') }}
+                        </button>
+                    </div>
+                </template>
+            </DataTable>
         </div>
 
         <!-- Create / Edit Service Modal -->
@@ -139,16 +142,45 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { router, useForm } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import ClinicLayout from '@/Layouts/ClinicLayout.vue';
+import DataTable from '@/Components/DataTable.vue';
 
-defineProps({
+const props = defineProps({
     services: { type: Array, default: () => [] },
+    pagination: { type: Object, default: null },
+    filters: { type: Object, default: () => ({ search: '', sort_by: 'is_active', sort_dir: 'desc' }) },
     currency: { type: String, default: 'USD' },
     canManageServices: { type: Boolean, default: false },
 });
+
+const columns = computed(() => {
+    const cols = [
+        { key: 'name', label: trans('Service Name'), sortable: true },
+        { key: 'code', label: trans('Code'), sortable: true },
+        { key: 'category', label: trans('Category'), sortable: true },
+        { key: 'default_price', label: trans('Default Price'), sortable: true },
+        { key: 'is_active', label: trans('Status'), sortable: true },
+    ];
+    if (props.canManageServices) {
+        cols.push({ key: 'actions', label: trans('Actions'), align: 'end' });
+    }
+    return cols;
+});
+
+const handleSort = ({ key, dir }) => {
+    router.get(
+        '/portal/services',
+        {
+            search: props.filters?.search || undefined,
+            sort_by: key,
+            sort_dir: dir,
+        },
+        { preserveState: true, preserveScroll: true }
+    );
+};
 
 const isModalOpen = ref(false);
 const editingService = ref(null);

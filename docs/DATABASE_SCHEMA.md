@@ -1077,3 +1077,11 @@ When a clinic subscribes, the `CreateTenantDatabaseAction` executes:
 - `reproductive_cases`: `id` (UUID PK), `case_number` (unique `REP-YYYY-NNNN`), `patient_id` (FK `patients`), `attending_vet_id` (nullable FK `users`), `title`, `cycle_type`, `status`, `breeding_method`, `sire_patient_id` (nullable FK `patients`), `sire_name`, `insemination_date`, `expected_delivery_date`, `latest_pregnancy_status`, `next_visit_date`, `notes`, `is_placeholder`, `timestamps`, `softDeletes`.
 - `reproductive_visits`: `id` (UUID PK), `reproductive_case_id` (FK `reproductive_cases`), `visit_number`, `visit_date`, `vet_id` (nullable FK `users`), `pregnancy_check`, `right_ovary`, `left_ovary`, `uterine_edema`, `cervix` (JSON array), `uterine_tone`, `uterus`, `insemination_time_advice` (JSON array), `medications_notes`, `notes`, `next_visit_date`, `is_signed`, `signed_at`, `signed_by` (nullable FK `users`), `is_placeholder`, `timestamps`, `softDeletes`.
 - `dose_administrations`: `case_id` made nullable; added nullable `reproductive_case_id` and `reproductive_visit_id` FKs.
+
+---
+
+## Billing Foundations Tables (`2026_12_27_100000`, Tenant DB)
+
+- `suppliers`: `id` (UUID PK), `name` (`VARCHAR(191)`, indexed), `contact_person` (`VARCHAR(191)`, nullable), `phone` (`VARCHAR(32)`, nullable, indexed), `email` (`VARCHAR(191)`, nullable), `address` (`TEXT`, nullable), `tax_number` (`VARCHAR(64)`, nullable), `notes` (`TEXT`, nullable), `timestamps`, `softDeletes`, `idx_suppliers_updated_at`.
+- `taxes`: `id` (UUID PK), `name` (`VARCHAR(191)`, indexed), `rate` (`DECIMAL(8,4)`, default `'0.0000'`), `scope` (`VARCHAR(16)`: `both|sales|purchases`, default `'both'`, indexed), `is_active` (`BOOLEAN`, default `true`, indexed), `timestamps`, `softDeletes`, `idx_taxes_updated_at`.
+- `discounts`: `id` (UUID PK), `name` (`VARCHAR(191)`, indexed), `type` (`VARCHAR(16)`: `percentage|fixed`, default `'percentage'`), `value` (`DECIMAL(12,4)`, default `'0.0000'`), `scope` (`VARCHAR(16)`: `both|sales|purchases`, default `'both'`, indexed), `is_active` (`BOOLEAN`, default `true`, indexed), `timestamps`, `softDeletes`, `idx_discounts_updated_at`.

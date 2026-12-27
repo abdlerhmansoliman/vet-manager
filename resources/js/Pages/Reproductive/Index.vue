@@ -137,125 +137,130 @@
             </div>
 
             <!-- Table -->
-            <div class="bg-white rounded-2xl border border-stone-200 shadow-2xs overflow-hidden">
-                <div v-if="reproductiveCases.length === 0" class="py-14 text-center text-stone-500">
-                    <p class="text-sm font-semibold">{{ $t('No reproductive cases match the current filters.') }}</p>
-                    <Link
-                        href="/portal/reproductive/create"
-                        class="mt-3 inline-block px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition"
-                    >
-                        {{ $t('New Reproductive Case') }}
+            <DataTable
+                :columns="columns"
+                :rows="reproductiveCases"
+                :pagination="pagination"
+                :sort-by="filters.sort_by || 'created_at'"
+                :sort-dir="filters.sort_dir || 'desc'"
+                compact
+                @sort="handleSort"
+            >
+                <template #cell-case_number="{ row: rc }">
+                    <Link :href="`/portal/reproductive/${rc.id}`" class="font-mono font-bold text-stone-900 hover:text-emerald-700 whitespace-nowrap">
+                        {{ rc.case_number }}
                     </Link>
-                </div>
+                </template>
 
-                <div v-else class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-stone-200 text-xs">
-                        <thead class="bg-stone-50 text-stone-600 uppercase tracking-wider text-[10px] font-bold">
-                            <tr>
-                                <th class="px-4 py-3 text-start">{{ $t('Case #') }}</th>
-                                <th class="px-4 py-3 text-start">{{ $t('Patient') }}</th>
-                                <th class="px-4 py-3 text-start">{{ $t('Owner') }}</th>
-                                <th class="px-4 py-3 text-start">{{ $t('Cycle Type') }}</th>
-                                <th class="px-4 py-3 text-start">{{ $t('Status') }}</th>
-                                <th class="px-4 py-3 text-start">{{ $t('Pregnancy Check') }}</th>
-                                <th class="px-4 py-3 text-start">{{ $t('Sire / Stallion') }}</th>
-                                <th class="px-4 py-3 text-start">{{ $t('Next Visit') }}</th>
-                                <th class="px-4 py-3 text-start">{{ $t('Expected Delivery Date') }}</th>
-                                <th class="px-4 py-3 text-end">{{ $t('Actions') }}</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-stone-100">
-                            <tr v-for="rc in reproductiveCases" :key="rc.id" class="hover:bg-stone-50/70 transition">
-                                <td class="px-4 py-3 font-mono font-bold text-stone-900 whitespace-nowrap">
-                                    <Link :href="`/portal/reproductive/${rc.id}`" class="hover:text-emerald-700">
-                                        {{ rc.case_number }}
-                                    </Link>
-                                </td>
-                                <td class="px-4 py-3">
-                                    <Link
-                                        v-if="rc.patient"
-                                        :href="`/portal/patients/${rc.patient.id}`"
-                                        class="font-bold text-stone-900 hover:text-emerald-700"
-                                    >
-                                        {{ rc.patient.name_or_tag }}
-                                    </Link>
-                                    <span class="ms-1.5 px-1.5 py-0.5 rounded bg-stone-100 text-stone-600 text-[10px] capitalize">
-                                        {{ rc.patient?.species || '—' }}
-                                    </span>
-                                </td>
-                                <td class="px-4 py-3 text-stone-700">
-                                    <div class="font-semibold">{{ rc.patient?.client?.name || '—' }}</div>
-                                    <div class="text-[10px] text-stone-500">{{ rc.patient?.client?.phone_primary || '' }}</div>
-                                </td>
-                                <td class="px-4 py-3 text-stone-700">
-                                    {{ $t(labelFor(CYCLE_TYPES, rc.cycle_type)) }}
-                                </td>
-                                <td class="px-4 py-3">
-                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-stone-100 text-stone-800">
-                                        {{ $t(labelFor(CASE_STATUSES, rc.status)) }}
-                                    </span>
-                                </td>
-                                <td class="px-4 py-3">
-                                    <span
-                                        v-if="rc.latest_pregnancy_status"
-                                        class="px-2 py-0.5 rounded-full text-[11px] font-bold"
-                                        :class="rc.latest_pregnancy_status === 'pregnant' ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-100 text-stone-600'"
-                                    >
-                                        {{ $t(labelFor(PREGNANCY_CHECKS, rc.latest_pregnancy_status)) }}
-                                    </span>
-                                    <span v-else class="text-stone-400">—</span>
-                                </td>
-                                <td class="px-4 py-3 text-stone-700">
-                                    {{ rc.sire_name || rc.sire_patient?.name_or_tag || '—' }}
-                                </td>
-                                <td class="px-4 py-3 whitespace-nowrap">
-                                    <span
-                                        v-if="rc.next_visit_date"
-                                        class="font-semibold"
-                                        :class="nextVisitClass(rc.next_visit_date)"
-                                    >
-                                        {{ rc.next_visit_date }}
-                                    </span>
-                                    <span v-else class="text-stone-400">—</span>
-                                </td>
-                                <td class="px-4 py-3 text-stone-700 whitespace-nowrap">
-                                    {{ rc.expected_delivery_date || '—' }}
-                                </td>
-                                <td class="px-4 py-3 text-end whitespace-nowrap space-x-2 rtl:space-x-reverse">
-                                    <Link
-                                        :href="`/portal/reproductive/${rc.id}`"
-                                        class="px-2.5 py-1 rounded-lg font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition"
-                                    >
-                                        {{ $t('Open') }}
-                                    </Link>
-                                    <a
-                                        :href="`/portal/reproductive/${rc.id}/pdf`"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        class="px-2.5 py-1 rounded-lg font-bold text-stone-700 bg-stone-100 hover:bg-stone-200 transition"
-                                    >
-                                        PDF
-                                    </a>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+                <template #cell-patient="{ row: rc }">
+                    <Link
+                        v-if="rc.patient"
+                        :href="`/portal/patients/${rc.patient.id}`"
+                        class="font-bold text-stone-900 hover:text-emerald-700"
+                    >
+                        {{ rc.patient.name_or_tag }}
+                    </Link>
+                    <span class="ms-1.5 px-1.5 py-0.5 rounded bg-stone-100 text-stone-600 text-[10px] capitalize">
+                        {{ rc.patient?.species || '—' }}
+                    </span>
+                </template>
+
+                <template #cell-owner="{ row: rc }">
+                    <div class="font-semibold text-stone-700">{{ rc.patient?.client?.name || '—' }}</div>
+                    <div class="text-[10px] text-stone-500">{{ rc.patient?.client?.phone_primary || '' }}</div>
+                </template>
+
+                <template #cell-cycle_type="{ row: rc }">
+                    <span class="text-stone-700">{{ $t(labelFor(CYCLE_TYPES, rc.cycle_type)) }}</span>
+                </template>
+
+                <template #cell-status="{ row: rc }">
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-stone-100 text-stone-800">
+                        {{ $t(labelFor(CASE_STATUSES, rc.status)) }}
+                    </span>
+                </template>
+
+                <template #cell-latest_pregnancy_status="{ row: rc }">
+                    <span
+                        v-if="rc.latest_pregnancy_status"
+                        class="px-2 py-0.5 rounded-full text-[11px] font-bold"
+                        :class="rc.latest_pregnancy_status === 'pregnant' ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-100 text-stone-600'"
+                    >
+                        {{ $t(labelFor(PREGNANCY_CHECKS, rc.latest_pregnancy_status)) }}
+                    </span>
+                    <span v-else class="text-stone-400">—</span>
+                </template>
+
+                <template #cell-sire="{ row: rc }">
+                    <span class="text-stone-700">{{ rc.sire_name || rc.sire_patient?.name_or_tag || '—' }}</span>
+                </template>
+
+                <template #cell-next_visit_date="{ row: rc }">
+                    <span
+                        v-if="rc.next_visit_date"
+                        class="font-semibold whitespace-nowrap"
+                        :class="nextVisitClass(rc.next_visit_date)"
+                    >
+                        {{ rc.next_visit_date }}
+                    </span>
+                    <span v-else class="text-stone-400">—</span>
+                </template>
+
+                <template #cell-expected_delivery_date="{ row: rc }">
+                    <span class="text-stone-700 whitespace-nowrap">{{ rc.expected_delivery_date || '—' }}</span>
+                </template>
+
+                <template #cell-actions="{ row: rc }">
+                    <div class="whitespace-nowrap space-x-2 rtl:space-x-reverse">
+                        <Link
+                            :href="`/portal/reproductive/${rc.id}`"
+                            class="px-2.5 py-1 rounded-lg font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition"
+                        >
+                            {{ $t('Open') }}
+                        </Link>
+                        <a
+                            :href="`/portal/reproductive/${rc.id}/pdf`"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="px-2.5 py-1 rounded-lg font-bold text-stone-700 bg-stone-100 hover:bg-stone-200 transition"
+                        >
+                            PDF
+                        </a>
+                    </div>
+                </template>
+
+                <template #empty>
+                    <div class="py-6 text-center text-stone-500">
+                        <p class="text-sm font-semibold">{{ $t('No reproductive cases match the current filters.') }}</p>
+                        <Link
+                            href="/portal/reproductive/create"
+                            class="mt-3 inline-block px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition"
+                        >
+                            {{ $t('New Reproductive Case') }}
+                        </Link>
+                    </div>
+                </template>
+            </DataTable>
         </div>
     </ClinicLayout>
 </template>
 
 <script setup>
-import { reactive } from 'vue';
+import { computed, reactive } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
+import { trans } from 'laravel-vue-i18n';
 import ClinicLayout from '@/Layouts/ClinicLayout.vue';
+import DataTable from '@/Components/DataTable.vue';
 import { CASE_STATUSES, CYCLE_TYPES, PREGNANCY_CHECKS, labelFor } from '@/utils/reproductiveOptions';
 
 const props = defineProps({
     reproductiveCases: {
         type: Array,
         default: () => [],
+    },
+    pagination: {
+        type: Object,
+        default: null,
     },
     kpis: {
         type: Object,
@@ -267,12 +272,27 @@ const props = defineProps({
     },
 });
 
+const columns = computed(() => [
+    { key: 'case_number', label: trans('Case #'), sortable: true },
+    { key: 'patient', label: trans('Patient') },
+    { key: 'owner', label: trans('Owner') },
+    { key: 'cycle_type', label: trans('Cycle Type'), sortable: true },
+    { key: 'status', label: trans('Status'), sortable: true },
+    { key: 'latest_pregnancy_status', label: trans('Pregnancy Check'), sortable: true },
+    { key: 'sire', label: trans('Sire / Stallion') },
+    { key: 'next_visit_date', label: trans('Next Visit'), sortable: true },
+    { key: 'expected_delivery_date', label: trans('Expected Delivery Date'), sortable: true },
+    { key: 'actions', label: trans('Actions'), align: 'end' },
+]);
+
 const filterForm = reactive({
     search: props.filters.search || '',
     due: props.filters.due || '',
     status: props.filters.status || '',
     cycle_type: props.filters.cycle_type || '',
     pregnancy_status: props.filters.pregnancy_status || '',
+    sort_by: props.filters.sort_by || 'created_at',
+    sort_dir: props.filters.sort_dir || 'desc',
 });
 
 const submitFilters = () => {
@@ -280,6 +300,12 @@ const submitFilters = () => {
         preserveState: true,
         replace: true,
     });
+};
+
+const handleSort = ({ key, dir }) => {
+    filterForm.sort_by = key;
+    filterForm.sort_dir = dir;
+    submitFilters();
 };
 
 const applyQuickFilter = (overrides) => {

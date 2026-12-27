@@ -1256,3 +1256,28 @@ All endpoints require `X-Tenant-ID` and `Authorization: Bearer <token>`:
 - `POST /locale` — Web endpoint (`LocaleController@update`) accepting `{ "locale": "en" | "ar" }`; persists in session, 1-year `vetmanager_locale` browser cookie, and `users.locale` when authenticated.
 - `PATCH /api/v1/auth/locale` — Authenticated mobile/API endpoint (`UpdateLocaleController`) accepting `{ "locale": "en" | "ar" }`; persists `users.locale` in tenant DB and returns `{ "locale": "...", "user": { ... } }`.
 - `GET /api/v1/auth/me` & `POST /api/v1/auth/login` — Return `user.locale` (`"en" | "ar" | null`) for cross-device hydration.
+
+---
+
+## Billing Foundations Endpoints (Suppliers, Taxes, Discounts)
+
+All write operations (`POST`, `PUT`, `DELETE`, and `sync/push` mutations) require `billing.manage` permission; authenticated clinic staff can read (`GET`, `sync/pull`).
+
+- **Suppliers:**
+  - `GET /api/v1/suppliers` (`?search=`) — List suppliers ordered by name.
+  - `POST /api/v1/suppliers` — Create supplier (`name`, `contact_person`, `phone`, `email`, `address`, `tax_number`, `notes`).
+  - `GET /api/v1/suppliers/{supplier}` — Show single supplier.
+  - `PUT /api/v1/suppliers/{supplier}` — Update supplier.
+  - `DELETE /api/v1/suppliers/{supplier}` — Soft-delete (archive) supplier.
+- **Taxes:**
+  - `GET /api/v1/taxes` (`?active_only=`, `?scope=both|sales|purchases`; `scope=sales` returns `sales` and `both`; `scope=purchases` returns `purchases` and `both`).
+  - `POST /api/v1/taxes` — Create tax (`name`, `rate` 0..100, `scope`, `is_active`).
+  - `PUT /api/v1/taxes/{tax}` — Update tax.
+  - `DELETE /api/v1/taxes/{tax}` — Soft-delete tax.
+- **Discounts:**
+  - `GET /api/v1/discounts` (`?active_only=`, `?scope=both|sales|purchases`).
+  - `POST /api/v1/discounts` — Create discount (`name`, `type`: `percentage|fixed`, `value`, `scope`, `is_active`).
+  - `PUT /api/v1/discounts/{discount}` — Update discount.
+  - `DELETE /api/v1/discounts/{discount}` — Soft-delete discount.
+- **Note:** Suppliers, Taxes, and Discounts are **online-only** (not included in `/api/v1/sync/pull` or `/api/v1/sync/push`).
+- **Web Portal Inertia Routes:** `/portal/suppliers`, `/portal/taxes`, `/portal/discounts`.

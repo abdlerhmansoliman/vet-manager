@@ -20,6 +20,7 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - You must follow all existing code conventions used in this application. When creating or editing a file, check sibling files for the correct structure, approach, and naming.
 - Use descriptive names for variables and methods. For example, `isRegisteredForDiscounts`, not `discount()`.
 - Check for existing components to reuse before writing a new one.
+- **Web Portal Tables**: All Web Portal directory/index tables MUST reuse `@/Components/DataTable.vue` with server-side sorting and `paginate(20)->withQueryString()`.
 
 ## Verification Scripts
 
@@ -163,6 +164,7 @@ Every clinical and domain entity must exist in 100% architectural parity between
   - Push ingestion: `app/Jobs/ProcessSyncMutationsJob.php` must ingest client mutations, resolve foreign keys, and auto-provision parent containers if missing.
   - Mobile sync: `SyncDao` and `SyncEngine` must enqueue, dispatch, and persist changes offline-first.
 - **API Contracts & DTOs**: Laravel Requests, Actions, and Transformers must match Mobile DTOs and Repositories.
+- **Sync Scope Boundary (Clinical-Only Offline Sync)**: Offline Drift SQLite tables and `/api/v1/sync/*` (`SyncController`, `ProcessSyncMutationsJob`) apply **ONLY** to clinical patient-side entities (Patients, Clients, Cases, Visits, Clinical Exams/Notes, Reproductive, Care Tasks, and **patient-level medications**: Medication Orders, Scheduled Doses, Dose Administrations + read-only drug catalog lookup for offline dosing). Back-office/billing/admin entities (Suppliers, Taxes, Discounts, Sales, Purchases, Returns, Procurement, Settings) are **online-only** via REST API and Web Portal and must NOT be added to Drift or the sync engine.
 
 ## 2. Strict 3-Tier Clinical Hierarchy & Multi-Visit Invariant
 1. **Level 1 (Patient Profile)**: Animal demographic profile and clinical case list ONLY (`PatientDetailScreen` / `PatientController`). Zero visits, zero SOAP notes, zero media on the patient profile.
