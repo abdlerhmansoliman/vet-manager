@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Models\PurchaseInvoice;
 use App\Models\User;
 use App\Services\Tenancy\TenantManager;
 use App\Services\Tenancy\TenantUserProvider;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Queue;
@@ -28,6 +30,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Relation::morphMap([
+            'purchase_invoice' => PurchaseInvoice::class,
+        ]);
+
         Auth::provider('tenant_eloquent', function (Application $app, array $config): TenantUserProvider {
             return new TenantUserProvider($app['hash'], $config['model']);
         });

@@ -87,11 +87,17 @@ class BillingFoundationsPortalTest extends TestCase
         // 1. Suppliers CRUD via Portal
         $this->actingAs($this->owner, 'web')
             ->withSession($session)
+            ->get('/portal/suppliers/create')
+            ->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page->component('Suppliers/Create'));
+
+        $this->actingAs($this->owner, 'web')
+            ->withSession($session)
             ->post('/portal/suppliers', [
                 'name' => 'Portal Supplier Co',
                 'phone' => '+201022223333',
             ])
-            ->assertRedirect();
+            ->assertRedirect('/portal/suppliers');
 
         app(TenantManager::class)->switch($this->alphaTenant);
         $supplier = Supplier::query()->where('name', 'Portal Supplier Co')->firstOrFail();
@@ -109,10 +115,18 @@ class BillingFoundationsPortalTest extends TestCase
 
         $this->actingAs($this->owner, 'web')
             ->withSession($session)
+            ->get("/portal/suppliers/{$supplier->id}/edit")
+            ->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Suppliers/Edit')
+                ->where('supplier.id', $supplier->id));
+
+        $this->actingAs($this->owner, 'web')
+            ->withSession($session)
             ->put("/portal/suppliers/{$supplier->id}", [
                 'name' => 'Portal Supplier Co Updated',
             ])
-            ->assertRedirect();
+            ->assertRedirect('/portal/suppliers');
 
         $this->actingAs($this->owner, 'web')
             ->withSession($session)
@@ -147,8 +161,9 @@ class BillingFoundationsPortalTest extends TestCase
         $this->actingAs($this->owner, 'web')
             ->withSession($session)
             ->put("/portal/taxes/{$tax->id}", [
-                'name' => 'Portal VAT 15%',
-                'rate' => 15,
+                'name' => 'Portal Fixed Stamp',
+                'type' => 'fixed',
+                'rate' => 150,
                 'scope' => BillingScope::Both->value,
                 'is_active' => false,
             ])
@@ -219,6 +234,21 @@ class BillingFoundationsPortalTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Suppliers/Index')
                 ->where('canManageBilling', false));
+
+        $this->actingAs($doctor, 'web')
+            ->withSession($session)
+            ->get('/portal/suppliers/create')
+            ->assertStatus(403);
+
+        app(TenantManager::class)->switch($this->alphaTenant);
+        $activeSupplier = Supplier::query()->create(['name' => 'Active Supplier For Auth Test']);
+        $this->createdSupplierIds[] = $activeSupplier->id;
+        app(TenantManager::class)->reset();
+
+        $this->actingAs($doctor, 'web')
+            ->withSession($session)
+            ->get("/portal/suppliers/{$activeSupplier->id}/edit")
+            ->assertStatus(403);
 
         $this->actingAs($doctor, 'web')
             ->withSession($session)

@@ -14,6 +14,7 @@ use App\Http\Controllers\Portal\MedicationScheduleController;
 use App\Http\Controllers\Portal\NotificationController;
 use App\Http\Controllers\Portal\PatientController;
 use App\Http\Controllers\Portal\PdfController;
+use App\Http\Controllers\Portal\PurchaseInvoiceController;
 use App\Http\Controllers\Portal\ReproductiveController;
 use App\Http\Controllers\Portal\RoleController;
 use App\Http\Controllers\Portal\SettingsController;
@@ -145,6 +146,9 @@ Route::middleware(['auth:web', 'tenant'])->group(function (): void {
     Route::get('/inventory/waste', [InventoryController::class, 'waste'])->name('portal.inventory.waste');
     Route::post('/inventory/waste', [InventoryController::class, 'storeWaste'])->name('portal.inventory.store-waste');
     Route::put('/inventory/batches/{batch}', [InventoryController::class, 'updateBatch'])->name('portal.inventory.batches.update');
+    Route::get('/inventory/{product}', [InventoryController::class, 'show'])->name('portal.inventory.show');
+    Route::get('/inventory/{product}/edit', [InventoryController::class, 'edit'])->name('portal.inventory.edit');
+    Route::put('/inventory/{product}', [InventoryController::class, 'update'])->name('portal.inventory.update');
 
     // Staff Management
     Route::get('/staff', [StaffController::class, 'index'])->name('portal.staff.index');
@@ -161,7 +165,9 @@ Route::middleware(['auth:web', 'tenant'])->group(function (): void {
 
     // Billing Foundations (Suppliers, Taxes, Discounts)
     Route::get('/suppliers', [SupplierController::class, 'index'])->name('portal.suppliers.index');
+    Route::get('/suppliers/create', [SupplierController::class, 'create'])->name('portal.suppliers.create');
     Route::post('/suppliers', [SupplierController::class, 'store'])->name('portal.suppliers.store');
+    Route::get('/suppliers/{supplier}/edit', [SupplierController::class, 'edit'])->name('portal.suppliers.edit');
     Route::put('/suppliers/{supplier}', [SupplierController::class, 'update'])->name('portal.suppliers.update');
     Route::delete('/suppliers/{supplier}', [SupplierController::class, 'destroy'])->name('portal.suppliers.destroy');
 
@@ -174,6 +180,16 @@ Route::middleware(['auth:web', 'tenant'])->group(function (): void {
     Route::post('/discounts', [DiscountController::class, 'store'])->name('portal.discounts.store');
     Route::put('/discounts/{discount}', [DiscountController::class, 'update'])->name('portal.discounts.update');
     Route::delete('/discounts/{discount}', [DiscountController::class, 'destroy'])->name('portal.discounts.destroy');
+
+    Route::get('/purchases', [PurchaseInvoiceController::class, 'index'])->name('portal.purchases.index');
+    Route::get('/purchases/create', [PurchaseInvoiceController::class, 'create'])->name('portal.purchases.create');
+    Route::post('/purchases', [PurchaseInvoiceController::class, 'store'])->name('portal.purchases.store');
+    Route::get('/purchases/{purchaseInvoice}', [PurchaseInvoiceController::class, 'show'])->name('portal.purchases.show');
+    Route::get('/purchases/{purchaseInvoice}/edit', [PurchaseInvoiceController::class, 'edit'])->name('portal.purchases.edit');
+    Route::put('/purchases/{purchaseInvoice}', [PurchaseInvoiceController::class, 'update'])->name('portal.purchases.update');
+    Route::delete('/purchases/{purchaseInvoice}', [PurchaseInvoiceController::class, 'destroy'])->name('portal.purchases.destroy');
+    Route::post('/purchases/{purchaseInvoice}/post', [PurchaseInvoiceController::class, 'post'])->name('portal.purchases.post');
+    Route::post('/purchases/{purchaseInvoice}/payments', [PurchaseInvoiceController::class, 'storePayment'])->name('portal.purchases.payments.store');
 
     // Clinic Settings
     Route::get('/settings', [SettingsController::class, 'index'])->name('portal.settings.index');

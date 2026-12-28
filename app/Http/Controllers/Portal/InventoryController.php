@@ -7,18 +7,25 @@ namespace App\Http\Controllers\Portal;
 use App\Actions\Inventory\CreateProductAction;
 use App\Actions\Inventory\ListInventoryMovementsAction;
 use App\Actions\Inventory\ReceiveStockAction;
+use App\Actions\Inventory\UpdateProductAction;
 use App\Actions\Inventory\WasteStockAction;
+use App\Enums\BillingScope;
+use App\Enums\ContainerStatus;
 use App\Enums\StaffRole;
 use App\Enums\StockMovementType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Inventory\CreateProductRequest;
 use App\Http\Requests\Inventory\ReceiveStockRequest;
 use App\Http\Requests\Inventory\UpdateBatchRequest;
+use App\Http\Requests\Inventory\UpdateProductRequest;
 use App\Http\Requests\Inventory\WasteStockRequest;
 use App\Models\InventoryBatch;
 use App\Models\InventoryMovementLedger;
 use App\Models\InventoryProduct;
+use App\Models\Tax;
 use App\Services\Tenancy\TenantManager;
+use App\Settings\ClinicSettings;
+use App\Transformers\TaxTransformer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -151,7 +158,16 @@ class InventoryController extends Controller
      */
     public function create(): Response
     {
-        return Inertia::render('Inventory/Create');
+        $taxes = Tax::query()
+            ->where('is_active', true)
+            ->whereIn('scope', [BillingScope::Purchases->value, BillingScope::Both->value, BillingScope::Sales->value])
+            ->orderBy('name')
+            ->get();
+
+        return Inertia::render('Inventory/Create', [
+            'taxes' => TaxTransformer::items($taxes),
+            'currency' => app(ClinicSettings::class)->currency,
+        ]);
     }
 
     /**
@@ -303,5 +319,112 @@ class InventoryController extends Controller
             'success',
             __('Batch :number updated successfully.', ['number' => $newBatchNumber])
         );
+    }
+
+    /**
+     * Show full pharmaceutical product details, batches, and last 10 stock movements.
+     */
+    public function show(InventoryProduct $product, ListInventoryMovementsAction $movementsAction): Response
+    {
+        $product->load(['tax', 'batches.containers']);
+
+        $movementsPaginator = $movementsAction->execute(['product_id' => $product->id], 10);
+
+        $formattedBatches = $product->batches
+            ->sortBy('expiration_date')
+            ->values()
+            ->map(function (InventoryBatch $batch): array {
+                $sealed = $batch->containers->where('status', ContainerStatus::Sealed)->count();
+                $opened = $batch->containers->where('status', ContainerStatus::Open)->count();
+
+                return [
+                    'id' => $batch->id,
+                    'batch_number' => $batch->batch_number,
+                    'expiration_date' => $batch->expiration_date?->format('Y-m-d'),
+                    'initial_base_quantity' => (string) $batch->initial_base_quantity,
+                    'current_base_balance' => (string) $batch->current_base_balance,
+                    'cost_per_base_unit' => $batch->cost_per_base_unit !== null ? (string) $batch->cost_per_base_unit : null,
+                    'sealed_containers' => $sealed,
+                    'opened_containers' => $opened,
+                ];
+            })
+            ->all();
+
+        return Inertia::render('Inventory/Show', [
+            'product' => [
+                'id' => $product->id,
+                'name' => $product->name,
+                'sku' => $product->sku,
+                'base_unit' => is_object($product->base_unit) ? $product->base_unit->value : (string) $product->base_unit,
+                'is_controlled' => (bool) $product->is_controlled,
+                'controlled_schedule' => is_object($product->controlled_schedule) ? $product->controlled_schedule->value : (string) $product->controlled_schedule,
+                'reorder_threshold' => (string) $product->reorder_threshold,
+                'package_description' => $product->package_description,
+                'packaging_factor' => (string) $product->packaging_factor,
+                'tax_id' => $product->tax_id,
+                'tax_name' => $product->tax?->name,
+                'tax_type' => $product->tax?->type instanceof \BackedEnum ? $product->tax->type->value : $product->tax?->type,
+                'tax_rate' => $product->tax ? number_format((float) $product->tax->rate, 2, '.', '') : null,
+                'default_purchase_price' => $product->default_purchase_price !== null
+                    ? number_format((float) $product->default_purchase_price, 2, '.', '')
+                    : null,
+                'selling_price' => $product->selling_price !== null
+                    ? number_format((float) $product->selling_price, 2, '.', '')
+                    : null,
+                'current_stock' => $product->calculateTotalStock(),
+                'batches' => $formattedBatches,
+            ],
+            'movements' => collect($movementsPaginator->items())
+                ->map(fn (InventoryMovementLedger $item): array => $movementsAction->formatItem($item))
+                ->values()
+                ->all(),
+            'currency' => app(ClinicSettings::class)->currency,
+        ]);
+    }
+
+    /**
+     * Show form to edit an existing pharmaceutical product.
+     */
+    public function edit(InventoryProduct $product): Response
+    {
+        $taxes = Tax::query()
+            ->where('is_active', true)
+            ->whereIn('scope', [BillingScope::Purchases->value, BillingScope::Both->value, BillingScope::Sales->value])
+            ->orderBy('name')
+            ->get();
+
+        return Inertia::render('Inventory/Edit', [
+            'product' => [
+                'id' => $product->id,
+                'name' => $product->name,
+                'sku' => $product->sku,
+                'base_unit' => is_object($product->base_unit) ? $product->base_unit->value : (string) $product->base_unit,
+                'is_controlled' => (bool) $product->is_controlled,
+                'controlled_schedule' => is_object($product->controlled_schedule) ? $product->controlled_schedule->value : (string) $product->controlled_schedule,
+                'reorder_threshold' => (string) $product->reorder_threshold,
+                'package_description' => $product->package_description,
+                'packaging_factor' => (string) $product->packaging_factor,
+                'tax_id' => $product->tax_id ?? '',
+                'default_purchase_price' => $product->default_purchase_price !== null
+                    ? number_format((float) $product->default_purchase_price, 2, '.', '')
+                    : '',
+                'selling_price' => $product->selling_price !== null
+                    ? number_format((float) $product->selling_price, 2, '.', '')
+                    : '',
+            ],
+            'taxes' => TaxTransformer::items($taxes),
+            'currency' => app(ClinicSettings::class)->currency,
+        ]);
+    }
+
+    /**
+     * Update an existing pharmaceutical product.
+     */
+    public function update(UpdateProductRequest $request, InventoryProduct $product, UpdateProductAction $action): RedirectResponse
+    {
+        $action->execute($product, $request->toDTO());
+
+        return redirect()->route('portal.inventory.show', $product->id)
+            ->with('success', __('Product updated successfully.'));
     }
 }

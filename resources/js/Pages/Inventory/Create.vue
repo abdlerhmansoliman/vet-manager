@@ -238,14 +238,72 @@
                             </label>
                             <input
                                 id="reorder_threshold"
-                                v-model="form.reorder_threshold"
-                                type="number"
-                                step="0.0001"
+                                :value="form.reorder_threshold"
+                                @keydown="blockInvalidNumericKey($event)"
+                                @input="form.reorder_threshold = sanitizeNumericValue($event.target.value)"
+                                type="text"
+                                inputmode="decimal"
                                 placeholder="10.0000"
                                 class="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-xs sm:text-sm text-stone-900 font-mono focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                             />
                             <p class="text-[11px] text-stone-400 mt-1">
                                 {{ $t('Triggers low stock warnings when total on-hand base units drop below this quantity.') }}
+                            </p>
+                        </div>
+
+                        <div>
+                            <label for="tax_id" class="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1.5">
+                                {{ $t('Default Tax') }}
+                            </label>
+                            <select
+                                id="tax_id"
+                                v-model="form.tax_id"
+                                class="w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-xs sm:text-sm text-stone-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                            >
+                                <option value="">{{ $t('No Tax (0%)') }}</option>
+                                <option v-for="tax in taxes" :key="tax.id" :value="tax.id">
+                                    {{ tax.name }} ({{ tax.type === 'fixed' ? `${tax.rate} ${currency}` : `${tax.rate}%` }})
+                                </option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="default_purchase_price" class="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1.5">
+                                {{ $t('Default Purchase Price') }} ({{ currency }})
+                            </label>
+                            <input
+                                id="default_purchase_price"
+                                :value="form.default_purchase_price"
+                                @keydown="blockInvalidNumericKey($event)"
+                                @input="form.default_purchase_price = sanitizeNumericValue($event.target.value, { maxDecimals: 2 })"
+                                type="text"
+                                inputmode="decimal"
+                                placeholder="0.00"
+                                class="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-xs sm:text-sm text-stone-900 font-mono focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                            />
+                            <p v-if="form.errors.default_purchase_price" class="mt-1 text-xs text-rose-600 font-medium">
+                                {{ form.errors.default_purchase_price }}
+                            </p>
+                        </div>
+
+                        <div>
+                            <label for="selling_price" class="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1.5">
+                                {{ $t('Selling Price') }} ({{ currency }})
+                            </label>
+                            <input
+                                id="selling_price"
+                                :value="form.selling_price"
+                                @keydown="blockInvalidNumericKey($event)"
+                                @input="form.selling_price = sanitizeNumericValue($event.target.value, { maxDecimals: 2 })"
+                                type="text"
+                                inputmode="decimal"
+                                placeholder="0.00"
+                                class="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-xs sm:text-sm text-stone-900 font-mono focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                            />
+                            <p v-if="form.errors.selling_price" class="mt-1 text-xs text-rose-600 font-medium">
+                                {{ form.errors.selling_price }}
                             </p>
                         </div>
                     </div>
@@ -277,6 +335,12 @@
 import { watch } from 'vue';
 import { useForm, Link } from '@inertiajs/vue3';
 import ClinicLayout from '@/Layouts/ClinicLayout.vue';
+import { blockInvalidNumericKey, sanitizeNumericValue } from '@/utils/numericInput';
+
+defineProps({
+    taxes: { type: Array, default: () => [] },
+    currency: { type: String, default: 'USD' },
+});
 
 const form = useForm({
     name: '',
@@ -285,6 +349,9 @@ const form = useForm({
     packaging_factor: '1.0000',
     package_description: '',
     reorder_threshold: '10.0000',
+    tax_id: '',
+    default_purchase_price: '',
+    selling_price: '',
     is_controlled: false,
     controlled_schedule: 'uncontrolled',
     description: '',

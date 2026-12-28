@@ -17,7 +17,10 @@ final readonly class CreateProductDTO
         public ControlledSubstanceSchedule $controlledSchedule = ControlledSubstanceSchedule::Uncontrolled,
         public string $reorderThreshold = '0.0000',
         public ?string $packageDescription = null,
-        public string $packagingFactor = '1.0000'
+        public string $packagingFactor = '1.0000',
+        public ?string $taxId = null,
+        public ?string $defaultPurchasePrice = null,
+        public ?string $sellingPrice = null,
     ) {}
 
     /**
@@ -46,6 +49,13 @@ final readonly class CreateProductDTO
             reorderThreshold: isset($data['reorder_threshold']) ? (string) $data['reorder_threshold'] : '0.0000',
             packageDescription: isset($data['package_description']) ? (string) $data['package_description'] : null,
             packagingFactor: isset($data['packaging_factor']) ? (string) $data['packaging_factor'] : '1.0000',
+            taxId: isset($data['tax_id']) && trim((string) $data['tax_id']) !== '' ? (string) $data['tax_id'] : null,
+            defaultPurchasePrice: isset($data['default_purchase_price']) && $data['default_purchase_price'] !== ''
+                ? bcadd((string) $data['default_purchase_price'], '0', 4)
+                : null,
+            sellingPrice: isset($data['selling_price']) && $data['selling_price'] !== ''
+                ? bcadd((string) $data['selling_price'], '0', 4)
+                : null,
         );
     }
 }

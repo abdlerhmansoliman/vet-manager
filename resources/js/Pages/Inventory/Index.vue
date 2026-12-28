@@ -26,13 +26,20 @@
                     </Link>
 
                     <Link
-                        href="/portal/inventory/receive"
+                        href="/portal/purchases/create"
                         class="inline-flex items-center space-x-1.5 rtl:space-x-reverse px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition active:scale-95"
                     >
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                         </svg>
-                        <span>{{ $t('Stock Intake') }}</span>
+                        <span>{{ $t('+ New Purchase Invoice') }}</span>
+                    </Link>
+
+                    <Link
+                        href="/portal/inventory/receive"
+                        class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-stone-700 bg-white hover:bg-stone-50 border border-stone-200 shadow-2xs transition active:scale-95"
+                    >
+                        {{ $t('Opening Stock / Direct Receive') }}
                     </Link>
 
                     <Link
@@ -163,7 +170,12 @@
                         </div>
                         <div>
                             <div class="flex items-center space-x-1.5 rtl:space-x-reverse">
-                                <span class="block text-sm font-bold text-stone-900">{{ p.name }}</span>
+                                <Link
+                                    :href="`/portal/inventory/${p.id}`"
+                                    class="block text-sm font-bold text-stone-900 hover:text-emerald-700 hover:underline"
+                                >
+                                    {{ p.name }}
+                                </Link>
                                 <span v-if="p.is_controlled" class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-200">
                                     DEA S-{{ p.controlled_schedule }}
                                 </span>
@@ -202,12 +214,26 @@
                 </template>
 
                 <template #cell-actions="{ row: p }">
-                    <Link
-                        :href="`/portal/inventory/receive?product_id=${p.id}`"
-                        class="px-2.5 py-1 rounded-lg text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition inline-block"
-                    >
-                        {{ $t('+ Intake') }}
-                    </Link>
+                    <div class="inline-flex items-center justify-end gap-3 whitespace-nowrap">
+                        <Link
+                            :href="`/portal/inventory/${p.id}`"
+                            class="text-xs font-bold text-stone-700 hover:text-emerald-700 hover:underline"
+                        >
+                            {{ $t('View') }}
+                        </Link>
+                        <Link
+                            :href="`/portal/inventory/${p.id}/edit`"
+                            class="text-xs font-bold text-emerald-700 hover:underline"
+                        >
+                            {{ $t('Edit') }}
+                        </Link>
+                        <Link
+                            :href="`/portal/purchases/create?product_id=${p.id}`"
+                            class="px-2.5 py-1 rounded-lg text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition inline-block"
+                        >
+                            {{ $t('+ Intake') }}
+                        </Link>
+                    </div>
                 </template>
 
                 <template #expanded="{ row: p, colspan }">
@@ -353,7 +379,12 @@
                     <span class="font-mono text-stone-500 whitespace-nowrap">{{ m.created_at_formatted || '—' }}</span>
                 </template>
                 <template #cell-movement_type="{ row: m }">
-                    <span class="font-semibold text-stone-800 whitespace-nowrap">{{ m.movement_type }}</span>
+                    <span
+                        class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border whitespace-nowrap"
+                        :class="typeBadgeClass(m.movement_type)"
+                    >
+                        {{ typeLabel(m.movement_type) }}
+                    </span>
                 </template>
                 <template #cell-product="{ row: m }">
                     <span class="font-bold text-stone-900">{{ m.product?.name || '—' }}</span>
@@ -362,8 +393,8 @@
                     <span class="font-mono text-stone-600">{{ m.batch?.batch_number || '—' }}</span>
                 </template>
                 <template #cell-quantity="{ row: m }">
-                    <span class="font-mono font-bold" :class="m.is_deduction ? 'text-rose-600' : 'text-emerald-700'">
-                        {{ m.is_deduction ? '-' : '+' }}{{ parseFloat(m.quantity || '0') }} {{ m.product?.base_unit }}
+                    <span class="font-mono font-bold whitespace-nowrap" dir="ltr" :class="m.is_deduction ? 'text-rose-600' : 'text-emerald-700'">
+                        {{ m.is_deduction ? '-' : '+' }}{{ Math.abs(parseFloat(m.quantity || '0')) }} {{ m.product?.base_unit }}
                     </span>
                 </template>
                 <template #cell-recorded_by="{ row: m }">
@@ -419,12 +450,37 @@ const productColumns = computed(() => [
 
 const recentMovementColumns = computed(() => [
     { key: 'created_at_formatted', label: trans('Date & Time') },
-    { key: 'movement_type', label: trans('Movement') },
+    { key: 'movement_type', label: trans('Stock Movement') },
     { key: 'product', label: trans('Product & SKU') },
     { key: 'batch', label: trans('Batch / Lot') },
     { key: 'quantity', label: trans('Quantity'), align: 'end' },
     { key: 'recorded_by', label: trans('Recorded By') },
 ]);
+
+const typeLabel = (type) => {
+    const map = {
+        receive: trans('Stock Intake'),
+        dispense: trans('Dispense'),
+        dose_administration: trans('Dose Administered'),
+        wastage_discard: trans('Waste / Discard'),
+        audit_adjustment: trans('Audit Adjustment'),
+        transfer: trans('Transfer'),
+    };
+    return map[type] || type;
+};
+
+const typeBadgeClass = (type) => {
+    if (type === 'receive') {
+        return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+    }
+    if (type === 'wastage_discard') {
+        return 'bg-rose-50 text-rose-700 border-rose-200';
+    }
+    if (type === 'dose_administration' || type === 'dispense') {
+        return 'bg-sky-50 text-sky-700 border-sky-200';
+    }
+    return 'bg-amber-50 text-amber-800 border-amber-200';
+};
 
 const search = ref(props.filters.search || '');
 const selectedFilter = ref('all');

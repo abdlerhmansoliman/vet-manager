@@ -38,6 +38,9 @@ class UpdateProductAction
             'reorder_threshold' => $dto->reorderThreshold,
             'package_description' => $dto->packageDescription,
             'packaging_factor' => $dto->packagingFactor,
+            'tax_id' => $dto->taxId,
+            'default_purchase_price' => $dto->defaultPurchasePrice,
+            'selling_price' => $dto->sellingPrice,
         ]);
 
         return $product->refresh();

@@ -104,7 +104,7 @@
                     <div v-if="item.container_identifier" class="text-[10px] text-stone-400 font-mono">{{ item.container_identifier }}</div>
                 </template>
                 <template #cell-quantity="{ row: item }">
-                    <span class="font-mono font-bold whitespace-nowrap" :class="item.is_deduction ? 'text-rose-600' : 'text-emerald-700'">
+                    <span class="font-mono font-bold whitespace-nowrap" dir="ltr" :class="item.is_deduction ? 'text-rose-600' : 'text-emerald-700'">
                         {{ formatQuantity(item) }} {{ item.product?.base_unit }}
                     </span>
                 </template>
@@ -163,7 +163,7 @@ const props = defineProps({
 
 const movementColumns = computed(() => [
     { key: 'created_at', label: trans('Date & Time'), sortable: true },
-    { key: 'movement_type', label: trans('Movement'), sortable: true },
+    { key: 'movement_type', label: trans('Stock Movement'), sortable: true },
     { key: 'product', label: trans('Product & SKU') },
     { key: 'batch', label: trans('Batch / Lot') },
     { key: 'quantity', label: trans('Quantity'), align: 'end', sortable: true },
@@ -233,7 +233,7 @@ const typeBadgeClass = (type) => {
 };
 
 const formatQuantity = (item) => {
-    const qty = parseFloat(item.quantity || '0');
+    const qty = Math.abs(parseFloat(item.quantity || '0'));
     if (item.movement_type === 'audit_adjustment' && qty === 0) {
         return '0';
     }

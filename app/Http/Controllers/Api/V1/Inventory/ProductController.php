@@ -19,7 +19,7 @@ class ProductController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $query = InventoryProduct::query()->orderBy('name');
+        $query = InventoryProduct::query()->with('tax')->orderBy('name');
 
         if ($request->filled('search')) {
             $search = (string) $request->query('search');
@@ -38,7 +38,7 @@ class ProductController extends Controller
 
     public function store(CreateProductRequest $request, CreateProductAction $action): JsonResponse
     {
-        $product = $action->execute($request->toDTO());
+        $product = $action->execute($request->toDTO())->load('tax');
 
         return response()->json([
             'data' => InventoryProductTransformer::item($product),
@@ -47,6 +47,8 @@ class ProductController extends Controller
 
     public function show(InventoryProduct $product): JsonResponse
     {
+        $product->load('tax');
+
         return response()->json([
             'data' => InventoryProductTransformer::item($product),
         ]);
@@ -54,7 +56,7 @@ class ProductController extends Controller
 
     public function update(InventoryProduct $product, UpdateProductRequest $request, UpdateProductAction $action): JsonResponse
     {
-        $updated = $action->execute($product, $request->toDTO());
+        $updated = $action->execute($product, $request->toDTO())->load('tax');
 
         return response()->json([
             'data' => InventoryProductTransformer::item($updated),

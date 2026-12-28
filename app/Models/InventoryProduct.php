@@ -10,6 +10,7 @@ use App\Enums\MeasurementBaseUnit;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -34,6 +35,9 @@ class InventoryProduct extends Model
         'reorder_threshold',
         'package_description',
         'packaging_factor',
+        'tax_id',
+        'default_purchase_price',
+        'selling_price',
         'reconciliation_deficit',
         'low_stock_notified_at',
     ];
@@ -49,9 +53,16 @@ class InventoryProduct extends Model
             'is_controlled' => 'boolean',
             'reorder_threshold' => 'string',
             'packaging_factor' => 'string',
+            'default_purchase_price' => 'string',
+            'selling_price' => 'string',
             'reconciliation_deficit' => 'string',
             'low_stock_notified_at' => 'datetime',
         ];
+    }
+
+    public function tax(): BelongsTo
+    {
+        return $this->belongsTo(Tax::class, 'tax_id');
     }
 
     public function batches(): HasMany

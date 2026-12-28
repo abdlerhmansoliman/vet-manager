@@ -56,12 +56,12 @@
                         class="px-2 py-0.5 rounded-md text-[11px] font-bold"
                         :class="srv.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-stone-100 text-stone-500'"
                     >
-                        {{ srv.is_active ? $t('Active') : $t('Inactive') }}
+                        {{ srv.is_active ? $t('Enabled') : $t('Inactive') }}
                     </span>
                 </template>
 
                 <template #cell-actions="{ row: srv }">
-                    <div class="space-x-2 rtl:space-x-reverse whitespace-nowrap">
+                    <div class="inline-flex items-center justify-end gap-3 whitespace-nowrap">
                         <button
                             type="button"
                             @click="openEdit(srv)"
@@ -125,7 +125,7 @@
                     </div>
                     <label class="flex items-center gap-2 text-xs font-semibold text-stone-700 cursor-pointer">
                         <input v-model="form.is_active" type="checkbox" class="rounded border-stone-300 text-emerald-600" />
-                        <span>{{ $t('Active') }}</span>
+                        <span>{{ $t('Enabled') }}</span>
                     </label>
                     <div class="flex justify-end gap-2 pt-2">
                         <button type="button" @click="isModalOpen = false" class="px-4 py-2 rounded-xl text-xs font-bold text-stone-600 bg-stone-100">
@@ -185,7 +185,7 @@ const handleSort = ({ key, dir }) => {
 const isModalOpen = ref(false);
 const editingService = ref(null);
 
-const form = useForm({
+const defaultFormValues = () => ({
     name: '',
     code: '',
     category: 'wound_care',
@@ -193,13 +193,12 @@ const form = useForm({
     is_active: true,
 });
 
+const form = useForm(defaultFormValues);
+
 const openCreate = () => {
     editingService.value = null;
     form.reset();
     form.clearErrors();
-    form.category = 'wound_care';
-    form.default_price = '0.00';
-    form.is_active = true;
     isModalOpen.value = true;
 };
 
@@ -215,21 +214,23 @@ const openEdit = (srv) => {
 };
 
 const submit = () => {
+    const onSuccess = () => {
+        form.reset();
+        editingService.value = null;
+        isModalOpen.value = false;
+    };
+
     if (editingService.value) {
         form.put(`/portal/services/${editingService.value.id}`, {
             preserveScroll: true,
-            onSuccess: () => {
-                isModalOpen.value = false;
-            },
+            onSuccess,
         });
         return;
     }
 
     form.post('/portal/services', {
         preserveScroll: true,
-        onSuccess: () => {
-            isModalOpen.value = false;
-        },
+        onSuccess,
     });
 };
 

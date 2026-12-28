@@ -1083,5 +1083,23 @@ When a clinic subscribes, the `CreateTenantDatabaseAction` executes:
 ## Billing Foundations Tables (`2026_12_27_100000`, Tenant DB)
 
 - `suppliers`: `id` (UUID PK), `name` (`VARCHAR(191)`, indexed), `contact_person` (`VARCHAR(191)`, nullable), `phone` (`VARCHAR(32)`, nullable, indexed), `email` (`VARCHAR(191)`, nullable), `address` (`TEXT`, nullable), `tax_number` (`VARCHAR(64)`, nullable), `notes` (`TEXT`, nullable), `timestamps`, `softDeletes`, `idx_suppliers_updated_at`.
-- `taxes`: `id` (UUID PK), `name` (`VARCHAR(191)`, indexed), `rate` (`DECIMAL(8,4)`, default `'0.0000'`), `scope` (`VARCHAR(16)`: `both|sales|purchases`, default `'both'`, indexed), `is_active` (`BOOLEAN`, default `true`, indexed), `timestamps`, `softDeletes`, `idx_taxes_updated_at`.
+- `taxes`: `id` (UUID PK), `name` (`VARCHAR(191)`, indexed), `type` (`VARCHAR(16)`: `percentage|fixed`, default `'percentage'`), `rate` (`DECIMAL(12,4)`, default `'0.0000'`), `scope` (`VARCHAR(16)`: `both|sales|purchases`, default `'both'`, indexed), `is_active` (`BOOLEAN`, default `true`, indexed), `timestamps`, `softDeletes`, `idx_taxes_updated_at`.
 - `discounts`: `id` (UUID PK), `name` (`VARCHAR(191)`, indexed), `type` (`VARCHAR(16)`: `percentage|fixed`, default `'percentage'`), `value` (`DECIMAL(12,4)`, default `'0.0000'`), `scope` (`VARCHAR(16)`: `both|sales|purchases`, default `'both'`, indexed), `is_active` (`BOOLEAN`, default `true`, indexed), `timestamps`, `softDeletes`, `idx_discounts_updated_at`.
+
+---
+
+## Purchase Invoices & Product Pricing Tables (`2026_12_27_140000`, Tenant DB)
+
+- `inventory_products` additions:
+  - `tax_id` (`CHAR(36)`, nullable FK -> `taxes.id` `nullOnDelete`)
+  - `default_purchase_price` (`DECIMAL(12,4)`, nullable, `CHECK >= 0`)
+  - `selling_price` (`DECIMAL(12,4)`, nullable, `CHECK >= 0`)
+- `purchase_invoices`:
+  - `id` (UUID PK), `invoice_number` (`VARCHAR(64)`, unique `PINV-YYYY-NNNN`), `supplier_invoice_number` (`VARCHAR(100)`, nullable), `supplier_id` (FK `suppliers` `restrictOnDelete`), `invoice_date` (`DATE`), `due_date` (`DATE`, nullable), `status` (`VARCHAR(16)`: `draft|posted|cancelled`, indexed), `subtotal` (`DECIMAL(12,4)`), `discount_id` (nullable FK `discounts` `nullOnDelete`), `discount_type` (`VARCHAR(16)`: `percentage|fixed`, nullable), `discount_value` (`DECIMAL(12,4)`), `discount_amount` (`DECIMAL(12,4)`), `tax_amount` (`DECIMAL(12,4)`), `total_amount` (`DECIMAL(12,4)`), `paid_amount` (`DECIMAL(12,4)`), `payment_status` (`VARCHAR(16)`: `unpaid|partial|paid`, indexed), `notes` (`TEXT`, nullable), `created_by_user_id` (FK `users` `restrictOnDelete`), `posted_by_user_id` (nullable FK `users` `nullOnDelete`), `posted_at` (`TIMESTAMP`, nullable), `timestamps`, `softDeletes`.
+  - MySQL `CHECK` constraints enforcing non-negative monetary columns.
+- `purchase_invoice_items`:
+  - `id` (UUID PK), `purchase_invoice_id` (FK `purchase_invoices` `cascadeOnDelete`), `product_id` (FK `inventory_products` `restrictOnDelete`), `batch_number` (`VARCHAR(100)`, nullable on draft), `expiration_date` (`DATE`, nullable on draft), `containers_count` (`INT UNSIGNED`), `base_quantity_per_container` (`DECIMAL(12,4)`), `unit_price` (`DECIMAL(12,4)`), `tax_id` (nullable FK `taxes` `nullOnDelete`), `tax_name` (`VARCHAR(191)`, nullable), `tax_type` (`VARCHAR(16)`: `percentage|fixed`, default `'percentage'`), `tax_rate` (`DECIMAL(12,4)`), `tax_amount` (`DECIMAL(12,4)`), `line_subtotal` (`DECIMAL(12,4)`), `line_total` (`DECIMAL(12,4)`), `inventory_batch_id` (nullable FK `inventory_batches` `nullOnDelete`), `timestamps`.
+  - MySQL `CHECK` constraints enforcing `containers_count >= 1`, `base_quantity_per_container > 0`, `unit_price >= 0`, `tax_rate >= 0`.
+- `payments` (`2026_12_28_120000`, Polymorphic via `HasPayments` trait + `morphMap` `'purchase_invoice'`):
+  - `id` (UUID PK), `payable_type` (`VARCHAR(64)`), `payable_id` (`CHAR(36)`), `direction` (`VARCHAR(8)`: `in|out`), `amount` (`DECIMAL(12,4)`, `CHECK > 0`), `payment_date` (`DATE`), `payment_method` (`VARCHAR(24)`: `cash|bank_transfer|card|check`), `reference_number` (`VARCHAR(100)`, nullable), `notes` (`TEXT`, nullable), `recorded_by_user_id` (FK `users` `restrictOnDelete`), `timestamps`.
+  - Composite indexes: `idx_payments_payable (payable_type, payable_id)` and `idx_payments_date_direction (payment_date, direction)`.

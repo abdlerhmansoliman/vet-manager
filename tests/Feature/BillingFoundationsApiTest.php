@@ -210,14 +210,27 @@ class BillingFoundationsApiTest extends TestCase
         $this->assertContains($salesTaxId, $salesIds);
         $this->assertNotContains($purchaseTaxId, $salesIds);
 
-        // Validation: rate > 100 or < 0 rejected
+        // Validation: percentage rate > 100 or < 0 rejected; fixed tax > 100 allowed
         $this->withHeaders($this->authHeaders())
             ->postJson('/api/v1/taxes', [
                 'name' => 'Invalid High Tax',
+                'type' => 'percentage',
                 'rate' => 120,
             ])
             ->assertStatus(422)
             ->assertJsonValidationErrors(['rate']);
+
+        $fixedTaxRes = $this->withHeaders($this->authHeaders())
+            ->postJson('/api/v1/taxes', [
+                'name' => 'Fixed Stamp Duty',
+                'type' => 'fixed',
+                'rate' => 250,
+                'scope' => BillingScope::Purchases->value,
+            ]);
+        $fixedTaxRes->assertStatus(201)
+            ->assertJsonPath('data.type', 'fixed')
+            ->assertJsonPath('data.rate', '250.00');
+        $this->createdTaxIds[] = (string) $fixedTaxRes->json('data.id');
 
         $this->withHeaders($this->authHeaders())
             ->postJson('/api/v1/taxes', [
