@@ -1,14 +1,14 @@
 <template>
     <div class="bg-white rounded-2xl border border-stone-200/80 shadow-2xs overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="w-full text-start border-collapse" :class="compact ? 'text-xs' : 'text-xs sm:text-sm'">
+            <table class="w-full text-start border-collapse" :class="compact ? 'text-xs' : 'text-sm'">
                 <thead>
-                    <tr class="bg-stone-50/90 border-b border-stone-200 text-[11px] font-bold text-stone-500 uppercase tracking-wider">
+                    <tr class="bg-stone-50/90 border-b border-stone-200 text-xs font-bold text-stone-500 uppercase tracking-wider">
                         <th
                             v-for="col in columns"
                             :key="col.key"
                             :class="[
-                                compact ? 'py-2.5 px-4' : 'py-3.5 px-5',
+                                compact ? 'py-3 px-4' : 'py-3.5 px-5',
                                 alignClass(col.align),
                                 col.headerClass || '',
                             ]"
@@ -41,7 +41,7 @@
                                 v-for="col in columns"
                                 :key="col.key"
                                 :class="[
-                                    compact ? 'py-2.5 px-4' : 'py-3.5 px-5',
+                                    compact ? 'py-3 px-4' : 'py-3.5 px-5',
                                     alignClass(col.align),
                                     col.cellClass || '',
                                 ]"
