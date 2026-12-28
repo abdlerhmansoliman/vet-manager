@@ -41,6 +41,9 @@ class CreateProductRequest extends FormRequest
             'reorder_threshold' => ['nullable', 'numeric', 'min:0'],
             'package_description' => ['nullable', 'string', 'max:255'],
             'packaging_factor' => ['nullable', 'numeric', 'min:0.0001'],
+            'tax_id' => ['nullable', 'string', 'uuid', 'exists:tenant.taxes,id'],
+            'default_purchase_price' => ['nullable', 'numeric', 'min:0', 'max:9999999.9999'],
+            'selling_price' => ['nullable', 'numeric', 'min:0', 'max:9999999.9999'],
         ];
     }
 

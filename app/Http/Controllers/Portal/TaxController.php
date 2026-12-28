@@ -12,6 +12,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Billing\ManageTaxRequest;
 use App\Models\Tax;
 use App\Models\User;
+use App\Settings\ClinicSettings;
 use App\Transformers\TaxTransformer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,7 +31,7 @@ class TaxController extends Controller
             $scope = 'all';
         }
 
-        $allowedSorts = ['name', 'rate', 'scope', 'is_active', 'created_at'];
+        $allowedSorts = ['name', 'type', 'rate', 'scope', 'is_active', 'created_at'];
         $sortBy = in_array((string) $request->input('sort_by'), $allowedSorts, true)
             ? (string) $request->input('sort_by')
             : 'is_active';
@@ -58,6 +59,7 @@ class TaxController extends Controller
                 'sort_by' => $sortBy,
                 'sort_dir' => $sortDir,
             ],
+            'currency' => app(ClinicSettings::class)->currency,
             'canManageBilling' => $user?->hasPermission('billing.manage') ?? false,
         ]);
     }

@@ -77,7 +77,7 @@
                         class="px-2 py-0.5 rounded-md text-[11px] font-bold"
                         :class="disc.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-stone-100 text-stone-500'"
                     >
-                        {{ disc.is_active ? $t('Active') : $t('Inactive') }}
+                        {{ disc.is_active ? $t('Enabled') : $t('Inactive') }}
                     </span>
                 </template>
 
@@ -107,61 +107,65 @@
             v-if="isModalOpen"
             role="dialog"
             aria-modal="true"
-            class="fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-xs flex items-center justify-center p-4"
-            @click.self="isModalOpen = false"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4"
         >
-            <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-stone-200 p-6 space-y-4">
-                <h3 class="text-base font-extrabold text-stone-900">
+            <div
+                class="fixed inset-0 bg-stone-900/50 backdrop-blur-xs"
+                @click="isModalOpen = false"
+            ></div>
+            <div class="relative z-10 w-full max-w-md bg-white rounded-2xl shadow-2xl border border-stone-200 p-6 space-y-5">
+                <h3 class="text-lg font-bold text-stone-900">
                     {{ editingDiscount ? $t('Edit Discount') : $t('Add Discount') }}
                 </h3>
                 <form @submit.prevent="submit" class="space-y-4">
                     <div>
-                        <label for="disc_name" class="block text-xs font-bold text-stone-700">{{ $t('Discount Name') }} *</label>
-                        <input id="disc_name" v-model="form.name" type="text" required class="mt-1.5 w-full rounded-xl border border-stone-300 px-3.5 py-2 text-xs" />
+                        <label for="disc_name" class="block text-sm font-semibold text-stone-700">{{ $t('Discount Name') }} *</label>
+                        <input id="disc_name" v-model="form.name" type="text" required class="mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-stone-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20" />
                         <p v-if="form.errors.name" class="text-xs text-rose-600 mt-1 font-semibold">{{ form.errors.name }}</p>
                     </div>
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label for="disc_type" class="block text-xs font-bold text-stone-700">{{ $t('Type') }}</label>
-                            <select id="disc_type" v-model="form.type" class="mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs">
+                            <label for="disc_type" class="block text-sm font-semibold text-stone-700">{{ $t('Type') }}</label>
+                            <select id="disc_type" v-model="form.type" class="mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-stone-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20">
                                 <option value="percentage">{{ $t('Percentage') }} (%)</option>
                                 <option value="fixed">{{ $t('Fixed Amount') }} ({{ currency }})</option>
                             </select>
                         </div>
                         <div>
-                            <label for="disc_value" class="block text-xs font-bold text-stone-700">
+                            <label for="disc_value" class="block text-sm font-semibold text-stone-700">
                                 {{ form.type === 'percentage' ? $t('Percentage (%)') : $t('Amount') }} *
                             </label>
                             <input
                                 id="disc_value"
-                                v-model="form.value"
-                                type="number"
-                                step="0.01"
-                                min="0"
-                                :max="form.type === 'percentage' ? 100 : undefined"
+                                :value="form.value"
+                                @keydown="blockInvalidNumericKey($event)"
+                                @input="form.value = sanitizeNumericValue($event.target.value, { maxDecimals: 2 })"
+                                type="text"
+                                inputmode="decimal"
+                                dir="ltr"
                                 required
-                                class="mt-1.5 w-full rounded-xl border border-stone-300 px-3.5 py-2 text-xs font-mono"
+                                class="mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm tabular-nums text-stone-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                             />
                             <p v-if="form.errors.value" class="text-xs text-rose-600 mt-1 font-semibold">{{ form.errors.value }}</p>
                         </div>
                     </div>
                     <div>
-                        <label for="disc_scope" class="block text-xs font-bold text-stone-700">{{ $t('Scope') }}</label>
-                        <select id="disc_scope" v-model="form.scope" class="mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs">
+                        <label for="disc_scope" class="block text-sm font-semibold text-stone-700">{{ $t('Scope') }}</label>
+                        <select id="disc_scope" v-model="form.scope" class="mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-stone-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20">
                             <option value="both">{{ $t('Sales & Purchases') }}</option>
                             <option value="sales">{{ $t('Sales Only') }}</option>
                             <option value="purchases">{{ $t('Purchases Only') }}</option>
                         </select>
                     </div>
-                    <label class="flex items-center gap-2 text-xs font-semibold text-stone-700 cursor-pointer">
+                    <label class="flex items-center gap-2.5 text-sm font-semibold text-stone-700 cursor-pointer">
                         <input v-model="form.is_active" type="checkbox" class="rounded border-stone-300 text-emerald-600" />
-                        <span>{{ $t('Active') }}</span>
+                        <span>{{ $t('Enabled') }}</span>
                     </label>
                     <div class="flex justify-end gap-2 pt-2">
-                        <button type="button" @click="isModalOpen = false" class="px-4 py-2 rounded-xl text-xs font-bold text-stone-600 bg-stone-100">
+                        <button type="button" @click="isModalOpen = false" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-stone-600 bg-stone-100 hover:bg-stone-200 transition">
                             {{ $t('Cancel') }}
                         </button>
-                        <button type="submit" :disabled="form.processing" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700">
+                        <button type="submit" :disabled="form.processing" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition">
                             {{ form.processing ? $t('Saving...') : $t('Save Discount') }}
                         </button>
                     </div>
@@ -177,6 +181,7 @@ import { router, useForm } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import ClinicLayout from '@/Layouts/ClinicLayout.vue';
 import DataTable from '@/Components/DataTable.vue';
+import { blockInvalidNumericKey, sanitizeNumericValue } from '@/utils/numericInput';
 
 const props = defineProps({
     discounts: { type: Array, default: () => [] },
@@ -228,22 +233,20 @@ const handleSort = ({ key, dir }) => navigateWith({ sort_by: key, sort_dir: dir 
 const isModalOpen = ref(false);
 const editingDiscount = ref(null);
 
-const form = useForm({
+const defaultFormValues = () => ({
     name: '',
     type: 'percentage',
-    value: '10.00',
+    value: '',
     scope: 'both',
     is_active: true,
 });
+
+const form = useForm(defaultFormValues);
 
 const openCreate = () => {
     editingDiscount.value = null;
     form.reset();
     form.clearErrors();
-    form.type = 'percentage';
-    form.value = '10.00';
-    form.scope = 'both';
-    form.is_active = true;
     isModalOpen.value = true;
 };
 
@@ -259,21 +262,23 @@ const openEdit = (disc) => {
 };
 
 const submit = () => {
+    const onSuccess = () => {
+        form.reset();
+        editingDiscount.value = null;
+        isModalOpen.value = false;
+    };
+
     if (editingDiscount.value) {
         form.put(`/portal/discounts/${editingDiscount.value.id}`, {
             preserveScroll: true,
-            onSuccess: () => {
-                isModalOpen.value = false;
-            },
+            onSuccess,
         });
         return;
     }
 
     form.post('/portal/discounts', {
         preserveScroll: true,
-        onSuccess: () => {
-            isModalOpen.value = false;
-        },
+        onSuccess,
     });
 };
 

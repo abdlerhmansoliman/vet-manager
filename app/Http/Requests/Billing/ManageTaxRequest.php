@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Billing;
 
 use App\Enums\BillingScope;
+use App\Enums\TaxType;
 use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -28,9 +29,12 @@ class ManageTaxRequest extends FormRequest
             return [];
         }
 
+        $isFixed = $this->input('type') === TaxType::Fixed->value;
+
         return [
             'name' => ['required', 'string', 'max:191'],
-            'rate' => ['required', 'numeric', 'min:0', 'max:100'],
+            'type' => ['nullable', new Enum(TaxType::class)],
+            'rate' => ['required', 'numeric', 'min:0', $isFixed ? 'max:9999999.9999' : 'max:100'],
             'scope' => ['nullable', new Enum(BillingScope::class)],
             'is_active' => ['sometimes', 'boolean'],
         ];

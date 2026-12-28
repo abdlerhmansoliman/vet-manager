@@ -1271,7 +1271,7 @@ All write operations (`POST`, `PUT`, `DELETE`, and `sync/push` mutations) requir
   - `DELETE /api/v1/suppliers/{supplier}` — Soft-delete (archive) supplier.
 - **Taxes:**
   - `GET /api/v1/taxes` (`?active_only=`, `?scope=both|sales|purchases`; `scope=sales` returns `sales` and `both`; `scope=purchases` returns `purchases` and `both`).
-  - `POST /api/v1/taxes` — Create tax (`name`, `rate` 0..100, `scope`, `is_active`).
+  - `POST /api/v1/taxes` — Create tax (`name`, `type`: `percentage|fixed`, `rate` 0..100 for percentage or >=0 for fixed, `scope`, `is_active`).
   - `PUT /api/v1/taxes/{tax}` — Update tax.
   - `DELETE /api/v1/taxes/{tax}` — Soft-delete tax.
 - **Discounts:**
@@ -1281,3 +1281,18 @@ All write operations (`POST`, `PUT`, `DELETE`, and `sync/push` mutations) requir
   - `DELETE /api/v1/discounts/{discount}` — Soft-delete discount.
 - **Note:** Suppliers, Taxes, and Discounts are **online-only** (not included in `/api/v1/sync/pull` or `/api/v1/sync/push`).
 - **Web Portal Inertia Routes:** `/portal/suppliers`, `/portal/taxes`, `/portal/discounts`.
+
+---
+
+## Purchase Invoices Endpoints (Online-Only)
+
+All write operations (`POST`, `PUT`, `DELETE`, `post`, `payments`) require `billing.manage` permission; authenticated clinic staff can read (`GET`). Purchase Invoices are **online-only** (excluded from Drift SQLite and `/api/v1/sync/*`).
+
+- `GET /api/v1/purchases` (`?search=`, `?supplier_id=`, `?status=draft|posted|cancelled`, `?payment_status=unpaid|partial|paid`) — List purchase invoices ordered by `invoice_date` desc.
+- `POST /api/v1/purchases` — Create purchase invoice (`draft` by default, or immediately posted + stock received when `save_and_post: true`).
+- `GET /api/v1/purchases/{purchaseInvoice}` — Show full invoice with `items` and `payments`.
+- `PUT /api/v1/purchases/{purchaseInvoice}` — Update a `draft` invoice (rejected on `posted`/`cancelled`).
+- `DELETE /api/v1/purchases/{purchaseInvoice}` — Soft-delete a `draft` invoice.
+- `POST /api/v1/purchases/{purchaseInvoice}/post` — Post a `draft` invoice, validate required `batch_number` and future `expiration_date` on all items, receive stock into `inventory_batches` / `inventory_containers` / `inventory_movement_ledger` (`operation_id = purchase_invoice.id`), and update product `default_purchase_price`.
+- `POST /api/v1/purchases/{purchaseInvoice}/payments` — Record a payment (`amount > 0`, `<= remaining`, `payment_date`, `payment_method`, `reference_number`, `notes`) into the unified polymorphic `payments` table (`payable_type: 'purchase_invoice'`, `direction: 'out'`) on a `posted` invoice and recalculate `paid_amount` & `payment_status`.
+- **Web Portal Inertia Routes:** `/portal/purchases`, `/portal/purchases/create`, `/portal/purchases/{purchaseInvoice}`, `/portal/purchases/{purchaseInvoice}/edit`.

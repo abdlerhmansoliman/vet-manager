@@ -81,6 +81,7 @@ class ReceiveStockAction
                 $startingIndex = 1;
             }
 
+            $firstContainerId = null;
             for ($i = 0; $i < $dto->containersCount; $i++) {
                 $containerSeq = $startingIndex + $i;
                 $container = InventoryContainer::query()->create([
@@ -91,19 +92,21 @@ class ReceiveStockAction
                     'current_base_balance' => $baseQuantityPerContainer,
                     'status' => ContainerStatus::Sealed,
                 ]);
-
-                InventoryMovementLedger::query()->create([
-                    'product_id' => $product->id,
-                    'batch_id' => $batch->id,
-                    'container_id' => $container->id,
-                    'movement_type' => StockMovementType::Receive,
-                    'quantity' => $baseQuantityPerContainer,
-                    'balance_after' => $baseQuantityPerContainer,
-                    'reason' => "Initial receipt of Batch {$dto->batchNumber} Container #{$containerSeq}",
-                    'recorded_by_user_id' => $actor->id,
-                    'created_at' => now(),
-                ]);
+                $firstContainerId ??= $container->id;
             }
+
+            InventoryMovementLedger::query()->create([
+                'operation_id' => $dto->operationId,
+                'product_id' => $product->id,
+                'batch_id' => $batch->id,
+                'container_id' => $dto->containersCount === 1 ? $firstContainerId : null,
+                'movement_type' => StockMovementType::Receive,
+                'quantity' => $totalReceived,
+                'balance_after' => $batch->current_base_balance,
+                'reason' => "Received {$dto->containersCount} container(s) of Batch {$dto->batchNumber}",
+                'recorded_by_user_id' => $actor->id,
+                'created_at' => now(),
+            ]);
 
             ($this->stockAlertService ?? app(InventoryStockAlertService::class))
                 ->evaluateAfterReplenishment($product);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Transformers;
 
+use App\Enums\TaxType;
 use App\Models\Tax;
 use Illuminate\Support\Collection;
 
@@ -17,6 +18,7 @@ class TaxTransformer
         return [
             'id' => (string) $tax->id,
             'name' => $tax->name,
+            'type' => is_object($tax->type) ? $tax->type->value : (string) ($tax->type ?: TaxType::Percentage->value),
             'rate' => number_format((float) $tax->rate, 2, '.', ''),
             'scope' => is_object($tax->scope) ? $tax->scope->value : (string) $tax->scope,
             'is_active' => (bool) $tax->is_active,

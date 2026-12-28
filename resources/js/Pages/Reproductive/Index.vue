@@ -211,7 +211,7 @@
                 </template>
 
                 <template #cell-actions="{ row: rc }">
-                    <div class="whitespace-nowrap space-x-2 rtl:space-x-reverse">
+                    <div class="inline-flex items-center justify-end gap-3 whitespace-nowrap">
                         <Link
                             :href="`/portal/reproductive/${rc.id}`"
                             class="px-2.5 py-1 rounded-lg font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition"

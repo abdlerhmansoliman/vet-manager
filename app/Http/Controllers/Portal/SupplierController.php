@@ -62,13 +62,33 @@ class SupplierController extends Controller
         ]);
     }
 
+    public function create(Request $request): Response
+    {
+        /** @var User|null $user */
+        $user = $request->user('web');
+        abort_unless($user instanceof User && $user->hasPermission('billing.manage'), 403);
+
+        return Inertia::render('Suppliers/Create');
+    }
+
     public function store(
         ManageSupplierRequest $request,
         CreateSupplierAction $action,
     ): RedirectResponse {
         $action->execute($request->validated());
 
-        return back()->with('success', __('Supplier created successfully.'));
+        return redirect('/portal/suppliers')->with('success', __('Supplier created successfully.'));
+    }
+
+    public function edit(Request $request, Supplier $supplier): Response
+    {
+        /** @var User|null $user */
+        $user = $request->user('web');
+        abort_unless($user instanceof User && $user->hasPermission('billing.manage'), 403);
+
+        return Inertia::render('Suppliers/Edit', [
+            'supplier' => SupplierTransformer::item($supplier),
+        ]);
     }
 
     public function update(
@@ -78,7 +98,7 @@ class SupplierController extends Controller
     ): RedirectResponse {
         $action->execute($supplier, $request->validated());
 
-        return back()->with('success', __('Supplier updated successfully.'));
+        return redirect('/portal/suppliers')->with('success', __('Supplier updated successfully.'));
     }
 
     public function destroy(

@@ -13,7 +13,8 @@ final readonly class ReceiveStockDTO
         public ?string $costPerBaseUnit = null,
         public ?string $packageBuyPrice = null,
         public int $containersCount = 1,
-        public ?string $baseQuantityPerContainer = null
+        public ?string $baseQuantityPerContainer = null,
+        public ?string $operationId = null,
     ) {}
 
     /**
@@ -29,6 +30,7 @@ final readonly class ReceiveStockDTO
             packageBuyPrice: isset($data['package_buy_price']) ? (string) $data['package_buy_price'] : null,
             containersCount: (int) ($data['containers_count'] ?? 1),
             baseQuantityPerContainer: isset($data['base_quantity_per_container']) ? (string) $data['base_quantity_per_container'] : null,
+            operationId: isset($data['operation_id']) && trim((string) $data['operation_id']) !== '' ? (string) $data['operation_id'] : null,
         );
     }
 }
