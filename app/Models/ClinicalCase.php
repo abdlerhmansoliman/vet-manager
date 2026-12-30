@@ -136,6 +136,13 @@ class ClinicalCase extends Model
             ->orderByDesc('visit_date');
     }
 
+    public function salesInvoices(): HasMany
+    {
+        return $this->hasMany(SalesInvoice::class, 'case_id')
+            ->orderByDesc('invoice_date')
+            ->orderByDesc('created_at');
+    }
+
     public function isOpen(): bool
     {
         return $this->status->isActive();

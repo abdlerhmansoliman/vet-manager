@@ -1,0 +1,237 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Actions\Billing;
+
+use App\Enums\DiscountType;
+use App\Enums\SalesInvoiceItemType;
+use App\Enums\SalesInvoiceStatus;
+use App\Enums\TaxType;
+use App\Models\Discount;
+use App\Models\SalesInvoice;
+use App\Models\SalesInvoiceItem;
+use App\Models\Tax;
+use App\Models\User;
+use App\Services\Billing\InvoiceCalculator;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class UpdateSalesInvoiceAction
+{
+    public function __construct(
+        private readonly InvoiceCalculator $calculator,
+        private readonly PostSalesInvoiceAction $postAction,
+    ) {}
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public function execute(SalesInvoice $invoice, array $data, User $actor): SalesInvoice
+    {
+        return DB::connection('tenant')->transaction(function () use ($invoice, $data, $actor): SalesInvoice {
+            $locked = SalesInvoice::query()
+                ->where('id', $invoice->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($locked->status !== SalesInvoiceStatus::Draft) {
+                throw ValidationException::withMessages([
+                    'status' => [__('Posted sales invoices cannot be modified.')],
+                ]);
+            }
+
+            $rawItems = $data['items'] ?? [];
+            $this->assertNoDuplicateBillables($rawItems, $locked->id);
+
+            [$discountId, $discountType, $discountValue] = $this->resolveDiscount($data);
+            [$preparedItems, $taxSnapshots] = $this->prepareItems($rawItems);
+
+            $totals = $this->calculator->calculate($preparedItems, $discountType, $discountValue);
+
+            $locked->update([
+                'client_id' => $data['client_id'],
+                'patient_id' => ! empty($data['patient_id']) ? (string) $data['patient_id'] : null,
+                'case_id' => ! empty($data['case_id']) ? (string) $data['case_id'] : null,
+                'reproductive_case_id' => ! empty($data['reproductive_case_id']) ? (string) $data['reproductive_case_id'] : null,
+                'invoice_date' => $data['invoice_date'],
+                'due_date' => ! empty($data['due_date']) ? $data['due_date'] : null,
+                'subtotal' => $totals['subtotal'],
+                'discount_id' => $discountId,
+                'discount_type' => $discountType?->value,
+                'discount_value' => $discountValue,
+                'discount_amount' => $totals['discount_amount'],
+                'tax_amount' => $totals['tax_amount'],
+                'total_amount' => $totals['total_amount'],
+                'notes' => isset($data['notes']) && trim((string) $data['notes']) !== '' ? trim((string) $data['notes']) : null,
+            ]);
+
+            $locked->items()->delete();
+
+            foreach ($rawItems as $idx => $rawItem) {
+                $calcLine = $totals['items'][$idx];
+                $taxSnap = $taxSnapshots[$idx];
+                $itemType = SalesInvoiceItemType::from((string) $rawItem['item_type']);
+
+                SalesInvoiceItem::query()->create([
+                    'sales_invoice_id' => $locked->id,
+                    'item_type' => $itemType,
+                    'billable_type' => ! empty($rawItem['billable_type']) ? (string) $rawItem['billable_type'] : null,
+                    'billable_id' => ! empty($rawItem['billable_id']) ? (string) $rawItem['billable_id'] : null,
+                    'product_id' => ! empty($rawItem['product_id']) ? (string) $rawItem['product_id'] : null,
+                    'clinic_service_id' => ! empty($rawItem['clinic_service_id']) ? (string) $rawItem['clinic_service_id'] : null,
+                    'description' => trim((string) $rawItem['description']),
+                    'quantity' => bcadd((string) $rawItem['quantity'], '0', 4),
+                    'unit_label' => isset($rawItem['unit_label']) && trim((string) $rawItem['unit_label']) !== ''
+                        ? trim((string) $rawItem['unit_label'])
+                        : null,
+                    'unit_price' => bcadd((string) $rawItem['unit_price'], '0', 4),
+                    'tax_id' => $taxSnap['tax_id'],
+                    'tax_name' => $taxSnap['tax_name'],
+                    'tax_type' => $taxSnap['tax_type'],
+                    'tax_rate' => $taxSnap['tax_rate'],
+                    'tax_amount' => $calcLine['tax_amount'],
+                    'line_subtotal' => $calcLine['line_subtotal'],
+                    'line_total' => $calcLine['line_total'],
+                    'deducts_inventory' => $itemType === SalesInvoiceItemType::PharmacyProduct,
+                ]);
+            }
+
+            if (! empty($data['save_and_post'])) {
+                return $this->postAction->execute(
+                    $locked->refresh(),
+                    $actor,
+                    [
+                        'payment_mode' => $data['payment_mode'] ?? 'paid',
+                        'amount' => isset($data['initial_payment_amount']) ? (string) $data['initial_payment_amount'] : null,
+                        'method' => isset($data['initial_payment_method']) ? (string) $data['initial_payment_method'] : null,
+                        'reference' => isset($data['initial_payment_reference']) ? (string) $data['initial_payment_reference'] : null,
+                    ],
+                );
+            }
+
+            return $locked->refresh()->load([
+                'client',
+                'patient',
+                'clinicalCase',
+                'reproductiveCase',
+                'discount',
+                'items.product',
+                'items.clinicService',
+                'items.tax',
+                'payments.recordedBy',
+                'createdBy',
+                'postedBy',
+            ]);
+        });
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $rawItems
+     */
+    private function assertNoDuplicateBillables(array $rawItems, string $excludeInvoiceId): void
+    {
+        $seen = [];
+        foreach ($rawItems as $idx => $item) {
+            if (empty($item['billable_type']) || empty($item['billable_id'])) {
+                continue;
+            }
+            $key = "{$item['billable_type']}:{$item['billable_id']}";
+            if (isset($seen[$key])) {
+                throw ValidationException::withMessages([
+                    "items.{$idx}.billable_id" => [__('Duplicate clinical item cannot be billed twice in the same invoice.')],
+                ]);
+            }
+            $seen[$key] = true;
+
+            $alreadyBilled = SalesInvoiceItem::query()
+                ->join('sales_invoices', 'sales_invoices.id', '=', 'sales_invoice_items.sales_invoice_id')
+                ->whereNull('sales_invoices.deleted_at')
+                ->where('sales_invoices.id', '!=', $excludeInvoiceId)
+                ->where('sales_invoice_items.billable_type', (string) $item['billable_type'])
+                ->where('sales_invoice_items.billable_id', (string) $item['billable_id'])
+                ->lockForUpdate()
+                ->exists();
+
+            if ($alreadyBilled) {
+                throw ValidationException::withMessages([
+                    "items.{$idx}.billable_id" => [__('This clinical item has already been billed on another active invoice.')],
+                ]);
+            }
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array{0: ?string, 1: ?DiscountType, 2: string}
+     */
+    private function resolveDiscount(array $data): array
+    {
+        if (! empty($data['discount_id'])) {
+            $discount = Discount::query()->find((string) $data['discount_id']);
+            if ($discount instanceof Discount) {
+                return [
+                    $discount->id,
+                    $discount->type instanceof DiscountType ? $discount->type : DiscountType::from((string) $discount->type),
+                    bcadd((string) $discount->value, '0', 4),
+                ];
+            }
+        }
+
+        if (! empty($data['discount_type'])) {
+            $type = $data['discount_type'] instanceof DiscountType
+                ? $data['discount_type']
+                : DiscountType::from((string) $data['discount_type']);
+
+            return [
+                null,
+                $type,
+                bcadd((string) ($data['discount_value'] ?? '0'), '0', 4),
+            ];
+        }
+
+        return [null, null, '0.0000'];
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $rawItems
+     * @return array{
+     *   0: list<array{quantity: string, unit_price: string, tax_rate: string, tax_type: string}>,
+     *   1: list<array{tax_id: ?string, tax_name: ?string, tax_type: string, tax_rate: string}>
+     * }
+     */
+    private function prepareItems(array $rawItems): array
+    {
+        $taxIds = collect($rawItems)->pluck('tax_id')->filter()->unique()->values()->all();
+        $taxesById = $taxIds !== []
+            ? Tax::query()->whereIn('id', $taxIds)->get()->keyBy('id')
+            : collect();
+
+        $calcInput = [];
+        $snapshots = [];
+
+        foreach ($rawItems as $raw) {
+            $tax = ! empty($raw['tax_id']) ? $taxesById->get((string) $raw['tax_id']) : null;
+            $rate = $tax instanceof Tax ? bcadd((string) $tax->rate, '0', 4) : '0.0000';
+            $taxType = $tax instanceof Tax
+                ? ($tax->type instanceof TaxType ? $tax->type->value : (string) ($tax->type ?: TaxType::Percentage->value))
+                : TaxType::Percentage->value;
+
+            $calcInput[] = [
+                'quantity' => (string) $raw['quantity'],
+                'unit_price' => (string) $raw['unit_price'],
+                'tax_rate' => $rate,
+                'tax_type' => $taxType,
+            ];
+
+            $snapshots[] = [
+                'tax_id' => $tax instanceof Tax ? $tax->id : null,
+                'tax_name' => $tax instanceof Tax ? $tax->name : null,
+                'tax_type' => $taxType,
+                'tax_rate' => $rate,
+            ];
+        }
+
+        return [$calcInput, $snapshots];
+    }
+}

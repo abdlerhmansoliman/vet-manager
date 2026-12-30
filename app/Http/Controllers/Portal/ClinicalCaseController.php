@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal;
 
+use App\Actions\Billing\GetUnbilledCaseItemsAction;
 use App\Actions\Cases\OpenCaseAction;
 use App\Actions\Cases\UpdateCaseAction;
 use App\Enums\MedicationOrderStatus;
@@ -13,6 +14,7 @@ use App\Http\Requests\Cases\OpenCaseRequest;
 use App\Http\Requests\Cases\UpdateCaseRequest;
 use App\Models\ClinicalCase;
 use App\Models\ClinicService;
+use App\Models\DoseAdministration;
 use App\Models\InventoryProduct;
 use App\Models\MedicationOrder;
 use App\Models\Patient;
@@ -23,6 +25,7 @@ use App\Settings\ClinicSettings;
 use App\Transformers\ClinicalCareTaskTransformer;
 use App\Transformers\ClinicServiceTransformer;
 use App\Transformers\MedicationOrderTransformer;
+use App\Transformers\SalesInvoiceTransformer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -100,6 +103,7 @@ class ClinicalCaseController extends Controller
                 'discontinuedBy',
                 'scheduledDoses.administeredBy',
                 'scheduledDoses.skippedBy',
+                'scheduledDoses.doseAdministration.visit:id,title',
             ])->orderByDesc('created_at'),
             'careTasks' => fn ($q) => $q->with([
                 'clinicalCase.patient',
@@ -163,15 +167,45 @@ class ClinicalCaseController extends Controller
             ->values()
             ->all();
 
+        $singleDoses = DoseAdministration::query()
+            ->with(['product', 'administeredBy', 'visit:id,title'])
+            ->where('case_id', $case->id)
+            ->whereNotIn('id', function ($q) use ($case): void {
+                $q->select('dose_administration_id')
+                    ->from('scheduled_doses')
+                    ->where('case_id', $case->id)
+                    ->whereNotNull('dose_administration_id');
+            })
+            ->latest()
+            ->get()
+            ->map(fn (DoseAdministration $d): array => [
+                'id' => (string) $d->id,
+                'product_name' => $d->product?->name,
+                'base_unit' => $d->product?->base_unit?->value ?? (string) ($d->product?->base_unit ?? ''),
+                'dose_amount_base_units' => (string) $d->dose_amount_base_units,
+                'route_administered' => $d->route_administered,
+                'clinical_notes' => $d->clinical_notes,
+                'visit_id' => $d->visit_id ? (string) $d->visit_id : null,
+                'visit_title' => $d->visit?->title,
+                'administered_by_name' => $d->administeredBy?->name,
+                'created_at' => $d->created_at?->toIso8601String(),
+            ])
+            ->values()
+            ->all();
+
         return Inertia::render('Cases/Show', [
             'case' => $case,
             'patient' => $case->patient,
             'visits' => $case->visits,
             'diagnoses' => $case->diagnoses,
             'medicationOrders' => MedicationOrderTransformer::items($case->medicationOrders),
+            'singleDoses' => $singleDoses,
             'careTasks' => ClinicalCareTaskTransformer::items($case->careTasks),
             'clinicServices' => ClinicServiceTransformer::items($clinicServices),
             'clinicStaff' => $clinicStaff,
+            'unbilledItemsCount' => app(GetUnbilledCaseItemsAction::class)->countForClinicalCase((string) $case->id),
+            'salesInvoices' => SalesInvoiceTransformer::items($case->salesInvoices()->with(['client', 'patient'])->withCount('items')->get()),
+            'canManageBilling' => $user?->hasPermission('billing.manage') ?? false,
             'currency' => app(ClinicSettings::class)->currency,
             'activePatientMedications' => $activePatientMedications,
             'products' => $pharmacyProducts,

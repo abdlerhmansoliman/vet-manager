@@ -88,4 +88,11 @@ class ReproductiveCase extends Model
         return $this->hasMany(DoseAdministration::class, 'reproductive_case_id')
             ->orderByDesc('created_at');
     }
+
+    public function salesInvoices(): HasMany
+    {
+        return $this->hasMany(SalesInvoice::class, 'reproductive_case_id')
+            ->orderByDesc('invoice_date')
+            ->orderByDesc('created_at');
+    }
 }

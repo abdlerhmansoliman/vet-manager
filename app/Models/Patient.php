@@ -128,6 +128,13 @@ class Patient extends Model
             ->orderByDesc('created_at');
     }
 
+    public function salesInvoices(): HasMany
+    {
+        return $this->hasMany(SalesInvoice::class, 'patient_id')
+            ->orderByDesc('invoice_date')
+            ->orderByDesc('created_at');
+    }
+
     public function images(): MorphMany
     {
         return $this->morphMany(Image::class, 'imageable');

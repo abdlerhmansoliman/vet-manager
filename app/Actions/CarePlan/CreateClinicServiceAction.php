@@ -30,6 +30,7 @@ class CreateClinicServiceAction
             'code' => isset($data['code']) && trim((string) $data['code']) !== '' ? trim((string) $data['code']) : null,
             'category' => $category,
             'default_price' => $price,
+            'tax_id' => isset($data['tax_id']) && $data['tax_id'] !== '' ? (string) $data['tax_id'] : null,
             'is_active' => array_key_exists('is_active', $data) ? (bool) $data['is_active'] : true,
             'description' => isset($data['description']) && trim((string) $data['description']) !== ''
                 ? trim((string) $data['description'])
