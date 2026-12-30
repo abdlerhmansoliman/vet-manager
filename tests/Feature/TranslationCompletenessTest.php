@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use Illuminate\Support\Facades\Validator;
 use Tests\TestCase;
 
 class TranslationCompletenessTest extends TestCase
@@ -105,5 +106,72 @@ class TranslationCompletenessTest extends TestCase
             $missingKeys,
             'The following extracted translation keys are missing from lang/en.json or lang/ar.json: '.implode("\n", $missingKeys)
         );
+    }
+
+    public function test_validation_attributes_have_exact_en_ar_parity_and_non_empty_values(): void
+    {
+        $enPath = base_path('lang/en/attributes.php');
+        $arPath = base_path('lang/ar/attributes.php');
+
+        $this->assertFileExists($enPath);
+        $this->assertFileExists($arPath);
+
+        $en = require $enPath;
+        $ar = require $arPath;
+
+        $this->assertIsArray($en);
+        $this->assertIsArray($ar);
+
+        $missingInAr = array_diff_key($en, $ar);
+        $missingInEn = array_diff_key($ar, $en);
+
+        $this->assertEmpty($missingInAr, 'Missing in lang/ar/attributes.php: '.implode(', ', array_keys($missingInAr)));
+        $this->assertEmpty($missingInEn, 'Missing in lang/en/attributes.php: '.implode(', ', array_keys($missingInEn)));
+
+        foreach ($en as $key => $val) {
+            $this->assertNotEmpty($val, "Empty EN attribute label for [{$key}]");
+        }
+        foreach ($ar as $key => $val) {
+            $this->assertNotEmpty($val, "Empty AR attribute label for [{$key}]");
+        }
+    }
+
+    public function test_validation_rules_have_exact_en_ar_parity(): void
+    {
+        $en = require base_path('lang/en/validation.php');
+        $ar = require base_path('lang/ar/validation.php');
+
+        $this->assertEmpty(array_diff_key($en, $ar), 'Missing validation keys in lang/ar/validation.php');
+        $this->assertEmpty(array_diff_key($ar, $en), 'Missing validation keys in lang/en/validation.php');
+    }
+
+    public function test_nested_validation_attributes_translate_cleanly_in_arabic_and_english(): void
+    {
+        $originalLocale = app()->getLocale();
+
+        app()->setLocale('ar');
+        $arValidator = Validator::make(
+            ['items' => [['batch_number' => '', 'expiration_date' => '2020-01-01']]],
+            ['items.*.batch_number' => ['required'], 'items.*.expiration_date' => ['required', 'date', 'after:today']]
+        );
+        $this->assertTrue($arValidator->fails());
+        $arBatchMsg = $arValidator->errors()->first('items.0.batch_number');
+        $arExpMsg = $arValidator->errors()->first('items.0.expiration_date');
+        $this->assertStringContainsString('رقم التشغيلة في البند رقم 1', $arBatchMsg);
+        $this->assertStringNotContainsString('items.0.batch_number', $arBatchMsg);
+        $this->assertStringContainsString('تاريخ الصلاحية في البند رقم 1', $arExpMsg);
+        $this->assertStringNotContainsString('items.0.expiration_date', $arExpMsg);
+
+        app()->setLocale('en');
+        $enValidator = Validator::make(
+            ['items' => [['batch_number' => '', 'expiration_date' => '2020-01-01']]],
+            ['items.*.batch_number' => ['required'], 'items.*.expiration_date' => ['required', 'date', 'after:today']]
+        );
+        $this->assertTrue($enValidator->fails());
+        $enBatchMsg = $enValidator->errors()->first('items.0.batch_number');
+        $this->assertStringContainsString('Batch Number (Item #1)', $enBatchMsg);
+        $this->assertStringNotContainsString('items.0.batch_number', $enBatchMsg);
+
+        app()->setLocale($originalLocale);
     }
 }

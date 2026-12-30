@@ -37,6 +37,12 @@ class CarePlanPortalTest extends TestCase
     /** @var list<string> */
     private array $createdServiceIds = [];
 
+    /** @var list<string> */
+    private array $createdUserIds = [];
+
+    /** @var list<string> */
+    private array $createdCaseIds = [];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -78,12 +84,15 @@ class CarePlanPortalTest extends TestCase
         $tenantManager->switch($this->alphaTenant);
 
         if (class_exists(ClinicalCareTask::class)) {
-            ClinicalCareTask::withTrashed()->where('case_id', $this->case->id)->forceDelete();
+            ClinicalCareTask::withTrashed()->whereIn('case_id', array_merge([$this->case->id], $this->createdCaseIds))->forceDelete();
         }
         if (class_exists(ClinicService::class) && $this->createdServiceIds !== []) {
             ClinicService::withTrashed()->whereIn('id', $this->createdServiceIds)->forceDelete();
         }
-        ClinicalCase::withTrashed()->where('id', $this->case->id)->forceDelete();
+        ClinicalCase::withTrashed()->whereIn('id', array_merge([$this->case->id], $this->createdCaseIds))->forceDelete();
+        if ($this->createdUserIds !== []) {
+            User::query()->whereIn('id', $this->createdUserIds)->delete();
+        }
 
         $tenantManager->reset();
         parent::tearDown();
@@ -155,5 +164,112 @@ class CarePlanPortalTest extends TestCase
         $tenantManager->switch($this->alphaTenant);
         $this->assertSame(CareTaskStatus::Completed, $task->fresh()->status);
         $tenantManager->reset();
+    }
+
+    public function test_clinical_plan_defaults_scope_by_update_any_permission_and_completing_updates_unbilled_count(): void
+    {
+        $session = ['active_tenant_id' => $this->alphaTenant->id];
+        $tenantManager = app(TenantManager::class);
+        $tenantManager->switch($this->alphaTenant);
+
+        $otherDoctor = User::query()->create([
+            'name' => 'Dr. Scope Test',
+            'email' => 'scope-doc-'.uniqid().'@alphavet.com',
+            'password' => bcrypt('password123'),
+            'role' => 'doctor',
+            'is_active' => true,
+        ]);
+        $this->createdUserIds[] = (string) $otherDoctor->id;
+
+        $fieldDoctor = User::query()->create([
+            'name' => 'Dr. Field Scope',
+            'email' => 'scope-field-'.uniqid().'@alphavet.com',
+            'password' => bcrypt('password123'),
+            'role' => 'field_doctor',
+            'is_active' => true,
+        ]);
+        $this->createdUserIds[] = (string) $fieldDoctor->id;
+
+        RbacSeeder::seedTenant();
+
+        $otherCase = ClinicalCase::query()->create([
+            'case_number' => 'CAS-SCOPE-'.uniqid(),
+            'patient_id' => $this->patient->id,
+            'primary_veterinarian_id' => $otherDoctor->id,
+            'case_type' => 'inpatient',
+            'status' => 'open',
+            'priority' => 'routine',
+            'chief_complaint' => 'Scope default test',
+            'admitted_at' => now(),
+        ]);
+        $this->createdCaseIds[] = (string) $otherCase->id;
+
+        $taskDate = '2026-12-30';
+        $task = ClinicalCareTask::query()->create([
+            'case_id' => $otherCase->id,
+            'patient_id' => $this->patient->id,
+            'assigned_to_user_id' => $otherDoctor->id,
+            'created_by_user_id' => $this->owner->id,
+            'title' => 'Scope Check Procedure',
+            'category' => ClinicServiceCategory::ClinicalCheck,
+            'due_date' => $taskDate,
+            'unit_price' => '150.00',
+            'status' => CareTaskStatus::Pending,
+        ]);
+
+        $tenantManager->reset();
+
+        // 1. Owner (has cases.view_any) defaults to scope=all and sees other doctor's task
+        $this->actingAs($this->owner, 'web')
+            ->withSession($session)
+            ->get("/portal/clinical-plan?date={$taskDate}")
+            ->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('ClinicalPlan/Index')
+                ->where('scope', 'all')
+                ->where('groupedCases', fn ($groups): bool => collect($groups)->contains(
+                    fn ($g): bool => ($g['case_id'] ?? null) === (string) $otherCase->id
+                ))
+            );
+
+        // 2. Owner with explicit scope=mine excludes other doctor's task
+        $this->actingAs($this->owner, 'web')
+            ->withSession($session)
+            ->get("/portal/clinical-plan?date={$taskDate}&scope=mine")
+            ->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('ClinicalPlan/Index')
+                ->where('scope', 'mine')
+                ->where('groupedCases', fn ($groups): bool => ! collect($groups)->contains(
+                    fn ($g): bool => ($g['case_id'] ?? null) === (string) $otherCase->id
+                ))
+            );
+
+        // 3. Field doctor (lacks cases.view_any) defaults to scope=mine
+        $this->actingAs($fieldDoctor, 'web')
+            ->withSession($session)
+            ->get("/portal/clinical-plan?date={$taskDate}")
+            ->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('ClinicalPlan/Index')
+                ->where('scope', 'mine')
+            );
+
+        // 4. Completing the task increases unbilledItemsCount on the case show page
+        $this->actingAs($this->owner, 'web')
+            ->withSession($session)
+            ->post("/portal/care-tasks/{$task->id}/complete", [
+                'unit_price' => '150.00',
+            ])->assertRedirect();
+
+        $this->actingAs($this->owner, 'web')
+            ->withSession($session)
+            ->get("/portal/cases/{$otherCase->id}")
+            ->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Cases/Show')
+                ->where('unbilledItemsCount', 1)
+                ->where('careTasks.0.status', CareTaskStatus::Completed->value)
+            );
     }
 }
