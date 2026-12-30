@@ -17,10 +17,13 @@ class ClinicalPlanController extends Controller
         /** @var User $user */
         $user = $request->user();
 
+        $defaultScope = $user->hasPermission('cases.update_any') ? 'all' : 'mine';
+        $scope = $request->query('scope') ? (string) $request->query('scope') : $defaultScope;
+
         $payload = $service->buildPlan(
             user: $user,
             dateStr: $request->query('date') ? (string) $request->query('date') : null,
-            scope: (string) $request->query('scope', 'mine'),
+            scope: $scope,
             category: $request->query('category') ? (string) $request->query('category') : null,
         );
 

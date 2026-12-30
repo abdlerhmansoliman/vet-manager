@@ -294,25 +294,81 @@
                     <div
                         v-for="task in careTasks"
                         :key="task.id"
-                        class="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs"
+                        class="py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 text-xs"
                     >
-                        <div>
+                        <div class="space-y-1">
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="font-bold text-stone-900">{{ task.title }}</span>
+                                <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-stone-100 text-stone-700">
+                                    {{ categoryLabel(task.category) }}
+                                </span>
                                 <span class="font-mono text-stone-600">{{ task.due_date }}</span>
                                 <span v-if="task.due_time" class="font-mono text-stone-500">{{ task.due_time }}</span>
-                                <span class="px-2 py-0.5 rounded bg-stone-100 text-stone-700 font-mono font-bold">
+                                <span
+                                    class="px-2 py-0.5 rounded font-mono font-bold"
+                                    :class="Number(task.unit_price) > 0 ? 'bg-emerald-50 text-emerald-800' : 'bg-stone-100 text-stone-700'"
+                                >
                                     {{ Number(task.unit_price) > 0 ? `${task.unit_price} ${currency}` : $t('Free / Included') }}
                                 </span>
+                                <span v-if="task.total_occurrences > 1" class="text-[11px] font-mono text-stone-500">
+                                    ({{ task.sequence_number }}/{{ task.total_occurrences }})
+                                </span>
+                                <span
+                                    class="px-2 py-0.5 rounded-md text-[11px] font-bold"
+                                    :class="statusBadge(task.status)"
+                                >
+                                    {{ statusLabel(task.status) }}
+                                </span>
                             </div>
-                            <p v-if="task.notes" class="text-stone-500 mt-0.5">{{ task.notes }}</p>
+                            <p v-if="task.assigned_to_name || task.notes || task.completion_notes || task.skip_reason" class="text-stone-500">
+                                <span v-if="task.assigned_to_name">{{ task.assigned_to_name }}</span>
+                                <span v-if="task.notes">{{ task.assigned_to_name ? ' • ' : '' }}{{ task.notes }}</span>
+                                <span v-if="task.completion_notes" class="text-emerald-700">{{ (task.assigned_to_name || task.notes) ? ' • ' : '' }}{{ task.completion_notes }}</span>
+                                <span v-if="task.skip_reason" class="text-stone-500">{{ (task.assigned_to_name || task.notes) ? ' • ' : '' }}{{ $t('Skipped:') }} {{ task.skip_reason }}</span>
+                            </p>
                         </div>
-                        <span
-                            class="px-2.5 py-1 rounded-lg text-[11px] font-bold self-start sm:self-auto"
-                            :class="task.status === 'completed' ? 'bg-emerald-100 text-emerald-800' : task.status === 'skipped' ? 'bg-stone-200 text-stone-700' : task.status === 'cancelled' ? 'bg-stone-100 text-stone-400' : 'bg-amber-100 text-amber-800'"
-                        >
-                            {{ $t(task.status.charAt(0).toUpperCase() + task.status.slice(1)) }}
-                        </span>
+
+                        <div class="flex flex-wrap items-center gap-2 self-start lg:self-auto">
+                            <Link
+                                v-if="task.linked_visit_id"
+                                :href="`/portal/visits/${task.linked_visit_id}`"
+                                class="px-3 py-1.5 rounded-lg text-xs font-bold text-teal-800 bg-teal-50 border border-teal-200 hover:bg-teal-100 transition"
+                            >
+                                {{ $t('Open Linked Visit') }}
+                            </Link>
+
+                            <template v-if="task.status === 'pending' && canManageCareTask(task)">
+                                <button
+                                    type="button"
+                                    @click="completingTask = task"
+                                    class="px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition"
+                                >
+                                    {{ $t('Complete') }}
+                                </button>
+                                <button
+                                    type="button"
+                                    @click="reschedulingTask = task"
+                                    class="px-3 py-1.5 rounded-lg text-xs font-bold text-stone-700 bg-stone-100 hover:bg-stone-200 transition"
+                                >
+                                    {{ $t('Reschedule') }}
+                                </button>
+                                <button
+                                    type="button"
+                                    @click="skippingTask = task"
+                                    class="px-3 py-1.5 rounded-lg text-xs font-bold text-stone-700 bg-white border border-stone-200 hover:bg-stone-50 transition"
+                                >
+                                    {{ $t('Skip') }}
+                                </button>
+                                <button
+                                    v-if="task.recurrence_group_id"
+                                    type="button"
+                                    @click="cancelSeries(task)"
+                                    class="px-3 py-1.5 rounded-lg text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition"
+                                >
+                                    {{ $t('Cancel Series') }}
+                                </button>
+                            </template>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -368,13 +424,23 @@
                 :currency="currency"
                 @close="isCareTaskModalOpen = false"
             />
+
+            <CareTaskActionModals
+                :completing-task="completingTask"
+                :rescheduling-task="reschedulingTask"
+                :skipping-task="skippingTask"
+                :currency="currency"
+                @close-complete="completingTask = null"
+                @close-reschedule="reschedulingTask = null"
+                @close-skip="skippingTask = null"
+            />
         </div>
     </ClinicLayout>
 </template>
 
 <script setup>
 import { computed, ref } from 'vue';
-import { Link } from '@inertiajs/vue3';
+import { Link, router, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import ClinicLayout from '@/Layouts/ClinicLayout.vue';
 import TriageBadge from '@/Components/TriageBadge.vue';
@@ -383,6 +449,7 @@ import VisitCard from '@/Components/VisitCard.vue';
 import MedicalAlertBanner from '@/Components/MedicalAlertBanner.vue';
 import MedicationSchedulePanel from '@/Components/MedicationSchedulePanel.vue';
 import CareTaskModal from '@/Components/CareTaskModal.vue';
+import CareTaskActionModals from '@/Components/CareTaskActionModals.vue';
 
 const props = defineProps({
     case: {
@@ -467,13 +534,55 @@ const props = defineProps({
     },
 });
 
+const page = usePage();
 const cCase = computed(() => props.clinicalCase || props.case || {});
 const activeTab = ref('visits');
 const isCareTaskModalOpen = ref(false);
+const completingTask = ref(null);
+const reschedulingTask = ref(null);
+const skippingTask = ref(null);
+const currentUserId = computed(() => page.props.auth?.user?.id || null);
 const openVisits = computed(() => props.visits.filter((v) => !v.is_signed));
 const pendingDosesCount = computed(() => props.medicationOrders.reduce((sum, o) => sum + (Number(o.pending_count) || 0), 0));
 const overdueDosesCount = computed(() => props.medicationOrders.reduce((sum, o) => sum + (Number(o.overdue_count) || 0), 0));
 const pendingCareTasksCount = computed(() => props.careTasks.filter((t) => t.status === 'pending').length);
+
+const canManageCareTask = (task) => {
+    if (props.canEditCase) return true;
+    return Boolean(task.assigned_to_user_id && currentUserId.value && String(task.assigned_to_user_id) === String(currentUserId.value));
+};
+
+const cancelSeries = (task) => {
+    router.post(`/portal/care-tasks/${task.id}/cancel-series`, {}, { preserveScroll: true, preserveState: true });
+};
+
+const CARE_CATEGORY_MAP = {
+    wound_care: 'Wound Care / Dressing',
+    clinical_check: 'Clinical Check',
+    follow_up: 'Follow-up Exam',
+    surgery: 'Surgery / Suturing',
+    suture_removal: 'Suture Removal',
+    lab_sample: 'Lab Sample',
+    imaging: 'Ultrasound / Imaging',
+    vaccination: 'Vaccination',
+    other: 'Other',
+};
+
+const categoryLabel = (cat) => (CARE_CATEGORY_MAP[cat] ? trans(CARE_CATEGORY_MAP[cat]) : cat);
+
+const statusBadge = (status) => {
+    if (status === 'completed') return 'bg-emerald-100 text-emerald-800';
+    if (status === 'skipped') return 'bg-stone-200 text-stone-700';
+    if (status === 'cancelled') return 'bg-stone-100 text-stone-400 line-through';
+    return 'bg-amber-100 text-amber-800';
+};
+
+const statusLabel = (status) => {
+    if (status === 'completed') return trans('Completed');
+    if (status === 'skipped') return trans('Skipped');
+    if (status === 'cancelled') return trans('Cancelled');
+    return trans('Pending');
+};
 
 const CASE_TYPE_MAP = {
     outpatient: 'Outpatient',

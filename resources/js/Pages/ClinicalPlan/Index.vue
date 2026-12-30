@@ -370,143 +370,33 @@
             @close="isTaskModalOpen = false"
         />
 
-        <!-- Complete Task Modal -->
-        <div
-            v-if="completingTask"
-            role="dialog"
-            aria-modal="true"
-            class="fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-xs flex items-center justify-center p-4"
-            @click.self="completingTask = null"
-        >
-            <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-stone-200 p-6 space-y-4">
-                <h3 class="text-base font-extrabold text-stone-900">{{ $t('Complete Care Task') }}</h3>
-                <p class="text-xs font-semibold text-stone-600">{{ completingTask.title }}</p>
-                <form @submit.prevent="submitComplete" class="space-y-4">
-                    <div>
-                        <label for="complete_price" class="block text-xs font-bold text-stone-700">
-                            {{ $t('Invoice Price (:currency)', { currency }) }}
-                        </label>
-                        <input
-                            id="complete_price"
-                            v-model="completeForm.unit_price"
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            class="mt-1.5 w-full rounded-xl border border-stone-300 px-3.5 py-2 text-xs text-stone-900 font-mono"
-                        />
-                    </div>
-                    <div>
-                        <label for="complete_notes" class="block text-xs font-bold text-stone-700">
-                            {{ $t('Completion Notes (Optional)') }}
-                        </label>
-                        <textarea
-                            id="complete_notes"
-                            v-model="completeForm.completion_notes"
-                            rows="2"
-                            class="mt-1.5 w-full rounded-xl border border-stone-300 px-3.5 py-2 text-xs text-stone-900"
-                        />
-                    </div>
-                    <label class="flex items-center gap-2 text-xs font-semibold text-stone-700 cursor-pointer">
-                        <input v-model="completeForm.start_visit" type="checkbox" class="rounded border-stone-300 text-emerald-600" />
-                        <span>{{ $t('Also open a clinical visit for full SOAP / medications') }}</span>
-                    </label>
-                    <div v-if="Object.keys(completeForm.errors).length > 0" class="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700 space-y-0.5">
-                        <p v-for="(err, field) in completeForm.errors" :key="field" class="font-semibold">{{ err }}</p>
-                    </div>
-                    <div class="flex justify-end gap-2">
-                        <button type="button" @click="completingTask = null" class="px-4 py-2 rounded-xl text-xs font-bold text-stone-600 bg-stone-100">
-                            {{ $t('Cancel') }}
-                        </button>
-                        <button type="submit" :disabled="completeForm.processing" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700">
-                            {{ completeForm.processing ? $t('Saving...') : $t('Mark Completed') }}
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-
-        <!-- Reschedule Task Modal -->
-        <div
-            v-if="reschedulingTask"
-            role="dialog"
-            aria-modal="true"
-            class="fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-xs flex items-center justify-center p-4"
-            @click.self="reschedulingTask = null"
-        >
-            <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-stone-200 p-6 space-y-4">
-                <h3 class="text-base font-extrabold text-stone-900">{{ $t('Reschedule Care Task') }}</h3>
-                <form @submit.prevent="submitReschedule" class="space-y-4">
-                    <div>
-                        <label for="resched_date" class="block text-xs font-bold text-stone-700">{{ $t('New Due Date') }} *</label>
-                        <input id="resched_date" v-model="rescheduleForm.due_date" type="date" required class="mt-1.5 w-full rounded-xl border border-stone-300 px-3.5 py-2 text-xs font-mono" />
-                    </div>
-                    <div>
-                        <label for="resched_time" class="block text-xs font-bold text-stone-700">{{ $t('New Time (Optional)') }}</label>
-                        <input id="resched_time" v-model="rescheduleForm.due_time" type="time" class="mt-1.5 w-full rounded-xl border border-stone-300 px-3.5 py-2 text-xs font-mono" />
-                    </div>
-                    <div v-if="Object.keys(rescheduleForm.errors).length > 0" class="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700 space-y-0.5">
-                        <p v-for="(err, field) in rescheduleForm.errors" :key="field" class="font-semibold">{{ err }}</p>
-                    </div>
-                    <div class="flex justify-end gap-2">
-                        <button type="button" @click="reschedulingTask = null" class="px-4 py-2 rounded-xl text-xs font-bold text-stone-600 bg-stone-100">
-                            {{ $t('Cancel') }}
-                        </button>
-                        <button type="submit" :disabled="rescheduleForm.processing" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700">
-                            {{ rescheduleForm.processing ? $t('Saving...') : $t('Save New Date') }}
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-
-        <!-- Skip Task Modal -->
-        <div
-            v-if="skippingTask"
-            role="dialog"
-            aria-modal="true"
-            class="fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-xs flex items-center justify-center p-4"
-            @click.self="skippingTask = null"
-        >
-            <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-stone-200 p-6 space-y-4">
-                <h3 class="text-base font-extrabold text-stone-900">{{ $t('Skip Care Task') }}</h3>
-                <form @submit.prevent="submitSkip" class="space-y-4">
-                    <div>
-                        <label for="skip_task_reason" class="block text-xs font-bold text-stone-700">{{ $t('Reason for Skipping') }} *</label>
-                        <textarea id="skip_task_reason" v-model="skipForm.reason" rows="2" required class="mt-1.5 w-full rounded-xl border border-stone-300 px-3.5 py-2 text-xs" />
-                        <p v-if="skipForm.errors.reason" class="text-xs text-rose-600 mt-1 font-semibold">{{ skipForm.errors.reason }}</p>
-                    </div>
-                    <div
-                        v-if="Object.entries(skipForm.errors).some(([field]) => field !== 'reason')"
-                        class="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700 space-y-0.5"
-                    >
-                        <p v-for="(err, field) in skipForm.errors" :key="field" v-show="field !== 'reason'" class="font-semibold">{{ err }}</p>
-                    </div>
-                    <div class="flex justify-end gap-2">
-                        <button type="button" @click="skippingTask = null" class="px-4 py-2 rounded-xl text-xs font-bold text-stone-600 bg-stone-100">
-                            {{ $t('Cancel') }}
-                        </button>
-                        <button type="submit" :disabled="skipForm.processing" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-stone-700 hover:bg-stone-800">
-                            {{ skipForm.processing ? $t('Saving...') : $t('Confirm Skip') }}
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
+        <!-- Complete / Reschedule / Skip Modals -->
+        <CareTaskActionModals
+            :completing-task="completingTask"
+            :rescheduling-task="reschedulingTask"
+            :skipping-task="skippingTask"
+            :currency="currency"
+            :today="today"
+            @close-complete="completingTask = null"
+            @close-reschedule="reschedulingTask = null"
+            @close-skip="skippingTask = null"
+        />
     </ClinicLayout>
 </template>
 
 <script setup>
 import { computed, ref } from 'vue';
-import { Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { Link, router, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import ClinicLayout from '@/Layouts/ClinicLayout.vue';
 import TriageBadge from '@/Components/TriageBadge.vue';
 import CareTaskModal from '@/Components/CareTaskModal.vue';
+import CareTaskActionModals from '@/Components/CareTaskActionModals.vue';
 
 const props = defineProps({
     selectedDate: { type: String, required: true },
     today: { type: String, required: true },
-    scope: { type: String, default: 'mine' },
+    scope: { type: String, default: 'all' },
     category: { type: String, default: 'all' },
     weekDays: { type: Array, default: () => [] },
     groupedCases: { type: Array, default: () => [] },
@@ -527,21 +417,6 @@ const completingTask = ref(null);
 const reschedulingTask = ref(null);
 const skippingTask = ref(null);
 
-const completeForm = useForm({
-    unit_price: '0.00',
-    completion_notes: '',
-    start_visit: false,
-});
-
-const rescheduleForm = useForm({
-    due_date: '',
-    due_time: '',
-});
-
-const skipForm = useForm({
-    reason: '',
-});
-
 const navigate = (overrides = {}) => {
     router.get(
         '/portal/clinical-plan',
@@ -561,54 +436,19 @@ const shiftWeek = (deltaDays) => {
 };
 
 const openCompleteModal = (task) => {
-    completeForm.reset();
-    completeForm.unit_price = task.unit_price || '0.00';
     completingTask.value = task;
 };
 
-const submitComplete = () => {
-    if (!completingTask.value) return;
-    completeForm.post(`/portal/care-tasks/${completingTask.value.id}/complete`, {
-        preserveScroll: true,
-        onSuccess: () => {
-            completingTask.value = null;
-        },
-    });
-};
-
 const openRescheduleModal = (task) => {
-    rescheduleForm.due_date = task.due_date || props.today;
-    rescheduleForm.due_time = task.due_time || '';
     reschedulingTask.value = task;
 };
 
-const submitReschedule = () => {
-    if (!reschedulingTask.value) return;
-    rescheduleForm.post(`/portal/care-tasks/${reschedulingTask.value.id}/reschedule`, {
-        preserveScroll: true,
-        onSuccess: () => {
-            reschedulingTask.value = null;
-        },
-    });
-};
-
 const openSkipModal = (task) => {
-    skipForm.reset();
     skippingTask.value = task;
 };
 
-const submitSkip = () => {
-    if (!skippingTask.value) return;
-    skipForm.post(`/portal/care-tasks/${skippingTask.value.id}/skip`, {
-        preserveScroll: true,
-        onSuccess: () => {
-            skippingTask.value = null;
-        },
-    });
-};
-
 const cancelSeries = (task) => {
-    router.post(`/portal/care-tasks/${task.id}/cancel-series`, {}, { preserveScroll: true });
+    router.post(`/portal/care-tasks/${task.id}/cancel-series`, {}, { preserveScroll: true, preserveState: true });
 };
 
 const CATEGORY_MAP = {
