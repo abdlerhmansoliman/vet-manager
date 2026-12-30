@@ -287,6 +287,7 @@ class VisitController extends Controller
             // 1. Log DoseAdministration record
             $dose = DoseAdministration::query()->create([
                 'case_id' => $visit->case_id,
+                'visit_id' => $visit->id,
                 'patient_id' => $visit->case->patient_id,
                 'product_id' => $product->id,
                 'administered_by_user_id' => $actor->id,

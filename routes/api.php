@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\Auth\UpdateLocaleController;
 use App\Http\Controllers\Api\V1\Auth\VerifyPinController;
 use App\Http\Controllers\Api\V1\Billing\DiscountController;
 use App\Http\Controllers\Api\V1\Billing\PurchaseInvoiceController;
+use App\Http\Controllers\Api\V1\Billing\SalesInvoiceController;
 use App\Http\Controllers\Api\V1\Billing\SupplierController;
 use App\Http\Controllers\Api\V1\Billing\TaxController;
 use App\Http\Controllers\Api\V1\CarePlan\ClinicalCareTaskController;
@@ -235,6 +236,17 @@ Route::middleware('tenant')->group(function (): void {
             Route::delete('/purchases/{purchaseInvoice}', [PurchaseInvoiceController::class, 'destroy']);
             Route::post('/purchases/{purchaseInvoice}/post', [PurchaseInvoiceController::class, 'post']);
             Route::post('/purchases/{purchaseInvoice}/payments', [PurchaseInvoiceController::class, 'storePayment']);
+
+            Route::get('/sales', [SalesInvoiceController::class, 'index']);
+            Route::get('/sales/unbilled-cases', [SalesInvoiceController::class, 'unbilledCases']);
+            Route::get('/sales/cases/{case}/unbilled-items', [SalesInvoiceController::class, 'unbilledCaseItems']);
+            Route::get('/sales/reproductive-cases/{reproductiveCase}/unbilled-items', [SalesInvoiceController::class, 'unbilledReproductiveCaseItems']);
+            Route::post('/sales', [SalesInvoiceController::class, 'store']);
+            Route::get('/sales/{salesInvoice}', [SalesInvoiceController::class, 'show']);
+            Route::put('/sales/{salesInvoice}', [SalesInvoiceController::class, 'update']);
+            Route::delete('/sales/{salesInvoice}', [SalesInvoiceController::class, 'destroy']);
+            Route::post('/sales/{salesInvoice}/post', [SalesInvoiceController::class, 'post']);
+            Route::post('/sales/{salesInvoice}/payments', [SalesInvoiceController::class, 'storePayment']);
 
             // High-Precision Fractional Inventory Engine
             Route::get('/inventory/products', [ProductController::class, 'index']);

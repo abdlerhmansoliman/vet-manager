@@ -25,6 +25,10 @@ class ScheduledDoseTransformer extends Transformer
             'status' => $item->status->value,
             'is_overdue' => $item->isOverdue(),
             'dose_administration_id' => $item->dose_administration_id,
+            'visit_id' => $item->relationLoaded('doseAdministration') ? $item->doseAdministration?->visit_id : null,
+            'visit_title' => $item->relationLoaded('doseAdministration') && $item->doseAdministration?->relationLoaded('visit')
+                ? $item->doseAdministration->visit?->title
+                : null,
             'administered_at' => $item->administered_at?->toIso8601String(),
             'administered_by_user_id' => $item->administered_by_user_id,
             'administered_by_name' => $item->relationLoaded('administeredBy') ? $item->administeredBy?->name : null,

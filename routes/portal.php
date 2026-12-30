@@ -17,6 +17,7 @@ use App\Http\Controllers\Portal\PdfController;
 use App\Http\Controllers\Portal\PurchaseInvoiceController;
 use App\Http\Controllers\Portal\ReproductiveController;
 use App\Http\Controllers\Portal\RoleController;
+use App\Http\Controllers\Portal\SalesInvoiceController;
 use App\Http\Controllers\Portal\SettingsController;
 use App\Http\Controllers\Portal\StaffController;
 use App\Http\Controllers\Portal\SupplierController;
@@ -190,6 +191,17 @@ Route::middleware(['auth:web', 'tenant'])->group(function (): void {
     Route::delete('/purchases/{purchaseInvoice}', [PurchaseInvoiceController::class, 'destroy'])->name('portal.purchases.destroy');
     Route::post('/purchases/{purchaseInvoice}/post', [PurchaseInvoiceController::class, 'post'])->name('portal.purchases.post');
     Route::post('/purchases/{purchaseInvoice}/payments', [PurchaseInvoiceController::class, 'storePayment'])->name('portal.purchases.payments.store');
+
+    Route::get('/sales', [SalesInvoiceController::class, 'index'])->name('portal.sales.index');
+    Route::get('/sales/create', [SalesInvoiceController::class, 'create'])->name('portal.sales.create');
+    Route::get('/sales/unbilled-items', [SalesInvoiceController::class, 'unbilledItems'])->name('portal.sales.unbilled-items');
+    Route::post('/sales', [SalesInvoiceController::class, 'store'])->name('portal.sales.store');
+    Route::get('/sales/{salesInvoice}', [SalesInvoiceController::class, 'show'])->name('portal.sales.show');
+    Route::get('/sales/{salesInvoice}/edit', [SalesInvoiceController::class, 'edit'])->name('portal.sales.edit');
+    Route::put('/sales/{salesInvoice}', [SalesInvoiceController::class, 'update'])->name('portal.sales.update');
+    Route::delete('/sales/{salesInvoice}', [SalesInvoiceController::class, 'destroy'])->name('portal.sales.destroy');
+    Route::post('/sales/{salesInvoice}/post', [SalesInvoiceController::class, 'post'])->name('portal.sales.post');
+    Route::post('/sales/{salesInvoice}/payments', [SalesInvoiceController::class, 'storePayment'])->name('portal.sales.payments.store');
 
     // Clinic Settings
     Route::get('/settings', [SettingsController::class, 'index'])->name('portal.settings.index');

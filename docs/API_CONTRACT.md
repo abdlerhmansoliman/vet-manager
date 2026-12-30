@@ -1296,3 +1296,21 @@ All write operations (`POST`, `PUT`, `DELETE`, `post`, `payments`) require `bill
 - `POST /api/v1/purchases/{purchaseInvoice}/post` — Post a `draft` invoice, validate required `batch_number` and future `expiration_date` on all items, receive stock into `inventory_batches` / `inventory_containers` / `inventory_movement_ledger` (`operation_id = purchase_invoice.id`), and update product `default_purchase_price`.
 - `POST /api/v1/purchases/{purchaseInvoice}/payments` — Record a payment (`amount > 0`, `<= remaining`, `payment_date`, `payment_method`, `reference_number`, `notes`) into the unified polymorphic `payments` table (`payable_type: 'purchase_invoice'`, `direction: 'out'`) on a `posted` invoice and recalculate `paid_amount` & `payment_status`.
 - **Web Portal Inertia Routes:** `/portal/purchases`, `/portal/purchases/create`, `/portal/purchases/{purchaseInvoice}`, `/portal/purchases/{purchaseInvoice}/edit`.
+
+---
+
+## Sales Invoices Endpoints (Online-Only)
+
+All write operations (`POST`, `PUT`, `DELETE`, `post`, `payments`) require `billing.manage` permission; authenticated clinic staff can read (`GET`). Sales Invoices are **online-only** (excluded from Drift SQLite and `/api/v1/sync/*`). `clinic_services` also supports optional `tax_id` (FK → `taxes`).
+
+- `GET /api/v1/sales` (`?search=`, `?client_id=`, `?case_id=`, `?status=draft|posted`, `?payment_status=unpaid|partial|paid`) — List sales invoices ordered by `invoice_date` desc.
+- `GET /api/v1/sales/unbilled-cases` — List clinical cases that currently have unbilled administered doses or completed care tasks (`unbilled_items_count > 0`).
+- `GET /api/v1/sales/cases/{case}/unbilled-items` — Return unbilled `DoseAdministration` (`administered_dose`) and completed `ClinicalCareTask` (`service`) items for a clinical case.
+- `GET /api/v1/sales/reproductive-cases/{reproductiveCase}/unbilled-items` — Return unbilled `DoseAdministration` items for a reproductive case.
+- `POST /api/v1/sales` — Create sales invoice (`draft` by default, or immediately posted when `save_and_post: true` with `payment_mode`: `paid|partial|unpaid`, default `paid`). Prevents double-billing of any `(billable_type, billable_id)` already linked to a non-deleted invoice.
+- `GET /api/v1/sales/{salesInvoice}` — Show full invoice with `items` and `payments`.
+- `PUT /api/v1/sales/{salesInvoice}` — Update a `draft` invoice (rejected with `422` on `posted`).
+- `DELETE /api/v1/sales/{salesInvoice}` — Soft-delete a `draft` invoice (automatically restores its `billable` items as unbilled; rejected with `422` on `posted`).
+- `POST /api/v1/sales/{salesInvoice}/post` — Post a `draft` invoice, deduct inventory via FEFO (`StockMovementType::Dispense`) **only** for `pharmacy_product` items (`deducts_inventory = true`), lock the invoice permanently, and record payment in `payments` (`payable_type: 'sales_invoice'`, `direction: 'in'`).
+- `POST /api/v1/sales/{salesInvoice}/payments` — Record a subsequent payment into `payments` (`direction: 'in'`) on a `posted` invoice and recalculate `paid_amount` & `payment_status`.
+- **Web Portal Inertia Routes:** `/portal/sales`, `/portal/sales/create`, `/portal/sales/{salesInvoice}`, `/portal/sales/{salesInvoice}/edit`.

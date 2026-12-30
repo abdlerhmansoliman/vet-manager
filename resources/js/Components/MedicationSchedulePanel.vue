@@ -29,7 +29,7 @@
                 </span>
 
                 <button
-                    v-if="canPrescribeMedication"
+                    v-if="canPrescribeMedication && openVisits.length > 0"
                     type="button"
                     @click="isCourseModalOpen = true"
                     class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-2xs transition active:scale-95"
@@ -39,6 +39,13 @@
                     </svg>
                     <span>{{ $t('Add Medication Course') }}</span>
                 </button>
+                <Link
+                    v-else-if="canPrescribeMedication"
+                    :href="`/portal/visits/create?case_id=${caseId}`"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 shadow-2xs transition active:scale-95"
+                >
+                    <span>+ {{ $t('Open Visit to Prescribe') }}</span>
+                </Link>
             </div>
         </div>
 
@@ -63,23 +70,34 @@
         </div>
 
         <!-- Empty State -->
-        <div v-if="medicationOrders.length === 0" class="py-12 text-center text-stone-500">
+        <div v-if="medicationOrders.length === 0 && singleDoses.length === 0" class="py-12 text-center text-stone-500">
             <svg class="w-10 h-10 mx-auto text-stone-300 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
             <p class="text-xs font-semibold">{{ $t('No medication courses prescribed for this case yet.') }}</p>
             <button
-                v-if="canPrescribeMedication"
+                v-if="canPrescribeMedication && openVisits.length > 0"
                 type="button"
                 @click="isCourseModalOpen = true"
                 class="mt-3 inline-block px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition"
             >
                 {{ $t('Start First Medication Course') }}
             </button>
+            <div v-else-if="canPrescribeMedication" class="mt-3 space-y-2">
+                <p class="text-[11px] text-stone-400">
+                    {{ $t('Open a visit first to prescribe a new medication course or administer doses.') }}
+                </p>
+                <Link
+                    :href="`/portal/visits/create?case_id=${caseId}`"
+                    class="inline-block px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition"
+                >
+                    + {{ $t('Start New Visit') }}
+                </Link>
+            </div>
         </div>
 
         <!-- Medication Orders List -->
-        <div v-else class="space-y-4">
+        <div v-if="medicationOrders.length > 0" class="space-y-4">
             <div
                 v-for="order in medicationOrders"
                 :key="order.id"
@@ -147,9 +165,16 @@
                                 <div class="font-mono font-semibold text-stone-800">
                                     {{ formatDateTime(dose.scheduled_at) }}
                                 </div>
-                                <div v-if="dose.status === 'administered' && dose.administered_by_name" class="text-[11px] text-emerald-700">
-                                    {{ $t('Administered by :name', { name: dose.administered_by_name }) }}
+                                <div v-if="dose.status === 'administered' && dose.administered_by_name" class="text-[11px] text-emerald-700 flex flex-wrap items-center gap-1.5">
+                                    <span>{{ $t('Administered by :name', { name: dose.administered_by_name }) }}</span>
                                     <span v-if="dose.administered_at">({{ formatDateTime(dose.administered_at) }})</span>
+                                    <Link
+                                        v-if="dose.visit_id"
+                                        :href="`/portal/visits/${dose.visit_id}`"
+                                        class="px-1.5 py-0.5 rounded bg-teal-50 text-teal-800 border border-teal-200 font-semibold hover:underline"
+                                    >
+                                        {{ dose.visit_title || $t('View Visit') }}
+                                    </Link>
                                 </div>
                                 <div v-else-if="dose.status === 'skipped' && dose.skip_reason" class="text-[11px] text-stone-500">
                                     {{ $t('Skipped:') }} {{ dose.skip_reason }}
@@ -183,6 +208,45 @@
                             </template>
                         </div>
                     </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Direct / Single Doses Administered in Visits -->
+        <div v-if="singleDoses.length > 0" class="space-y-3 pt-2 border-t border-stone-100">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-stone-700">
+                {{ $t('Direct / Single Doses Administered in Visits') }} ({{ singleDoses.length }})
+            </h3>
+            <div class="divide-y divide-stone-100 rounded-2xl border border-stone-200 bg-stone-50/40">
+                <div
+                    v-for="d in singleDoses"
+                    :key="d.id"
+                    class="px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs"
+                >
+                    <div class="space-y-0.5">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="font-bold text-stone-900">{{ d.product_name || $t('Medication') }}</span>
+                            <span class="px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-teal-50 text-teal-800 border border-teal-200">
+                                {{ d.dose_amount_base_units }} {{ d.base_unit || '' }}
+                                <template v-if="d.route_administered">&bull; {{ d.route_administered }}</template>
+                            </span>
+                            <Link
+                                v-if="d.visit_id"
+                                :href="`/portal/visits/${d.visit_id}`"
+                                class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-white text-emerald-700 border border-emerald-200 hover:underline"
+                            >
+                                {{ d.visit_title || $t('View Visit') }}
+                            </Link>
+                        </div>
+                        <div class="text-[11px] text-stone-500">
+                            <span v-if="d.administered_by_name">{{ $t('Administered by :name', { name: d.administered_by_name }) }} &bull; </span>
+                            <span class="font-mono">{{ formatDateTime(d.created_at) }}</span>
+                        </div>
+                        <p v-if="d.clinical_notes" class="text-[11px] text-stone-600 italic">{{ d.clinical_notes }}</p>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-100 text-emerald-800 self-start sm:self-auto">
+                        {{ $t('Administered') }}
+                    </span>
                 </div>
             </div>
         </div>
@@ -408,6 +472,10 @@ const props = defineProps({
         type: Array,
         default: () => [],
     },
+    singleDoses: {
+        type: Array,
+        default: () => [],
+    },
     activePatientMedications: {
         type: Array,
         default: () => [],
@@ -455,6 +523,7 @@ const otherCaseMedications = computed(() => props.activePatientMedications.filte
 const openAdministerModal = (dose) => {
     administerForm.reset();
     administerForm.clearErrors();
+    administerForm.visit_id = props.openVisits[0]?.id || '';
     administeringDose.value = dose;
 };
 

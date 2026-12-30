@@ -30,6 +30,9 @@ class UpdateClinicServiceAction
         if (array_key_exists('default_price', $data) && $data['default_price'] !== null && $data['default_price'] !== '') {
             $updates['default_price'] = number_format(max(0.0, (float) $data['default_price']), 2, '.', '');
         }
+        if (array_key_exists('tax_id', $data)) {
+            $updates['tax_id'] = $data['tax_id'] !== null && $data['tax_id'] !== '' ? (string) $data['tax_id'] : null;
+        }
         if (array_key_exists('is_active', $data)) {
             $updates['is_active'] = (bool) $data['is_active'];
         }

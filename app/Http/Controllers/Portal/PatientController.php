@@ -16,6 +16,7 @@ use App\Models\Patient;
 use App\Models\Species;
 use App\Services\Media\MediaService;
 use App\Services\Tenancy\TenantManager;
+use App\Transformers\SalesInvoiceTransformer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -191,6 +192,10 @@ class PatientController extends Controller
             'canShowReproductive' => $canShowReproductive,
             'currentCareSetting' => $patient->currentCareSetting(),
             'identificationForms' => $identificationForms,
+            'salesInvoices' => SalesInvoiceTransformer::items(
+                $patient->salesInvoices()->with(['client', 'patient', 'clinicalCase'])->withCount('items')->get()
+            ),
+            'canManageBilling' => request()->user('web')?->hasPermission('billing.manage') ?? false,
         ]);
     }
 

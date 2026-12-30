@@ -8,6 +8,7 @@ use App\Enums\ClinicServiceCategory;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -28,6 +29,7 @@ class ClinicService extends Model
         'code',
         'category',
         'default_price',
+        'tax_id',
         'is_active',
         'description',
     ];
@@ -42,6 +44,11 @@ class ClinicService extends Model
             'default_price' => 'string',
             'is_active' => 'boolean',
         ];
+    }
+
+    public function tax(): BelongsTo
+    {
+        return $this->belongsTo(Tax::class, 'tax_id');
     }
 
     public function careTasks(): HasMany

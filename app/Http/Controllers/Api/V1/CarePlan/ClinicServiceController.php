@@ -21,6 +21,7 @@ class ClinicServiceController extends Controller
         $onlyActive = $request->boolean('active_only', true);
 
         $services = ClinicService::query()
+            ->with('tax')
             ->when($onlyActive, fn ($q) => $q->where('is_active', true))
             ->orderBy('name')
             ->get();

@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Models\ClinicalCareTask;
+use App\Models\DoseAdministration;
 use App\Models\PurchaseInvoice;
+use App\Models\SalesInvoice;
 use App\Models\User;
 use App\Services\Tenancy\TenantManager;
 use App\Services\Tenancy\TenantUserProvider;
@@ -32,6 +35,9 @@ class AppServiceProvider extends ServiceProvider
     {
         Relation::morphMap([
             'purchase_invoice' => PurchaseInvoice::class,
+            'sales_invoice' => SalesInvoice::class,
+            'dose_administration' => DoseAdministration::class,
+            'care_task' => ClinicalCareTask::class,
         ]);
 
         Auth::provider('tenant_eloquent', function (Application $app, array $config): TenantUserProvider {

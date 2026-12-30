@@ -27,6 +27,18 @@
                             </h1>
                             <TriageBadge :priority="cCase.priority || 'routine'" />
                             <StatusBadge :status="cCase.status || 'open'" />
+                            <span
+                                v-if="unbilledItemsCount > 0"
+                                class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200"
+                            >
+                                {{ unbilledItemsCount }} {{ $t('unbilled') }}
+                            </span>
+                            <span
+                                v-else-if="salesInvoices.length > 0"
+                                class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"
+                            >
+                                {{ $t('Fully Billed') }}
+                            </span>
                         </div>
 
                         <p class="text-xs sm:text-sm text-stone-500">
@@ -68,6 +80,14 @@
                             class="whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-bold text-stone-700 bg-white hover:bg-stone-50 border border-stone-200 shadow-2xs transition active:scale-95"
                         >
                             {{ $t('Edit Case & Diagnoses') }}
+                        </Link>
+
+                        <Link
+                            v-if="canManageBilling"
+                            :href="`/portal/sales/create?case_id=${cCase.id}`"
+                            class="inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-bold text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-200 shadow-2xs transition active:scale-95"
+                        >
+                            <span>{{ unbilledItemsCount > 0 ? `${$t('Bill Case')} (${unbilledItemsCount})` : $t('Create Invoice') }}</span>
                         </Link>
 
                         <!-- PRIMARY CTA FOR LEVEL 2: START NEW VISIT -->
@@ -235,6 +255,7 @@
                 v-show="activeTab === 'medications'"
                 :case-id="cCase.id"
                 :medication-orders="medicationOrders"
+                :single-doses="singleDoses"
                 :active-patient-medications="activePatientMedications"
                 :products="products"
                 :open-visits="openVisits"
@@ -296,6 +317,49 @@
                 </div>
             </div>
 
+            <!-- SALES INVOICES FOR THIS CASE -->
+            <div v-if="salesInvoices.length > 0" class="p-6 rounded-2xl bg-white border border-stone-200 shadow-2xs space-y-3">
+                <div class="flex items-center justify-between border-b border-stone-100 pb-3">
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-stone-700">
+                        {{ $t('Sales Invoices') }} ({{ salesInvoices.length }})
+                    </h3>
+                    <Link
+                        v-if="canManageBilling"
+                        :href="`/portal/sales/create?case_id=${cCase.id}`"
+                        class="text-xs font-bold text-emerald-700 hover:underline"
+                    >
+                        + {{ $t('Create Invoice') }}
+                    </Link>
+                </div>
+                <div class="divide-y divide-stone-100 text-xs">
+                    <div
+                        v-for="inv in salesInvoices"
+                        :key="inv.id"
+                        class="py-2.5 flex items-center justify-between gap-3"
+                    >
+                        <div class="flex flex-wrap items-center gap-2">
+                            <Link :href="`/portal/sales/${inv.id}`" class="font-mono font-bold text-emerald-700 hover:underline">
+                                {{ inv.invoice_number }}
+                            </Link>
+                            <span class="font-mono text-stone-500">{{ inv.invoice_date }}</span>
+                            <span
+                                class="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                                :class="inv.status === 'posted' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'"
+                            >
+                                {{ inv.status === 'posted' ? $t('Posted') : $t('Draft') }}
+                            </span>
+                            <span
+                                class="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                                :class="inv.payment_status === 'paid' ? 'bg-emerald-50 text-emerald-700' : inv.payment_status === 'partial' ? 'bg-amber-50 text-amber-800' : 'bg-stone-100 text-stone-600'"
+                            >
+                                {{ inv.payment_status === 'paid' ? $t('Paid') : inv.payment_status === 'partial' ? $t('Partial') : $t('Unpaid') }}
+                            </span>
+                        </div>
+                        <span class="font-mono font-bold text-stone-900">{{ inv.total_amount }} {{ currency }}</span>
+                    </div>
+                </div>
+            </div>
+
             <CareTaskModal
                 :show="isCareTaskModalOpen"
                 :fixed-case-id="cCase.id"
@@ -345,6 +409,10 @@ const props = defineProps({
         type: Array,
         default: () => [],
     },
+    singleDoses: {
+        type: Array,
+        default: () => [],
+    },
     careTasks: {
         type: Array,
         default: () => [],
@@ -356,6 +424,18 @@ const props = defineProps({
     clinicStaff: {
         type: Array,
         default: () => [],
+    },
+    unbilledItemsCount: {
+        type: Number,
+        default: 0,
+    },
+    salesInvoices: {
+        type: Array,
+        default: () => [],
+    },
+    canManageBilling: {
+        type: Boolean,
+        default: false,
     },
     currency: {
         type: String,

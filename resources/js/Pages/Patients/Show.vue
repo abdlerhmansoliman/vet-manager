@@ -328,6 +328,44 @@
                     </div>
                 </div>
             </div>
+
+            <!-- SALES INVOICES FOR THIS PATIENT -->
+            <div v-if="salesInvoices.length > 0" class="p-6 rounded-2xl bg-white border border-stone-200 shadow-2xs space-y-3">
+                <div class="flex items-center justify-between border-b border-stone-100 pb-3">
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-stone-700">
+                        {{ $t('Sales Invoices') }} ({{ salesInvoices.length }})
+                    </h3>
+                    <Link
+                        v-if="canManageBilling"
+                        :href="`/portal/sales/create?patient_id=${patient.id}`"
+                        class="text-xs font-bold text-emerald-700 hover:underline"
+                    >
+                        + {{ $t('Create Invoice') }}
+                    </Link>
+                </div>
+                <div class="divide-y divide-stone-100 text-xs">
+                    <div
+                        v-for="inv in salesInvoices"
+                        :key="inv.id"
+                        class="py-2.5 flex items-center justify-between gap-3"
+                    >
+                        <div class="flex flex-wrap items-center gap-2">
+                            <Link :href="`/portal/sales/${inv.id}`" class="font-mono font-bold text-emerald-700 hover:underline">
+                                {{ inv.invoice_number }}
+                            </Link>
+                            <span v-if="inv.case_number" class="font-mono text-stone-500">({{ inv.case_number }})</span>
+                            <span class="font-mono text-stone-500">{{ inv.invoice_date }}</span>
+                            <span
+                                class="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                                :class="inv.status === 'posted' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'"
+                            >
+                                {{ inv.status === 'posted' ? $t('Posted') : $t('Draft') }}
+                            </span>
+                        </div>
+                        <span class="font-mono font-bold text-stone-900">{{ inv.total_amount }}</span>
+                    </div>
+                </div>
+            </div>
         </div>
     </ClinicLayout>
 </template>
@@ -366,6 +404,14 @@ const props = defineProps({
     identificationForms: {
         type: Array,
         default: () => [],
+    },
+    salesInvoices: {
+        type: Array,
+        default: () => [],
+    },
+    canManageBilling: {
+        type: Boolean,
+        default: false,
     },
 });
 

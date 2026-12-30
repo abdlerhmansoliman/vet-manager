@@ -41,6 +41,7 @@ class ManageClinicServiceRequest extends FormRequest
             'code' => ['nullable', 'string', 'max:64'],
             'category' => ['nullable', new Enum(ClinicServiceCategory::class)],
             'default_price' => ['required', 'numeric', 'min:0', 'max:9999999.99'],
+            'tax_id' => ['nullable', 'uuid', 'exists:tenant.taxes,id'],
             'is_active' => ['sometimes', 'boolean'],
             'description' => ['nullable', 'string', 'max:1000'],
         ];

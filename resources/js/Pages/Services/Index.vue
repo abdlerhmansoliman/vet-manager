@@ -51,6 +51,13 @@
                     </span>
                 </template>
 
+                <template #cell-tax_name="{ row: srv }">
+                    <span v-if="srv.tax_name" class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 text-[11px] font-bold border border-amber-200">
+                        {{ srv.tax_name }} ({{ srv.tax_type === 'fixed' ? `${srv.tax_rate} ${currency}` : `${srv.tax_rate}%` }})
+                    </span>
+                    <span v-else class="text-stone-400">—</span>
+                </template>
+
                 <template #cell-is_active="{ row: srv }">
                     <span
                         class="px-2 py-0.5 rounded-md text-[11px] font-bold"
@@ -123,6 +130,15 @@
                             <option value="other">{{ $t('Other') }}</option>
                         </select>
                     </div>
+                    <div>
+                        <label for="srv_tax" class="block text-xs font-bold text-stone-700">{{ $t('Default Tax') }}</label>
+                        <select id="srv_tax" v-model="form.tax_id" class="mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs">
+                            <option value="">{{ $t('No Tax (0%)') }}</option>
+                            <option v-for="t in taxes" :key="t.id" :value="t.id">
+                                {{ t.name }} ({{ t.type === 'fixed' ? `${t.rate} ${currency}` : `${t.rate}%` }})
+                            </option>
+                        </select>
+                    </div>
                     <label class="flex items-center gap-2 text-xs font-semibold text-stone-700 cursor-pointer">
                         <input v-model="form.is_active" type="checkbox" class="rounded border-stone-300 text-emerald-600" />
                         <span>{{ $t('Enabled') }}</span>
@@ -150,6 +166,7 @@ import DataTable from '@/Components/DataTable.vue';
 
 const props = defineProps({
     services: { type: Array, default: () => [] },
+    taxes: { type: Array, default: () => [] },
     pagination: { type: Object, default: null },
     filters: { type: Object, default: () => ({ search: '', sort_by: 'is_active', sort_dir: 'desc' }) },
     currency: { type: String, default: 'USD' },
@@ -162,6 +179,7 @@ const columns = computed(() => {
         { key: 'code', label: trans('Code'), sortable: true },
         { key: 'category', label: trans('Category'), sortable: true },
         { key: 'default_price', label: trans('Default Price'), sortable: true },
+        { key: 'tax_name', label: trans('Tax') },
         { key: 'is_active', label: trans('Status'), sortable: true },
     ];
     if (props.canManageServices) {
@@ -190,6 +208,7 @@ const defaultFormValues = () => ({
     code: '',
     category: 'wound_care',
     default_price: '0.00',
+    tax_id: '',
     is_active: true,
 });
 
@@ -209,6 +228,7 @@ const openEdit = (srv) => {
     form.code = srv.code || '';
     form.category = srv.category || 'other';
     form.default_price = srv.default_price || '0.00';
+    form.tax_id = srv.tax_id || '';
     form.is_active = Boolean(srv.is_active);
     isModalOpen.value = true;
 };

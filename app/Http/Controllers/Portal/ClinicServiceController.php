@@ -7,13 +7,16 @@ namespace App\Http\Controllers\Portal;
 use App\Actions\CarePlan\CreateClinicServiceAction;
 use App\Actions\CarePlan\DeleteClinicServiceAction;
 use App\Actions\CarePlan\UpdateClinicServiceAction;
+use App\Enums\BillingScope;
 use App\Enums\StaffRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CarePlan\ManageClinicServiceRequest;
 use App\Models\ClinicService;
+use App\Models\Tax;
 use App\Models\User;
 use App\Settings\ClinicSettings;
 use App\Transformers\ClinicServiceTransformer;
+use App\Transformers\TaxTransformer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -39,6 +42,7 @@ class ClinicServiceController extends Controller
             : ($sortBy === 'is_active' ? 'desc' : 'asc');
 
         $paginator = ClinicService::query()
+            ->with('tax')
             ->when($search !== '', function ($query) use ($search): void {
                 $like = "%{$search}%";
                 $query->where(function ($q) use ($like): void {
@@ -64,6 +68,13 @@ class ClinicServiceController extends Controller
                 'sort_by' => $sortBy,
                 'sort_dir' => $sortDir,
             ],
+            'taxes' => TaxTransformer::items(
+                Tax::query()
+                    ->where('is_active', true)
+                    ->whereIn('scope', [BillingScope::Sales->value, BillingScope::Both->value])
+                    ->orderBy('name')
+                    ->get()
+            ),
             'currency' => app(ClinicSettings::class)->currency,
             'canManageServices' => $role?->canManageStaff() ?? false,
         ]);

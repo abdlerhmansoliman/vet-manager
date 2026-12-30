@@ -5,7 +5,8 @@
 
 | Task | Trello Card | Status | Backend Branch / PR | Mobile Branch / Part | Documentation |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Purchase Invoices & Stock Intake** | — | Completed (Ready for PR) | `feat/purchase-invoices` | `feat/purchase-invoices` (`Part 22`) | [purchase-invoices.md](./purchase-invoices.md) |
+| **Sales Invoices (Clinical & Pharmacy Billing)** | — | Completed (Ready for PR) | `feat/sales-invoices` | `main` (`Part 23`) | [sales-invoices.md](./sales-invoices.md) |
+| **Purchase Invoices & Stock Intake** | — | Merged (`PR #22`) | `feat/purchase-invoices` | `main` (`Part 22`) | [purchase-invoices.md](./purchase-invoices.md) |
 | **Billing Foundations: Suppliers, Taxes & Discounts** | — | Merged (`PR #21`) | `feat/billing-foundations` | `main` (`Part 21`) | [billing-foundations-suppliers-taxes-discounts.md](./billing-foundations-suppliers-taxes-discounts.md) |
 | **Medication Courses & Scheduled Doses (MAR)** | `#12` (`6b2ad4e3250e52e52c283b73`) | Merged | `feat/medication-schedule` (PR #18) | `main` (Part 18) | [medication-schedule-mar.md](./medication-schedule-mar.md) |
 | **Daily & Weekly Clinical Plan + Clinic Services** | `#13` (`6b2ad4e4848e60846e381a8f`) | Merged | `feat/clinical-care-plan` (PR #19) | `main` (Part 19) | [clinical-care-plan-and-services.md](./clinical-care-plan-and-services.md) |

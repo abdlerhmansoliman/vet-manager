@@ -159,14 +159,14 @@
 
                 <div v-if="!fixedVisitId && openVisits.length > 0">
                     <label for="course_visit_id" class="block text-xs font-bold text-stone-700">
-                        {{ $t('Link First Dose to Open Visit (Optional)') }}
+                        {{ $t('Link First Dose to Open Visit') }} *
                     </label>
                     <select
                         id="course_visit_id"
                         v-model="form.visit_id"
+                        required
                         class="mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-xs sm:text-sm text-stone-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                     >
-                        <option value="">{{ $t('No visit link (Case level)') }}</option>
                         <option v-for="v in openVisits" :key="v.id" :value="v.id">
                             {{ v.title }}
                         </option>
@@ -279,7 +279,7 @@ const form = useForm({
     route: 'IM',
     frequency: 'q24h',
     duration_days: 5,
-    visit_id: props.fixedVisitId || '',
+    visit_id: props.fixedVisitId || props.openVisits[0]?.id || '',
     instructions: '',
 });
 
@@ -288,7 +288,7 @@ watch(
     (visible) => {
         if (visible) {
             form.clearErrors();
-            form.visit_id = props.fixedVisitId || '';
+            form.visit_id = props.fixedVisitId || props.openVisits[0]?.id || '';
         }
     }
 );
@@ -326,7 +326,7 @@ const submit = () => {
             form.route = 'IM';
             form.frequency = 'q24h';
             form.duration_days = 5;
-            form.visit_id = props.fixedVisitId || '';
+            form.visit_id = props.fixedVisitId || props.openVisits[0]?.id || '';
             emit('created');
             emit('close');
         },
