@@ -71,6 +71,26 @@ class CaseSummaryFlowsheetTest extends TestCase
         $tenantManager->reset();
     }
 
+    protected function tearDown(): void
+    {
+        if (isset($this->tenant, $this->case)) {
+            $tenantManager = app(TenantManager::class);
+            $tenantManager->switch($this->tenant);
+
+            DoseAdministration::query()->where('case_id', $this->case->id)->delete();
+            ClinicalProgressNote::query()->where('clinical_case_id', $this->case->id)->delete();
+            Visit::withTrashed()->where('case_id', $this->case->id)->forceDelete();
+            ClinicalCase::withTrashed()->where('id', $this->case->id)->forceDelete();
+            if (isset($this->patient)) {
+                Patient::withTrashed()->where('id', $this->patient->id)->forceDelete();
+            }
+
+            $tenantManager->reset();
+        }
+
+        parent::tearDown();
+    }
+
     public function test_unauthenticated_request_to_case_summary_is_rejected(): void
     {
         $this->withHeader('X-Tenant-ID', 'alphavet')
