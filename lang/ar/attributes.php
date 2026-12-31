@@ -252,4 +252,7 @@ return [
     'is_system_default' => 'افتراضي للنظام',
     'description' => 'الوصف',
     'search' => 'البحث',
+    'sale_type' => 'نوع الفاتورة',
+    'customer_name' => 'اسم العميل',
+    'customer_phone' => 'هاتف العميل',
 ];

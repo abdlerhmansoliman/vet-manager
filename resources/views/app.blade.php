@@ -32,7 +32,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @inertiaHead
 </head>
-<body class="bg-[#FAF8F5] bg-portal-pattern text-stone-900 antialiased selection:bg-emerald-500 selection:text-white min-h-screen">
+<body class="bg-[#F3F4F6] text-stone-900 antialiased selection:bg-emerald-500 selection:text-white min-h-screen">
     @inertia
 </body>
 </html>

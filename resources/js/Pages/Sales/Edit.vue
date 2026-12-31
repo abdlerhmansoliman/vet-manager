@@ -12,7 +12,17 @@
                 </Link>
             </div>
 
+            <PharmacySaleForm
+                v-if="invoice.sale_type === 'pharmacy'"
+                :invoice="invoice"
+                :clients="clients"
+                :products="products"
+                :taxes="taxes"
+                :discounts="discounts"
+                :currency="currency"
+            />
             <SalesInvoiceForm
+                v-else
                 :invoice="invoice"
                 :clients="clients"
                 :cases="cases"
@@ -31,6 +41,7 @@
 import { Link } from '@inertiajs/vue3';
 import ClinicLayout from '@/Layouts/ClinicLayout.vue';
 import SalesInvoiceForm from '@/Components/Sales/SalesInvoiceForm.vue';
+import PharmacySaleForm from '@/Components/Sales/PharmacySaleForm.vue';
 
 defineProps({
     invoice: { type: Object, required: true },

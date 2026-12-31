@@ -107,6 +107,7 @@ class InventoryController extends Controller
             ],
             'stats' => $inventoryStats,
             'canEditBatches' => in_array($request->user()?->role, [StaffRole::Owner, StaffRole::HeadVet], true),
+            'canManageBilling' => $request->user('web')?->hasPermission('billing.manage') ?? false,
             'recentMovements' => collect($recentMovements->items())
                 ->map(fn (InventoryMovementLedger $item): array => app(ListInventoryMovementsAction::class)->formatItem($item))
                 ->values()

@@ -11,15 +11,15 @@
                 <!-- Breadcrumb Bar & Primary CTAs -->
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <nav class="flex items-center gap-2 text-xs text-stone-500 flex-wrap font-medium">
-                        <Link href="/portal/patients" class="hover:text-[#00685f] transition-colors">{{ $t('Patients') }}</Link>
+                        <Link href="/portal/patients" class="hover:text-[#0869E2] transition-colors">{{ $t('Patients') }}</Link>
                         <span class="material-symbols-outlined text-[16px] text-stone-300 rtl:rotate-180" aria-hidden="true">chevron_right</span>
                         <span class="text-stone-600">{{ patient.species }}</span>
                         <span class="material-symbols-outlined text-[16px] text-stone-300 rtl:rotate-180" aria-hidden="true">chevron_right</span>
-                        <Link :href="`/portal/patients/${patient.id}`" class="text-stone-800 font-semibold hover:text-[#00685f]">
+                        <Link :href="`/portal/patients/${patient.id}`" class="text-stone-800 font-semibold hover:text-[#0869E2]">
                             {{ patient.name_or_tag }} (#{{ patient.microchip_number ? String(patient.microchip_number).slice(-4) : String(patient.id).slice(0, 4) }})
                         </Link>
                         <span class="material-symbols-outlined text-[16px] text-stone-300 rtl:rotate-180" aria-hidden="true">chevron_right</span>
-                        <Link :href="`/portal/cases/${cCase.id}`" class="text-[#00685f] font-semibold hover:underline">
+                        <Link :href="`/portal/cases/${cCase.id}`" class="text-[#0869E2] font-semibold hover:underline">
                             {{ $t('Case: :number', { number: cCase.case_number }) }}
                         </Link>
                         <span class="material-symbols-outlined text-[16px] text-stone-300 rtl:rotate-180" aria-hidden="true">chevron_right</span>
@@ -32,7 +32,7 @@
                         <button
                             type="button"
                             @click="printRecord"
-                            class="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-white text-[#00685f] hover:bg-stone-50 border border-stone-200 shadow-xs text-xs font-semibold transition print:hidden"
+                            class="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-white text-[#0869E2] hover:bg-stone-50 border border-stone-200 shadow-xs text-xs font-semibold transition print:hidden"
                         >
                             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">print</span>
                             <span>{{ $t('Print Record') }}</span>
@@ -40,7 +40,7 @@
 
                         <Link
                             :href="`/portal/cases/create?patient_id=${patient.id}`"
-                            class="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-white text-[#00685f] hover:bg-stone-50 border border-stone-200 shadow-xs text-xs font-semibold transition print:hidden"
+                            class="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-white text-[#0869E2] hover:bg-stone-50 border border-stone-200 shadow-xs text-xs font-semibold transition print:hidden"
                         >
                             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add_circle</span>
                             <span>{{ $t('+ New Case') }}</span>
@@ -49,7 +49,7 @@
                         <Link
                             v-if="caseStatus !== 'closed' && caseStatus !== 'resolved'"
                             :href="`/portal/visits/create?case_id=${cCase.id}`"
-                            class="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-[#00685f] text-white hover:bg-[#005049] shadow-sm text-xs font-bold transition active:scale-95 print:hidden"
+                            class="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-[#0869E2] text-white hover:bg-[#0756BA] shadow-sm text-xs font-bold transition active:scale-95 print:hidden"
                         >
                             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit_note</span>
                             <span>{{ $t('+ New Encounter') }}</span>
@@ -65,7 +65,7 @@
                     <div class="flex items-start md:items-center gap-4 min-w-0">
                         <!-- Patient Avatar -->
                         <div class="relative flex-shrink-0">
-                            <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-[#00685f]/15 to-[#17684e]/20 border-2 border-[#00685f]/30 flex items-center justify-center text-[#00685f] shadow-sm overflow-hidden">
+                            <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-[#0869E2]/15 to-[#0756BA]/20 border-2 border-[#0869E2]/30 flex items-center justify-center text-[#0869E2] shadow-sm overflow-hidden">
                                 <span class="material-symbols-outlined text-4xl" aria-hidden="true">pets</span>
                             </div>
                         </div>
@@ -79,8 +79,8 @@
                                 <span class="px-2.5 py-0.5 rounded-full bg-[#efeeeb] text-xs font-mono font-bold text-stone-700">
                                     #{{ patient.microchip_number ? String(patient.microchip_number).slice(-6) : String(patient.id).slice(0, 6) }}
                                 </span>
-                                <span v-if="patientStatus" class="px-2.5 py-0.5 rounded-full bg-[#a6f2d1] text-[#002116] text-[11px] font-bold flex items-center gap-1">
-                                    <span class="h-1.5 w-1.5 rounded-full bg-[#17684e]"></span>
+                                <span v-if="patientStatus" class="px-2.5 py-0.5 rounded-full bg-[#DBEFFE] text-[#094596] text-[11px] font-bold flex items-center gap-1">
+                                    <span class="h-1.5 w-1.5 rounded-full bg-[#0756BA]"></span>
                                     {{ String(patientStatus).toUpperCase() }}
                                 </span>
                                 <span class="px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-200 text-[11px] font-bold">
@@ -97,7 +97,7 @@
                                 <span>•</span>
                                 <span class="capitalize">{{ getGenderLabel(patient.gender) }}</span>
                                 <span>•</span>
-                                <span class="font-extrabold text-[#00685f]">
+                                <span class="font-extrabold text-[#0869E2]">
                                     {{ patient.current_weight_kg ? $t(':weight kg', { weight: patient.current_weight_kg }) : $t('Weight N/A') }}
                                 </span>
                             </div>
@@ -108,7 +108,7 @@
                                     {{ $t('Microchip:') }} <strong>{{ patient.microchip_number || $t('Not chipped') }}</strong>
                                 </span>
                                 <span class="inline-flex items-center gap-1">
-                                    <span class="material-symbols-outlined text-[15px] text-[#17684e]" aria-hidden="true">health_and_safety</span>
+                                    <span class="material-symbols-outlined text-[15px] text-[#0756BA]" aria-hidden="true">health_and_safety</span>
                                     {{ $t('Encounter:') }} <strong class="text-stone-700">{{ visit.is_signed ? $t('Finalized & Locked') : $t('In Progress') }}</strong>
                                 </span>
                             </div>
@@ -133,7 +133,7 @@
                             <a
                                 v-if="patient.client?.phone"
                                 :href="`tel:${patient.client.phone}`"
-                                class="flex-1 inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg bg-white text-[#00685f] hover:bg-stone-50 border border-stone-200 text-xs font-bold shadow-2xs transition"
+                                class="flex-1 inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg bg-white text-[#0869E2] hover:bg-stone-50 border border-stone-200 text-xs font-bold shadow-2xs transition"
                             >
                                 <span class="material-symbols-outlined text-[15px]" aria-hidden="true">call</span>
                                 <span>{{ $t('Call') }}</span>
@@ -161,7 +161,7 @@
                     <div class="p-5 rounded-2xl bg-white border border-stone-200/90 shadow-[0_4px_16px_-2px_rgba(120,113,108,0.06)] flex flex-col gap-4">
                         <div class="flex items-center justify-between pb-2 border-b border-stone-100">
                             <div class="flex items-center gap-2">
-                                <span class="material-symbols-outlined text-[#00685f] text-[20px]" aria-hidden="true">ecg_heart</span>
+                                <span class="material-symbols-outlined text-[#0869E2] text-[20px]" aria-hidden="true">ecg_heart</span>
                                 <h3 class="text-sm font-extrabold text-stone-900">{{ $t('Recorded Vitals') }}</h3>
                             </div>
                             <span class="text-[11px] text-stone-400 font-medium">
@@ -219,14 +219,14 @@
                         <div class="p-3.5 rounded-xl bg-[#f5f3f0] flex flex-col gap-1.5 mt-1 border border-stone-200/50">
                             <div class="flex items-center justify-between">
                                 <span class="text-[11px] font-bold text-stone-700">{{ $t('Weight Record') }}</span>
-                                <span class="text-[10px] font-bold text-[#17684e] bg-[#a6f2d1] px-1.5 py-0.5 rounded">
+                                <span class="text-[10px] font-bold text-[#0756BA] bg-[#DBEFFE] px-1.5 py-0.5 rounded">
                                     {{ latestNote?.weight_kg ? $t(':weight kg', { weight: latestNote.weight_kg }) : (patient.current_weight_kg ? $t(':weight kg', { weight: patient.current_weight_kg }) : $t('Not recorded')) }}
                                 </span>
                             </div>
 
                             <!-- Dynamic SVG Sparkline if 2+ historical points exist -->
                             <div v-if="weightSparkline" class="h-9 w-full flex items-end pt-1">
-                                <svg class="w-full h-7 overflow-visible text-[#00685f]" fill="none" viewBox="0 0 160 28">
+                                <svg class="w-full h-7 overflow-visible text-[#0869E2]" fill="none" viewBox="0 0 160 28">
                                     <path
                                         :d="weightSparkline.path"
                                         stroke="currentColor"
@@ -234,7 +234,7 @@
                                         stroke-linejoin="round"
                                         stroke-width="2.5"
                                     ></path>
-                                    <circle class="fill-[#00685f]" :cx="weightSparkline.lastX" :cy="weightSparkline.lastY" r="3.5"></circle>
+                                    <circle class="fill-[#0869E2]" :cx="weightSparkline.lastX" :cy="weightSparkline.lastY" r="3.5"></circle>
                                 </svg>
                             </div>
                             <span v-if="vitalHistory.length > 0" class="text-[10px] text-stone-400 text-end">
@@ -247,7 +247,7 @@
                     <div class="p-5 rounded-2xl bg-white border border-stone-200/90 shadow-[0_4px_16px_-2px_rgba(120,113,108,0.06)] flex flex-col gap-3">
                         <div class="flex items-center justify-between pb-2 border-b border-stone-100">
                             <div class="flex items-center gap-1.5">
-                                <span class="material-symbols-outlined text-[#00685f] text-[18px]" aria-hidden="true">fact_check</span>
+                                <span class="material-symbols-outlined text-[#0869E2] text-[18px]" aria-hidden="true">fact_check</span>
                                 <h3 class="text-sm font-extrabold text-stone-900">{{ $t('Problem List') }}</h3>
                             </div>
                             <span class="text-[10px] font-bold text-stone-500 bg-stone-100 px-2 py-0.5 rounded-full">
@@ -295,14 +295,14 @@
                         </h3>
 
                         <div class="flex items-center gap-3">
-                            <div class="w-10 h-10 rounded-xl bg-[#00685f]/10 text-[#00685f] font-black flex items-center justify-center text-sm border border-[#00685f]/20">
+                            <div class="w-10 h-10 rounded-xl bg-[#0869E2]/10 text-[#0869E2] font-black flex items-center justify-center text-sm border border-[#0869E2]/20">
                                 {{ (cCase.primary_veterinarian?.name || 'V').charAt(0).toUpperCase() }}
                             </div>
                             <div class="flex flex-col min-w-0">
                                 <span class="text-xs font-bold text-stone-900 truncate">
                                     {{ cCase.primary_veterinarian?.name ?? $t('Unassigned Attending Vet') }}
                                 </span>
-                                <span class="text-[11px] font-semibold text-[#00685f]">{{ $t('Case Clinician') }}</span>
+                                <span class="text-[11px] font-semibold text-[#0869E2]">{{ $t('Case Clinician') }}</span>
                             </div>
                         </div>
                     </div>
@@ -328,7 +328,7 @@
 
                             <Link
                                 :href="`/portal/cases/${cCase.id}/edit`"
-                                class="text-xs font-bold text-[#00685f] hover:underline inline-flex items-center gap-1"
+                                class="text-xs font-bold text-[#0869E2] hover:underline inline-flex items-center gap-1"
                             >
                                 <span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span>
                                 <span>{{ $t('Edit Case') }}</span>
@@ -367,7 +367,7 @@
                     <div class="p-5 rounded-2xl bg-white border border-stone-200/90 shadow-[0_4px_16px_-2px_rgba(120,113,108,0.06)] flex flex-col gap-4">
                         <div class="flex items-center justify-between pb-2 border-b border-stone-100">
                             <div class="flex items-center gap-2">
-                                <span class="material-symbols-outlined text-[#00685f] text-[20px]" aria-hidden="true">radiology</span>
+                                <span class="material-symbols-outlined text-[#0869E2] text-[20px]" aria-hidden="true">radiology</span>
                                 <h3 class="text-sm font-extrabold text-stone-900">{{ $t('Encounter Diagnostic Media & Radiographs (S3)') }}</h3>
                             </div>
 
@@ -375,7 +375,7 @@
                                 v-if="!visit.is_signed"
                                 type="button"
                                 @click="isMediaModalOpen = true"
-                                class="inline-flex items-center gap-1 text-xs font-bold text-[#00685f] hover:underline"
+                                class="inline-flex items-center gap-1 text-xs font-bold text-[#0869E2] hover:underline"
                             >
                                 <span class="material-symbols-outlined text-[16px]" aria-hidden="true">upload_file</span>
                                 <span>{{ $t('Upload DICOM / Media') }}</span>
@@ -396,7 +396,7 @@
                                 type="button"
                                 @click="activePreviewImage = img"
                                 :aria-label="img.title || $t('Diagnostic Media')"
-                                class="group relative rounded-xl overflow-hidden bg-black aspect-video cursor-pointer border border-stone-200 shadow-xs text-left w-full focus:outline-none focus:ring-2 focus:ring-[#00685f]"
+                                class="group relative rounded-xl overflow-hidden bg-black aspect-video cursor-pointer border border-stone-200 shadow-xs text-left w-full focus:outline-none focus:ring-2 focus:ring-[#0869E2]"
                             >
                                 <img
                                     :src="getMediaUrl(img)"
@@ -419,7 +419,7 @@
                     <div class="flex flex-col gap-4">
                         <div class="flex items-center justify-between">
                             <div class="flex items-center gap-2">
-                                <span class="material-symbols-outlined text-[#00685f] text-[22px]" aria-hidden="true">event_note</span>
+                                <span class="material-symbols-outlined text-[#0869E2] text-[22px]" aria-hidden="true">event_note</span>
                                 <h3 class="text-sm font-extrabold text-stone-900">{{ $t('Encounter Workspace') }}</h3>
                             </div>
 
@@ -445,10 +445,10 @@
                         </div>
 
                         <!-- ACTIVE VISIT with Interactive SOAP Note -->
-                        <div class="p-5 rounded-2xl bg-white border-2 border-[#00685f]/30 shadow-[0_4px_16px_-2px_rgba(120,113,108,0.08)] flex flex-col gap-4 ring-4 ring-[#00685f]/5">
+                        <div class="p-5 rounded-2xl bg-white border-2 border-[#0869E2]/30 shadow-[0_4px_16px_-2px_rgba(120,113,108,0.08)] flex flex-col gap-4 ring-4 ring-[#0869E2]/5">
                             <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-stone-100">
                                 <div class="flex items-center gap-2 flex-wrap">
-                                    <span class="px-2.5 py-0.5 rounded-full bg-[#00685f] text-white text-[11px] font-black uppercase tracking-wider">
+                                    <span class="px-2.5 py-0.5 rounded-full bg-[#0869E2] text-white text-[11px] font-black uppercase tracking-wider">
                                         {{ $t('Current Encounter') }}
                                     </span>
                                     <h4 class="text-base font-extrabold text-stone-900">
@@ -494,7 +494,7 @@
                                                 type="number"
                                                 step="0.1"
                                                 placeholder="38.5"
-                                                class="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900 focus:border-[#00685f] focus:outline-none disabled:bg-stone-100 font-mono"
+                                                class="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900 focus:border-[#0869E2] focus:outline-none disabled:bg-stone-100 font-mono"
                                             />
                                             <p v-if="soapForm.errors.temperature_c" class="text-[10px] text-rose-600 font-semibold mt-0.5">{{ soapForm.errors.temperature_c }}</p>
                                         </div>
@@ -507,7 +507,7 @@
                                                 :disabled="visit.is_signed"
                                                 type="number"
                                                 placeholder="110"
-                                                class="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900 focus:border-[#00685f] focus:outline-none disabled:bg-stone-100 font-mono"
+                                                class="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900 focus:border-[#0869E2] focus:outline-none disabled:bg-stone-100 font-mono"
                                             />
                                             <p v-if="soapForm.errors.heart_rate_bpm" class="text-[10px] text-rose-600 font-semibold mt-0.5">{{ soapForm.errors.heart_rate_bpm }}</p>
                                         </div>
@@ -520,7 +520,7 @@
                                                 :disabled="visit.is_signed"
                                                 type="number"
                                                 placeholder="24"
-                                                class="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900 focus:border-[#00685f] focus:outline-none disabled:bg-stone-100 font-mono"
+                                                class="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900 focus:border-[#0869E2] focus:outline-none disabled:bg-stone-100 font-mono"
                                             />
                                             <p v-if="soapForm.errors.respiratory_rate" class="text-[10px] text-rose-600 font-semibold mt-0.5">{{ soapForm.errors.respiratory_rate }}</p>
                                         </div>
@@ -534,7 +534,7 @@
                                                 type="number"
                                                 step="0.01"
                                                 :placeholder="patient.current_weight_kg ? String(patient.current_weight_kg) : '28.4'"
-                                                class="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900 focus:border-[#00685f] focus:outline-none disabled:bg-stone-100 font-mono"
+                                                class="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900 focus:border-[#0869E2] focus:outline-none disabled:bg-stone-100 font-mono"
                                             />
                                             <p v-if="soapForm.errors.weight_kg" class="text-[10px] text-rose-600 font-semibold mt-0.5">{{ soapForm.errors.weight_kg }}</p>
                                         </div>
@@ -547,7 +547,7 @@
                                                 :disabled="visit.is_signed"
                                                 type="number"
                                                 placeholder="120"
-                                                class="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900 focus:border-[#00685f] focus:outline-none disabled:bg-stone-100 font-mono"
+                                                class="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900 focus:border-[#0869E2] focus:outline-none disabled:bg-stone-100 font-mono"
                                             />
                                             <p v-if="soapForm.errors.systolic_bp" class="text-[10px] text-rose-600 font-semibold mt-0.5">{{ soapForm.errors.systolic_bp }}</p>
                                         </div>
@@ -560,7 +560,7 @@
                                                 :disabled="visit.is_signed"
                                                 type="number"
                                                 placeholder="75"
-                                                class="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900 focus:border-[#00685f] focus:outline-none disabled:bg-stone-100 font-mono"
+                                                class="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900 focus:border-[#0869E2] focus:outline-none disabled:bg-stone-100 font-mono"
                                             />
                                             <p v-if="soapForm.errors.diastolic_bp" class="text-[10px] text-rose-600 font-semibold mt-0.5">{{ soapForm.errors.diastolic_bp }}</p>
                                         </div>
@@ -579,7 +579,7 @@
                                                 min="0.5"
                                                 max="15"
                                                 placeholder="1.5"
-                                                class="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900 focus:border-[#00685f] focus:outline-none disabled:bg-stone-100 font-mono"
+                                                class="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900 focus:border-[#0869E2] focus:outline-none disabled:bg-stone-100 font-mono"
                                             />
                                         </div>
 
@@ -589,7 +589,7 @@
                                                 id="mucous_membrane"
                                                 v-model="soapForm.mucous_membrane"
                                                 :disabled="visit.is_signed"
-                                                class="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900 focus:border-[#00685f] focus:outline-none disabled:bg-stone-100"
+                                                class="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900 focus:border-[#0869E2] focus:outline-none disabled:bg-stone-100"
                                             >
                                                 <option value="">—</option>
                                                 <option value="pink_moist">{{ $t('Pink & Moist') }}</option>
@@ -607,7 +607,7 @@
                                                 id="body_condition_score"
                                                 v-model="soapForm.body_condition_score"
                                                 :disabled="visit.is_signed"
-                                                class="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900 focus:border-[#00685f] focus:outline-none disabled:bg-stone-100"
+                                                class="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900 focus:border-[#0869E2] focus:outline-none disabled:bg-stone-100"
                                             >
                                                 <option value="">—</option>
                                                 <option v-for="n in 9" :key="n" :value="n">{{ n }} / 9</option>
@@ -620,7 +620,7 @@
                                                 id="pain_score"
                                                 v-model="soapForm.pain_score"
                                                 :disabled="visit.is_signed"
-                                                class="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900 focus:border-[#00685f] focus:outline-none disabled:bg-stone-100"
+                                                class="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900 focus:border-[#0869E2] focus:outline-none disabled:bg-stone-100"
                                             >
                                                 <option value="">—</option>
                                                 <option v-for="n in [0,1,2,3,4]" :key="n" :value="n">{{ n }} / 4</option>
@@ -633,7 +633,7 @@
                                                 id="general_attitude"
                                                 v-model="soapForm.general_attitude"
                                                 :disabled="visit.is_signed"
-                                                class="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900 focus:border-[#00685f] focus:outline-none disabled:bg-stone-100"
+                                                class="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900 focus:border-[#0869E2] focus:outline-none disabled:bg-stone-100"
                                             >
                                                 <option value="">—</option>
                                                 <option value="bar">{{ $t('BAR (Bright & Alert)') }}</option>
@@ -650,7 +650,7 @@
                                                 id="appetite"
                                                 v-model="soapForm.appetite"
                                                 :disabled="visit.is_signed"
-                                                class="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900 focus:border-[#00685f] focus:outline-none disabled:bg-stone-100"
+                                                class="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900 focus:border-[#0869E2] focus:outline-none disabled:bg-stone-100"
                                             >
                                                 <option value="">—</option>
                                                 <option value="normal">{{ $t('Normal') }}</option>
@@ -820,7 +820,7 @@
                                 <!-- Subjective (S) -->
                                 <div class="p-3.5 rounded-xl bg-[#f5f3f0] border border-stone-200/60 flex flex-col gap-1.5">
                                     <div class="flex items-center gap-2">
-                                        <span class="h-6 w-6 rounded-md bg-[#00685f] text-white flex items-center justify-center text-xs font-bold">
+                                        <span class="h-6 w-6 rounded-md bg-[#0869E2] text-white flex items-center justify-center text-xs font-bold">
                                             S
                                         </span>
                                         <label for="subjective" class="text-xs font-bold text-stone-800 uppercase tracking-wide">
@@ -833,7 +833,7 @@
                                         :disabled="visit.is_signed"
                                         rows="2"
                                         :placeholder="$t('Patient demeanor, appetite, water intake, owner observations...')"
-                                        class="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs sm:text-sm text-stone-900 focus:border-[#00685f] focus:outline-none disabled:bg-stone-100 leading-relaxed"
+                                        class="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs sm:text-sm text-stone-900 focus:border-[#0869E2] focus:outline-none disabled:bg-stone-100 leading-relaxed"
                                     ></textarea>
                                     <p v-if="soapForm.errors.subjective" class="text-xs text-rose-600 font-semibold mt-1">{{ soapForm.errors.subjective }}</p>
                                 </div>
@@ -841,7 +841,7 @@
                                 <!-- Objective (O) -->
                                 <div class="p-3.5 rounded-xl bg-[#f5f3f0] border border-stone-200/60 flex flex-col gap-1.5">
                                     <div class="flex items-center gap-2">
-                                        <span class="h-6 w-6 rounded-md bg-[#00685f] text-white flex items-center justify-center text-xs font-bold">
+                                        <span class="h-6 w-6 rounded-md bg-[#0869E2] text-white flex items-center justify-center text-xs font-bold">
                                             O
                                         </span>
                                         <label for="objective" class="text-xs font-bold text-stone-800 uppercase tracking-wide">
@@ -854,7 +854,7 @@
                                         :disabled="visit.is_signed"
                                         rows="2"
                                         :placeholder="$t('Auscultation, palpation, mucous membranes, CRT, gait evaluation...')"
-                                        class="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs sm:text-sm text-stone-900 focus:border-[#00685f] focus:outline-none disabled:bg-stone-100 leading-relaxed"
+                                        class="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs sm:text-sm text-stone-900 focus:border-[#0869E2] focus:outline-none disabled:bg-stone-100 leading-relaxed"
                                     ></textarea>
                                     <p v-if="soapForm.errors.objective" class="text-xs text-rose-600 font-semibold mt-1">{{ soapForm.errors.objective }}</p>
                                 </div>
@@ -875,7 +875,7 @@
                                         :disabled="visit.is_signed"
                                         rows="2"
                                         :placeholder="$t('Clinical impression, diagnosis evaluation, treatment response...')"
-                                        class="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs sm:text-sm text-stone-900 focus:border-[#00685f] focus:outline-none disabled:bg-stone-100 leading-relaxed"
+                                        class="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs sm:text-sm text-stone-900 focus:border-[#0869E2] focus:outline-none disabled:bg-stone-100 leading-relaxed"
                                     ></textarea>
                                     <p v-if="soapForm.errors.assessment" class="text-xs text-rose-600 font-semibold mt-1">{{ soapForm.errors.assessment }}</p>
                                 </div>
@@ -883,7 +883,7 @@
                                 <!-- Plan (P) -->
                                 <div class="p-3.5 rounded-xl bg-[#f5f3f0] border border-stone-200/60 flex flex-col gap-1.5">
                                     <div class="flex items-center gap-2">
-                                        <span class="h-6 w-6 rounded-md bg-[#17684e] text-white flex items-center justify-center text-xs font-bold">
+                                        <span class="h-6 w-6 rounded-md bg-[#0756BA] text-white flex items-center justify-center text-xs font-bold">
                                             P
                                         </span>
                                         <label for="plan" class="text-xs font-bold text-stone-800 uppercase tracking-wide">
@@ -896,14 +896,14 @@
                                         :disabled="visit.is_signed"
                                         rows="2"
                                         :placeholder="$t('Medications, dosing protocols, client communication, recheck schedule...')"
-                                        class="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs sm:text-sm text-stone-900 focus:border-[#00685f] focus:outline-none disabled:bg-stone-100 leading-relaxed"
+                                        class="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs sm:text-sm text-stone-900 focus:border-[#0869E2] focus:outline-none disabled:bg-stone-100 leading-relaxed"
                                     ></textarea>
                                     <p v-if="soapForm.errors.plan" class="text-xs text-rose-600 font-semibold mt-1">{{ soapForm.errors.plan }}</p>
                                 </div>
 
                                 <!-- Action Buttons -->
                                 <div class="pt-2 flex flex-wrap items-center justify-between gap-3">
-                                    <span v-if="isSoapSaved" class="text-xs font-bold text-[#17684e] flex items-center gap-1">
+                                    <span v-if="isSoapSaved" class="text-xs font-bold text-[#0756BA] flex items-center gap-1">
                                         <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check_circle</span>
                                         {{ $t('SOAP notes saved successfully!') }}
                                     </span>
@@ -916,7 +916,7 @@
                                             v-if="!visit.is_signed"
                                             type="submit"
                                             :disabled="soapForm.processing"
-                                            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#00685f] hover:bg-[#005049] shadow-sm transition active:scale-95 disabled:opacity-50"
+                                            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#0869E2] hover:bg-[#0756BA] shadow-sm transition active:scale-95 disabled:opacity-50"
                                         >
                                             {{ soapForm.processing ? $t('Saving...') : $t('Save SOAP Examination') }}
                                         </button>
@@ -947,14 +947,14 @@
                                     v-for="v in otherVisits"
                                     :key="v.id"
                                     :href="`/portal/visits/${v.id}`"
-                                    class="p-3.5 rounded-xl bg-white border border-stone-200/80 hover:border-[#00685f] hover:shadow-xs transition flex items-center justify-between gap-3 group"
+                                    class="p-3.5 rounded-xl bg-white border border-stone-200/80 hover:border-[#0869E2] hover:shadow-xs transition flex items-center justify-between gap-3 group"
                                 >
                                     <div class="flex items-center gap-3">
-                                        <div class="w-8 h-8 rounded-lg bg-stone-100 text-stone-600 group-hover:bg-[#00685f]/10 group-hover:text-[#00685f] flex items-center justify-center transition">
+                                        <div class="w-8 h-8 rounded-lg bg-stone-100 text-stone-600 group-hover:bg-[#0869E2]/10 group-hover:text-[#0869E2] flex items-center justify-center transition">
                                             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">history_edu</span>
                                         </div>
                                         <div>
-                                            <h5 class="text-xs font-bold text-stone-900 group-hover:text-[#00685f]">
+                                            <h5 class="text-xs font-bold text-stone-900 group-hover:text-[#0869E2]">
                                                 {{ v.title }}
                                             </h5>
                                             <span class="text-[11px] text-stone-500 font-mono">
@@ -964,11 +964,11 @@
                                     </div>
 
                                     <div class="flex items-center gap-2">
-                                        <span v-if="v.is_signed" class="text-[10px] font-bold text-[#17684e] bg-[#a6f2d1] px-2 py-0.5 rounded-full flex items-center gap-1">
+                                        <span v-if="v.is_signed" class="text-[10px] font-bold text-[#0756BA] bg-[#DBEFFE] px-2 py-0.5 rounded-full flex items-center gap-1">
                                             <span class="material-symbols-outlined text-[12px]" aria-hidden="true">lock</span>
                                             {{ $t('Signed') }}
                                         </span>
-                                        <span class="text-xs font-bold text-stone-400 group-hover:text-[#00685f] rtl:rotate-180">
+                                        <span class="text-xs font-bold text-stone-400 group-hover:text-[#0869E2] rtl:rotate-180">
                                             &rarr;
                                         </span>
                                     </div>
@@ -989,18 +989,18 @@
                             <button
                                 type="button"
                                 @click="isDoseModalOpen = true"
-                                class="h-12 rounded-xl bg-[#f5f3f0] hover:bg-[#00685f] hover:text-white text-stone-800 font-bold flex items-center justify-center gap-1.5 transition-all shadow-2xs group"
+                                class="h-12 rounded-xl bg-[#f5f3f0] hover:bg-[#0869E2] hover:text-white text-stone-800 font-bold flex items-center justify-center gap-1.5 transition-all shadow-2xs group"
                             >
-                                <span class="material-symbols-outlined text-[18px] text-[#00685f] group-hover:text-white" aria-hidden="true">medication</span>
+                                <span class="material-symbols-outlined text-[18px] text-[#0869E2] group-hover:text-white" aria-hidden="true">medication</span>
                                 <span>{{ $t('+ Rx Med') }}</span>
                             </button>
 
                             <button
                                 type="button"
                                 @click="isMediaModalOpen = true"
-                                class="h-12 rounded-xl bg-[#f5f3f0] hover:bg-[#00685f] hover:text-white text-stone-800 font-bold flex items-center justify-center gap-1.5 transition-all shadow-2xs group"
+                                class="h-12 rounded-xl bg-[#f5f3f0] hover:bg-[#0869E2] hover:text-white text-stone-800 font-bold flex items-center justify-center gap-1.5 transition-all shadow-2xs group"
                             >
-                                <span class="material-symbols-outlined text-[18px] text-[#00685f] group-hover:text-white" aria-hidden="true">radiology</span>
+                                <span class="material-symbols-outlined text-[18px] text-[#0869E2] group-hover:text-white" aria-hidden="true">radiology</span>
                                 <span>{{ $t('+ Imaging') }}</span>
                             </button>
 
@@ -1020,14 +1020,14 @@
                     <div class="p-5 rounded-2xl bg-white border border-stone-200/90 shadow-[0_4px_16px_-2px_rgba(120,113,108,0.06)] flex flex-col gap-3">
                         <div class="flex items-center justify-between pb-2 border-b border-stone-100">
                             <div class="flex items-center gap-1.5">
-                                <span class="material-symbols-outlined text-[#00685f] text-[20px]" aria-hidden="true">vaccines</span>
+                                <span class="material-symbols-outlined text-[#0869E2] text-[20px]" aria-hidden="true">vaccines</span>
                                 <h3 class="text-sm font-extrabold text-stone-900">{{ $t('eMAR Daily Log') }}</h3>
                             </div>
                             <button
                                 v-if="!visit.is_signed"
                                 type="button"
                                 @click="isDoseModalOpen = true"
-                                class="text-xs font-bold text-[#00685f] hover:underline"
+                                class="text-xs font-bold text-[#0869E2] hover:underline"
                             >
                                 {{ $t('+ Administer') }}
                             </button>
@@ -1047,12 +1047,12 @@
                             >
                                 <div class="flex items-center justify-between">
                                     <span class="font-bold text-stone-900">{{ d.product?.name ?? $t('Unknown Medication') }}</span>
-                                    <span class="text-[11px] font-bold text-[#17684e] font-mono">
+                                    <span class="text-[11px] font-bold text-[#0756BA] font-mono">
                                         {{ formatTime(d.created_at) }}
                                     </span>
                                 </div>
                                 <div class="flex items-center justify-between text-[11px] text-stone-500">
-                                    <span class="font-mono font-semibold text-[#00685f]">
+                                    <span class="font-mono font-semibold text-[#0869E2]">
                                         {{ d.dose_amount_base_units }} {{ d.product?.base_unit || '' }} ({{ d.route_administered ?? '—' }})
                                     </span>
                                     <span>{{ d.administered_by?.name || $t('Staff') }}</span>
@@ -1079,7 +1079,7 @@
             <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-stone-200 p-6 space-y-4 max-h-[90vh] overflow-y-auto">
                 <div class="flex items-center justify-between pb-3 border-b border-stone-100">
                     <div class="flex items-center gap-2">
-                        <span class="material-symbols-outlined text-[#00685f] text-2xl" aria-hidden="true">vaccines</span>
+                        <span class="material-symbols-outlined text-[#0869E2] text-2xl" aria-hidden="true">vaccines</span>
                         <h3 id="dose-modal-title" class="text-base font-extrabold text-stone-900">{{ $t('Administer Medication Dose') }}</h3>
                     </div>
                     <button type="button" @click="closeDose" :aria-label="$t('Close modal')" class="text-stone-400 hover:text-stone-700">
@@ -1093,7 +1093,7 @@
                         type="button"
                         @click="doseMode = 'single'; doseForm.clearErrors()"
                         class="py-2 px-3 rounded-lg text-xs font-bold transition"
-                        :class="doseMode === 'single' ? 'bg-white text-[#00685f] shadow-2xs' : 'text-stone-600 hover:text-stone-900'"
+                        :class="doseMode === 'single' ? 'bg-white text-[#0869E2] shadow-2xs' : 'text-stone-600 hover:text-stone-900'"
                     >
                         {{ $t('Single Dose') }}
                     </button>
@@ -1101,7 +1101,7 @@
                         type="button"
                         @click="doseMode = 'course'; doseForm.clearErrors()"
                         class="py-2 px-3 rounded-lg text-xs font-bold transition"
-                        :class="doseMode === 'course' ? 'bg-white text-[#00685f] shadow-2xs' : 'text-stone-600 hover:text-stone-900'"
+                        :class="doseMode === 'course' ? 'bg-white text-[#0869E2] shadow-2xs' : 'text-stone-600 hover:text-stone-900'"
                     >
                         {{ $t('Treatment Course') }}
                     </button>
@@ -1149,7 +1149,7 @@
                         <div>
                             <label for="modal_dose_amount" class="block text-xs font-bold text-stone-700">
                                 {{ $t('Dose Quantity *') }}
-                                <span v-if="selectedDoseProduct?.base_unit" class="text-[#00685f] font-mono">
+                                <span v-if="selectedDoseProduct?.base_unit" class="text-[#0869E2] font-mono">
                                     ({{ selectedDoseProduct.base_unit }})
                                 </span>
                             </label>
@@ -1161,7 +1161,7 @@
                                 min="0.0001"
                                 required
                                 :placeholder="$t('e.g. 2.5000')"
-                                class="mt-1 w-full rounded-xl border border-stone-300 p-2.5 text-xs text-stone-900 focus:border-[#00685f] focus:outline-none font-mono"
+                                class="mt-1 w-full rounded-xl border border-stone-300 p-2.5 text-xs text-stone-900 focus:border-[#0869E2] focus:outline-none font-mono"
                             />
                             <p v-if="doseForm.errors.dose_amount_base_units" class="text-xs text-rose-600 mt-1 font-semibold">
                                 {{ doseForm.errors.dose_amount_base_units }}
@@ -1173,7 +1173,7 @@
                             <select
                                 id="modal_route"
                                 v-model="doseForm.route_administered"
-                                class="mt-1 w-full rounded-xl border border-stone-300 bg-white p-2.5 text-xs text-stone-900 focus:border-[#00685f] focus:outline-none"
+                                class="mt-1 w-full rounded-xl border border-stone-300 bg-white p-2.5 text-xs text-stone-900 focus:border-[#0869E2] focus:outline-none"
                             >
                                 <option value="IM">{{ $t('Intramuscular (IM)') }}</option>
                                 <option value="IV">{{ $t('Intravenous (IV)') }}</option>
@@ -1195,7 +1195,7 @@
                             <select
                                 id="modal_frequency"
                                 v-model="doseForm.frequency"
-                                class="mt-1 w-full rounded-xl border border-stone-300 bg-white p-2.5 text-xs text-stone-900 focus:border-[#00685f] focus:outline-none"
+                                class="mt-1 w-full rounded-xl border border-stone-300 bg-white p-2.5 text-xs text-stone-900 focus:border-[#0869E2] focus:outline-none"
                             >
                                 <option value="q24h">{{ $t('Once Daily (q24h)') }}</option>
                                 <option value="q12h">{{ $t('Every 12 Hours (q12h)') }}</option>
@@ -1217,7 +1217,7 @@
                                 min="1"
                                 max="90"
                                 required
-                                class="mt-1 w-full rounded-xl border border-stone-300 bg-white p-2.5 text-xs text-stone-900 font-mono focus:border-[#00685f] focus:outline-none"
+                                class="mt-1 w-full rounded-xl border border-stone-300 bg-white p-2.5 text-xs text-stone-900 font-mono focus:border-[#0869E2] focus:outline-none"
                             />
                             <p v-if="doseForm.errors.duration_days" class="text-xs text-rose-600 mt-1 font-semibold">
                                 {{ doseForm.errors.duration_days }}
@@ -1242,7 +1242,7 @@
                             v-model="doseForm.clinical_notes"
                             type="text"
                             :placeholder="$t('e.g. Tolerated without adverse reaction')"
-                            class="mt-1 w-full rounded-xl border border-stone-300 p-2.5 text-xs text-stone-900 focus:border-[#00685f] focus:outline-none"
+                            class="mt-1 w-full rounded-xl border border-stone-300 p-2.5 text-xs text-stone-900 focus:border-[#0869E2] focus:outline-none"
                         />
                         <p v-if="doseForm.errors.clinical_notes || doseForm.errors.instructions" class="text-xs text-rose-600 mt-1 font-semibold">
                             {{ doseForm.errors.clinical_notes || doseForm.errors.instructions }}
@@ -1272,7 +1272,7 @@
                         <button
                             type="submit"
                             :disabled="doseForm.processing"
-                            class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#00685f] hover:bg-[#005049] transition disabled:opacity-50"
+                            class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#0869E2] hover:bg-[#0756BA] transition disabled:opacity-50"
                         >
                             {{
                                 doseForm.processing
@@ -1299,7 +1299,7 @@
             <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-stone-200 p-6 space-y-4">
                 <div class="flex items-center justify-between pb-3 border-b border-stone-100">
                     <div class="flex items-center gap-2">
-                        <span class="material-symbols-outlined text-[#00685f] text-2xl" aria-hidden="true">add_photo_alternate</span>
+                        <span class="material-symbols-outlined text-[#0869E2] text-2xl" aria-hidden="true">add_photo_alternate</span>
                         <h3 id="media-modal-title" class="text-base font-extrabold text-stone-900">{{ $t('Upload Radiograph / Diagnostic Media') }}</h3>
                     </div>
                     <button type="button" @click="closeMedia" :aria-label="$t('Close modal')" class="text-stone-400 hover:text-stone-700">
@@ -1316,7 +1316,7 @@
                             accept="image/*"
                             required
                             @change="handleFileSelect"
-                            class="mt-1 w-full text-xs text-stone-500 file:me-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#00685f]/10 file:text-[#00685f] hover:file:bg-[#00685f]/20 cursor-pointer"
+                            class="mt-1 w-full text-xs text-stone-500 file:me-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#0869E2]/10 file:text-[#0869E2] hover:file:bg-[#0869E2]/20 cursor-pointer"
                         />
                         <p v-if="mediaForm.errors.image" class="text-xs text-rose-600 mt-1 font-semibold">
                             {{ mediaForm.errors.image }}
@@ -1330,7 +1330,7 @@
                             v-model="mediaForm.title"
                             type="text"
                             :placeholder="$t('e.g. Pre-Op Lateral Right Femur X-Ray')"
-                            class="mt-1 w-full rounded-xl border border-stone-300 p-2.5 text-xs text-stone-900 focus:border-[#00685f] focus:outline-none"
+                            class="mt-1 w-full rounded-xl border border-stone-300 p-2.5 text-xs text-stone-900 focus:border-[#0869E2] focus:outline-none"
                         />
                         <p v-if="mediaForm.errors.title" class="text-xs text-rose-600 mt-1 font-semibold">
                             {{ mediaForm.errors.title }}
@@ -1348,7 +1348,7 @@
                         <button
                             type="submit"
                             :disabled="mediaForm.processing || !mediaForm.image"
-                            class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#00685f] hover:bg-[#005049] transition disabled:opacity-50"
+                            class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#0869E2] hover:bg-[#0756BA] transition disabled:opacity-50"
                         >
                             {{ mediaForm.processing ? $t('Uploading to MinIO S3...') : $t('Upload Media') }}
                         </button>
@@ -1368,7 +1368,7 @@
         >
             <div class="flex items-center justify-between text-white">
                 <div class="flex items-center gap-2">
-                    <span class="material-symbols-outlined text-2xl text-[#00685f]" aria-hidden="true">radiology</span>
+                    <span class="material-symbols-outlined text-2xl text-[#0869E2]" aria-hidden="true">radiology</span>
                     <h3 id="preview-modal-title" class="text-base font-bold">{{ activePreviewImage.title || $t('Diagnostic View') }}</h3>
                 </div>
                 <button
@@ -1396,7 +1396,7 @@
                     download
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="text-[#00685f] hover:underline flex items-center gap-1 font-bold"
+                    class="text-[#0869E2] hover:underline flex items-center gap-1 font-bold"
                 >
                     <span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
                     {{ $t('Download Asset') }}

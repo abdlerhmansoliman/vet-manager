@@ -8,6 +8,7 @@ use App\Enums\DiscountType;
 use App\Enums\PaymentDirection;
 use App\Enums\PaymentStatus;
 use App\Enums\SalesInvoiceStatus;
+use App\Enums\SalesInvoiceType;
 use App\Models\Concerns\HasPayments;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -30,7 +31,10 @@ class SalesInvoice extends Model
     protected $fillable = [
         'id',
         'invoice_number',
+        'sale_type',
         'client_id',
+        'customer_name',
+        'customer_phone',
         'patient_id',
         'case_id',
         'reproductive_case_id',
@@ -60,6 +64,7 @@ class SalesInvoice extends Model
         return [
             'invoice_date' => 'date',
             'due_date' => 'date',
+            'sale_type' => SalesInvoiceType::class,
             'status' => SalesInvoiceStatus::class,
             'discount_type' => DiscountType::class,
             'subtotal' => 'string',
@@ -126,5 +131,10 @@ class SalesInvoice extends Model
     public function cannotAcceptPaymentsMessage(): string
     {
         return __('Payments can only be recorded for posted sales invoices.');
+    }
+
+    public function displayCustomerName(): string
+    {
+        return $this->client?->name ?? ($this->customer_name ?: __('Walk-in Customer'));
     }
 }

@@ -18,9 +18,15 @@ class SalesInvoiceTransformer
         $payload = [
             'id' => (string) $invoice->id,
             'invoice_number' => $invoice->invoice_number,
-            'client_id' => (string) $invoice->client_id,
+            'sale_type' => is_object($invoice->sale_type)
+                ? $invoice->sale_type->value
+                : (string) ($invoice->sale_type ?? 'clinical'),
+            'client_id' => $invoice->client_id ? (string) $invoice->client_id : null,
             'client_name' => $invoice->client?->name,
             'client_phone' => $invoice->client?->phone_primary,
+            'customer_name' => $invoice->customer_name,
+            'customer_phone' => $invoice->customer_phone,
+            'display_customer_name' => $invoice->displayCustomerName(),
             'patient_id' => $invoice->patient_id ? (string) $invoice->patient_id : null,
             'patient_name' => $invoice->patient?->name_or_tag,
             'case_id' => $invoice->case_id ? (string) $invoice->case_id : null,

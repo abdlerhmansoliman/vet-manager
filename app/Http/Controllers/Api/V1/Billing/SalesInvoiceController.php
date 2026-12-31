@@ -29,6 +29,7 @@ class SalesInvoiceController extends Controller
     public function index(Request $request): JsonResponse
     {
         $search = trim((string) $request->query('search', ''));
+        $saleType = trim((string) $request->query('sale_type', ''));
         $clientId = trim((string) $request->query('client_id', ''));
         $caseId = trim((string) $request->query('case_id', ''));
         $status = trim((string) $request->query('status', ''));
@@ -41,11 +42,14 @@ class SalesInvoiceController extends Controller
                 $like = "%{$search}%";
                 $query->where(function ($q) use ($like): void {
                     $q->where('invoice_number', 'like', $like)
+                        ->orWhere('customer_name', 'like', $like)
+                        ->orWhere('customer_phone', 'like', $like)
                         ->orWhereHas('client', fn ($cq) => $cq->where('name', 'like', $like))
                         ->orWhereHas('patient', fn ($pq) => $pq->where('name_or_tag', 'like', $like))
                         ->orWhereHas('clinicalCase', fn ($csq) => $csq->where('case_number', 'like', $like));
                 });
             })
+            ->when($saleType !== '', fn ($q) => $q->where('sale_type', $saleType))
             ->when($clientId !== '', fn ($q) => $q->where('client_id', $clientId))
             ->when($caseId !== '', fn ($q) => $q->where('case_id', $caseId))
             ->when($status !== '', fn ($q) => $q->where('status', $status))

@@ -6,15 +6,83 @@
 @theme {
     --font-sans: 'Plus Jakarta Sans', 'Cairo', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-mono: 'Plus Jakarta Sans', 'Cairo', ui-sans-serif, system-ui, sans-serif;
     --text-xs: 0.8125rem;
     --text-xs--line-height: 1.25rem;
     --text-sm: 0.875rem;
     --text-sm--line-height: 1.35rem;
     --text-base: 1rem;
     --text-base--line-height: 1.5rem;
+
+    --color-emerald-50: #EFF8FF;
+    --color-emerald-100: #DBEFFE;
+    --color-emerald-200: #B8DFFD;
+    --color-emerald-300: #7CC8FA;
+    --color-emerald-400: #1EA8F3;
+    --color-emerald-500: #1289EB;
+    --color-emerald-600: #0869E2;
+    --color-emerald-700: #0756BA;
+    --color-emerald-800: #094596;
+    --color-emerald-900: #0D3A78;
+    --color-emerald-950: #08244D;
+
+    --color-teal-50: #EFF8FF;
+    --color-teal-100: #DBEFFE;
+    --color-teal-200: #B8DFFD;
+    --color-teal-300: #7CC8FA;
+    --color-teal-400: #1EA8F3;
+    --color-teal-500: #1289EB;
+    --color-teal-600: #0869E2;
+    --color-teal-700: #0756BA;
+    --color-teal-800: #094596;
+    --color-teal-900: #0D3A78;
+    --color-teal-950: #08244D;
+}
+
+.bg-brand-gradient {
+    background-image: linear-gradient(135deg, #0869E2 0%, #1EA8F3 100%);
+}
+
+.font-mono {
+    font-variant-numeric: tabular-nums;
+}
+
+@layer base {
+    select {
+        appearance: none;
+        -webkit-appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2378716c' stroke-width='2.2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-size: 0.95rem 0.95rem;
+        background-position: right 0.75rem center;
+        padding-inline-end: 2.25rem;
+    }
+
+    [dir='rtl'] select {
+        background-position: left 0.75rem center;
+    }
+
+    select:focus,
+    select:focus-visible,
+    input:focus,
+    input:focus-visible,
+    textarea:focus,
+    textarea:focus-visible {
+        outline: none;
+        border-color: #0869E2;
+        box-shadow: 0 0 0 3px rgba(8, 105, 226, 0.14);
+    }
 }
 
 .bg-portal-pattern {
-    background-color: #FAF8F5;
-    background-image: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M20 20.5V18H0v-2h20v-2H0v-2h20v-2H0V8h20V6H0V4h20V2H0V0h22v20h2V0h2v20h2V0h2v20h2V0h2v20h2V0h2v20h2v2H20v-1.5zM0 20h2v20H0V20zm4 0h2v20H4V20zm4 0h2v20H8V20zm4 0h2v20h-2V20zm4 0h2v20h-2V20zm4 4h20v2H20v-2zm0 4h20v2H20v-2zm0 4h20v2H20v-2zm0 4h20v2H20v-2z' fill='%2378716c' fill-opacity='0.07' fill-rule='evenodd'/%3E%3C/svg%3E");
+    background-color: #F3F4F6;
+}
+
+.sidebar-scroll {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.sidebar-scroll::-webkit-scrollbar {
+    display: none;
 }

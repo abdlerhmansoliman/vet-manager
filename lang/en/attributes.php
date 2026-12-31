@@ -252,4 +252,7 @@ return [
     'is_system_default' => 'System Default',
     'description' => 'Description',
     'search' => 'Search',
+    'sale_type' => 'Sale Type',
+    'customer_name' => 'Customer Name',
+    'customer_phone' => 'Customer Phone',
 ];

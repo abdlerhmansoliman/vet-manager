@@ -194,6 +194,7 @@ Route::middleware(['auth:web', 'tenant'])->group(function (): void {
 
     Route::get('/sales', [SalesInvoiceController::class, 'index'])->name('portal.sales.index');
     Route::get('/sales/create', [SalesInvoiceController::class, 'create'])->name('portal.sales.create');
+    Route::get('/sales/pharmacy/create', [SalesInvoiceController::class, 'createPharmacy'])->name('portal.sales.pharmacy.create');
     Route::get('/sales/unbilled-items', [SalesInvoiceController::class, 'unbilledItems'])->name('portal.sales.unbilled-items');
     Route::post('/sales', [SalesInvoiceController::class, 'store'])->name('portal.sales.store');
     Route::get('/sales/{salesInvoice}', [SalesInvoiceController::class, 'show'])->name('portal.sales.show');

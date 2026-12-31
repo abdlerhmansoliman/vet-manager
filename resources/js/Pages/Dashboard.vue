@@ -5,15 +5,15 @@
             <section class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-stone-200/90 shadow-[0_4px_16px_-2px_rgba(120,113,108,0.06)]">
                 <div class="space-y-1.5 min-w-0">
                     <div class="flex flex-wrap items-center gap-2">
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#a6f2d1] text-[#002116] text-[11px] font-bold">
-                            <span class="w-1.5 h-1.5 rounded-full bg-[#17684e] animate-pulse"></span>
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#DBEFFE] text-[#094596] text-[11px] font-bold">
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#0756BA] animate-pulse"></span>
                             <span>{{ $t('Live Clinic Ingress Active') }}</span>
                         </span>
 
                         <span class="text-stone-300">•</span>
 
                         <span v-if="currentTime" class="text-stone-600 text-xs font-semibold flex items-center gap-1.5 font-mono">
-                            <svg class="w-3.5 h-3.5 shrink-0 text-[#00685f]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <svg class="w-3.5 h-3.5 shrink-0 text-[#0869E2]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                             </svg>
                             <span>{{ currentTime }}</span>
@@ -22,7 +22,7 @@
                         <span class="text-stone-300">•</span>
 
                         <span class="text-stone-600 text-xs font-medium flex items-center gap-1.5">
-                            <svg class="w-3.5 h-3.5 shrink-0 text-[#17684e]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <svg class="w-3.5 h-3.5 shrink-0 text-[#0756BA]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
                             </svg>
                             <span class="truncate">{{ currentTenant?.name || $t('VetManager Medical Center') }}</span>
@@ -42,7 +42,7 @@
                 <div class="flex flex-wrap items-center gap-2.5 pt-2 lg:pt-0 shrink-0">
                     <Link
                         href="/portal/patients/create"
-                        class="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-white text-[#00685f] hover:bg-stone-50 border border-stone-200 shadow-xs text-xs font-bold transition active:scale-95"
+                        class="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-white text-[#0869E2] hover:bg-stone-50 border border-stone-200 shadow-xs text-xs font-bold transition active:scale-95"
                     >
                         <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
@@ -54,7 +54,7 @@
                         href="/portal/inventory/receive"
                         class="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-white text-stone-700 hover:bg-stone-50 border border-stone-200 shadow-xs text-xs font-bold transition active:scale-95"
                     >
-                        <svg class="w-4 h-4 shrink-0 text-[#00685f]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg class="w-4 h-4 shrink-0 text-[#0869E2]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
                         </svg>
                         <span>{{ $t('Stock Intake') }}</span>
@@ -62,11 +62,8 @@
 
                     <Link
                         href="/portal/cases/create"
-                        class="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-[#00685f] text-white hover:bg-[#005049] shadow-sm text-xs font-bold transition active:scale-95"
+                        class="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-gradient-to-r from-[#0869E2] to-[#1EA8F3] text-white hover:opacity-95 shadow-sm text-xs font-bold transition active:scale-95"
                     >
-                        <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4.5v15m7.5-7.5h-15" />
-                        </svg>
                         <span>{{ $t('+ Open Case') }}</span>
                     </Link>
                 </div>
@@ -91,7 +88,7 @@
                             </div>
                         </div>
 
-                        <div class="w-11 h-11 shrink-0 rounded-xl bg-[#00685f]/10 text-[#00685f] flex items-center justify-center overflow-hidden">
+                        <div class="w-11 h-11 shrink-0 rounded-xl bg-[#0869E2]/10 text-[#0869E2] flex items-center justify-center overflow-hidden">
                             <svg class="w-6 h-6 shrink-0" fill="currentColor" viewBox="0 0 24 24">
                                 <circle cx="4.5" cy="9.5" r="2.5"/><circle cx="9" cy="5.5" r="2.5"/><circle cx="15" cy="5.5" r="2.5"/><circle cx="19.5" cy="9.5" r="2.5"/>
                                 <path d="M17.34 14.86c-.87-1.02-1.6-1.89-2.48-2.49-.64-.44-1.52-.87-2.86-.87s-2.22.43-2.86.87c-.88.6-1.61 1.47-2.48 2.49-1.25 1.47-2.16 3.19-1.16 4.96.9 1.6 2.82 1.68 4.24 1.68.79 0 1.54-.04 2.26-.04.72 0 1.47.04 2.26.04 1.42 0 3.34-.08 4.24-1.68 1-1.77.09-3.49-1.16-4.96z"/>
@@ -101,7 +98,7 @@
 
                     <div class="pt-2 border-t border-stone-100 flex items-center justify-between text-xs">
                         <span class="text-stone-500 font-medium">{{ $t('Patient Census') }}</span>
-                        <Link href="/portal/patients" class="text-xs font-bold text-[#00685f] hover:underline inline-flex items-center gap-1">
+                        <Link href="/portal/patients" class="text-xs font-bold text-[#0869E2] hover:underline inline-flex items-center gap-1">
                             <span>{{ $t('Registry') }}</span>
                             <svg class="w-3.5 h-3.5 shrink-0 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
@@ -127,7 +124,7 @@
                             </div>
                         </div>
 
-                        <div class="w-11 h-11 shrink-0 rounded-xl bg-[#17684e]/10 text-[#17684e] flex items-center justify-center overflow-hidden">
+                        <div class="w-11 h-11 shrink-0 rounded-xl bg-[#0756BA]/10 text-[#0756BA] flex items-center justify-center overflow-hidden">
                             <svg class="w-6 h-6 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2zM9 16l2 2 4-4" />
                             </svg>
@@ -136,7 +133,7 @@
 
                     <div class="pt-2 border-t border-stone-100 flex items-center justify-between text-xs">
                         <span class="text-stone-500 font-medium">{{ $t('Episodes Under Treatment') }}</span>
-                        <span class="text-xs font-bold text-[#17684e]">{{ $t('Active Inpatients') }}</span>
+                        <span class="text-xs font-bold text-[#0756BA]">{{ $t('Active Inpatients') }}</span>
                     </div>
                 </div>
 
@@ -237,7 +234,7 @@
                     <div class="p-6 rounded-2xl bg-white border border-stone-200/90 shadow-[0_4px_16px_-2px_rgba(120,113,108,0.06)] space-y-4">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-stone-100">
                             <div class="flex items-center gap-2">
-                                <div class="w-2.5 h-2.5 rounded-full bg-[#00685f] animate-pulse shrink-0"></div>
+                                <div class="w-2.5 h-2.5 rounded-full bg-[#0869E2] animate-pulse shrink-0"></div>
                                 <h2 class="text-base font-extrabold text-stone-900">
                                     {{ $t('Live Patient Triage & Active Encounters') }}
                                 </h2>
@@ -249,7 +246,7 @@
                                     type="button"
                                     @click="activeTriageFilter = 'all'"
                                     class="px-3 py-1 rounded-lg transition"
-                                    :class="activeTriageFilter === 'all' ? 'bg-white text-[#00685f] shadow-2xs font-bold' : 'text-stone-600 hover:text-stone-900'"
+                                    :class="activeTriageFilter === 'all' ? 'bg-white text-[#0869E2] shadow-2xs font-bold' : 'text-stone-600 hover:text-stone-900'"
                                 >
                                     {{ $t('All') }} ({{ triageCases.length }})
                                 </button>
@@ -292,13 +289,13 @@
                             <div
                                 v-for="c in filteredTriageCases"
                                 :key="c.id"
-                                class="p-4 rounded-xl border border-stone-200/90 hover:border-[#00685f]/50 hover:shadow-xs transition bg-[#f5f3f0]/40 flex flex-col md:flex-row md:items-center justify-between gap-4 group"
+                                class="p-4 rounded-xl border border-stone-200/90 hover:border-[#0869E2]/50 hover:shadow-xs transition bg-[#f5f3f0]/40 flex flex-col md:flex-row md:items-center justify-between gap-4 group"
                             >
                                 <div class="flex items-start md:items-center gap-3.5 min-w-0 flex-1">
                                     <!-- Pet Avatar -->
                                     <div
                                         class="w-12 h-12 rounded-2xl flex items-center justify-center text-base shrink-0 border overflow-hidden"
-                                        :class="c.priority === 'emergency_critical' ? 'bg-rose-100 text-rose-700 border-rose-300' : 'bg-white text-[#00685f] border-stone-200'"
+                                        :class="c.priority === 'emergency_critical' ? 'bg-rose-100 text-rose-700 border-rose-300' : 'bg-white text-[#0869E2] border-stone-200'"
                                     >
                                         <svg class="w-6 h-6 shrink-0" fill="currentColor" viewBox="0 0 24 24">
                                             <circle cx="4.5" cy="9.5" r="2.5"/><circle cx="9" cy="5.5" r="2.5"/><circle cx="15" cy="5.5" r="2.5"/><circle cx="19.5" cy="9.5" r="2.5"/>
@@ -308,7 +305,7 @@
 
                                     <div class="flex flex-col min-w-0 gap-1 flex-1">
                                         <div class="flex items-center gap-2 flex-wrap">
-                                            <span class="font-extrabold text-stone-900 text-sm group-hover:text-[#00685f] transition-colors">
+                                            <span class="font-extrabold text-stone-900 text-sm group-hover:text-[#0869E2] transition-colors">
                                                 {{ c.patient?.name_or_tag || $t('Unknown Patient') }}
                                             </span>
                                             <span v-if="c.patient?.species" class="px-2 py-0.5 rounded-full bg-stone-100 text-stone-600 text-[10px] font-semibold">
@@ -330,7 +327,7 @@
 
                                         <div class="flex items-center gap-4 text-[11px] text-stone-500 flex-wrap pt-0.5">
                                             <span class="inline-flex items-center gap-1.5">
-                                                <svg class="w-3.5 h-3.5 shrink-0 text-[#00685f]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <svg class="w-3.5 h-3.5 shrink-0 text-[#0869E2]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v4a3 3 0 006 0V3m-9 7a6 6 0 0012 0V9a1 1 0 00-1-1h-1a1 1 0 00-1 1v1a4 4 0 01-8 0V9a1 1 0 00-1-1H4a1 1 0 00-1 1v1zm9 6a3 3 0 11-6 0v-2a1 1 0 011-1h4a1 1 0 011 1v2z" />
                                                 </svg>
                                                 <span>{{ $t('Attending:') }}</span>
@@ -361,7 +358,7 @@
 
                                     <Link
                                         :href="`/portal/visits/create?case_id=${c.id}`"
-                                        class="px-3.5 py-2 rounded-xl bg-[#00685f] hover:bg-[#005049] text-white text-xs font-bold shadow-2xs transition active:scale-95 inline-flex items-center gap-1.5"
+                                        class="px-3.5 py-2 rounded-xl bg-[#0869E2] hover:bg-[#0756BA] text-white text-xs font-bold shadow-2xs transition active:scale-95 inline-flex items-center gap-1.5"
                                     >
                                         <svg class="w-4 h-4 shrink-0 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
@@ -403,7 +400,7 @@
                                 v-model="pharmacySearch"
                                 type="text"
                                 :placeholder="$t('Filter medication or SKU...')"
-                                class="w-full h-9 ps-8 pe-3 bg-[#f5f3f0] rounded-xl text-xs text-stone-900 placeholder:text-stone-400 focus:outline-none focus:bg-white focus:border-[#00685f] border border-transparent transition"
+                                class="w-full h-9 ps-8 pe-3 bg-[#f5f3f0] rounded-xl text-xs text-stone-900 placeholder:text-stone-400 focus:outline-none focus:bg-white focus:border-[#0869E2] border border-transparent transition"
                             />
                         </div>
 
@@ -433,7 +430,7 @@
                                     </span>
                                     <Link
                                         :href="`/portal/inventory/receive?product_id=${p.id}`"
-                                        class="inline-flex items-center gap-1 text-[11px] font-bold text-[#00685f] hover:underline mt-0.5"
+                                        class="inline-flex items-center gap-1 text-[11px] font-bold text-[#0869E2] hover:underline mt-0.5"
                                     >
                                         <span>{{ $t('Restock') }}</span>
                                         <svg class="w-3 h-3 shrink-0 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -447,7 +444,7 @@
                         <div class="pt-1 flex justify-end">
                             <Link
                                 href="/portal/inventory/receive"
-                                class="w-full text-center py-2 px-3 rounded-xl bg-[#00685f]/10 text-[#00685f] hover:bg-[#00685f]/20 text-xs font-bold transition inline-flex items-center justify-center gap-1.5"
+                                class="w-full text-center py-2 px-3 rounded-xl bg-[#0869E2]/10 text-[#0869E2] hover:bg-[#0869E2]/20 text-xs font-bold transition inline-flex items-center justify-center gap-1.5"
                             >
                                 <span>{{ $t('Open Stock Intake Portal') }}</span>
                                 <svg class="w-3.5 h-3.5 shrink-0 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -466,9 +463,9 @@
                         <div class="grid grid-cols-2 gap-2 text-xs font-bold">
                             <Link
                                 href="/portal/patients/create"
-                                class="p-3 rounded-xl bg-[#f5f3f0] hover:bg-[#00685f] hover:text-white text-stone-800 flex flex-col items-center justify-center gap-1.5 transition text-center group shadow-2xs"
+                                class="p-3 rounded-xl bg-[#f5f3f0] hover:bg-[#0869E2] hover:text-white text-stone-800 flex flex-col items-center justify-center gap-1.5 transition text-center group shadow-2xs"
                             >
-                                <svg class="w-5 h-5 shrink-0 text-[#00685f] group-hover:text-white transition" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <svg class="w-5 h-5 shrink-0 text-[#0869E2] group-hover:text-white transition" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
                                 </svg>
                                 <span>{{ $t('Register Pet') }}</span>
@@ -476,9 +473,9 @@
 
                             <Link
                                 href="/portal/cases/create"
-                                class="p-3 rounded-xl bg-[#f5f3f0] hover:bg-[#00685f] hover:text-white text-stone-800 flex flex-col items-center justify-center gap-1.5 transition text-center group shadow-2xs"
+                                class="p-3 rounded-xl bg-[#f5f3f0] hover:bg-[#0869E2] hover:text-white text-stone-800 flex flex-col items-center justify-center gap-1.5 transition text-center group shadow-2xs"
                             >
-                                <svg class="w-5 h-5 shrink-0 text-[#00685f] group-hover:text-white transition" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <svg class="w-5 h-5 shrink-0 text-[#0869E2] group-hover:text-white transition" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                                 </svg>
                                 <span>{{ $t('New Case') }}</span>
@@ -486,9 +483,9 @@
 
                             <Link
                                 href="/portal/inventory/receive"
-                                class="p-3 rounded-xl bg-[#f5f3f0] hover:bg-[#00685f] hover:text-white text-stone-800 flex flex-col items-center justify-center gap-1.5 transition text-center group shadow-2xs"
+                                class="p-3 rounded-xl bg-[#f5f3f0] hover:bg-[#0869E2] hover:text-white text-stone-800 flex flex-col items-center justify-center gap-1.5 transition text-center group shadow-2xs"
                             >
-                                <svg class="w-5 h-5 shrink-0 text-[#00685f] group-hover:text-white transition" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <svg class="w-5 h-5 shrink-0 text-[#0869E2] group-hover:text-white transition" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
                                 </svg>
                                 <span>{{ $t('Intake Stock') }}</span>

@@ -4,10 +4,16 @@
             <!-- Header -->
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div>
-                    <div class="flex items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
                         <h1 class="text-xl sm:text-2xl font-extrabold text-stone-900 font-mono tracking-tight">
                             {{ invoice.invoice_number }}
                         </h1>
+                        <span
+                            class="px-2.5 py-0.5 rounded-full text-xs font-bold"
+                            :class="invoice.sale_type === 'pharmacy' ? 'bg-teal-50 text-teal-800 border border-teal-200' : 'bg-sky-50 text-sky-800 border border-sky-200'"
+                        >
+                            {{ invoice.sale_type === 'pharmacy' ? $t('Pharmacy Sale') : $t('Clinical Invoice') }}
+                        </span>
                         <span
                             class="px-2.5 py-0.5 rounded-full text-xs font-bold"
                             :class="invoice.status === 'posted' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'"
@@ -22,7 +28,10 @@
                         </span>
                     </div>
                     <p class="text-xs text-stone-500 mt-1">
-                        {{ $t('Client') }}: <strong class="text-stone-800">{{ invoice.client_name }}</strong>
+                        {{ $t('Customer') }}: <strong class="text-stone-800">{{ invoice.display_customer_name || invoice.client_name || $t('Walk-in Customer') }}</strong>
+                        <span v-if="invoice.customer_phone && !invoice.client_id" class="ms-2 font-mono text-stone-500">
+                            ({{ invoice.customer_phone }})
+                        </span>
                         <span v-if="invoice.patient_name" class="ms-3">
                             {{ $t('Patient') }}: <strong class="text-stone-800">{{ invoice.patient_name }}</strong>
                         </span>
@@ -207,9 +216,12 @@
                         <label class="block text-xs font-bold text-stone-700">{{ $t('Payment Status') }}</label>
                         <select v-model="postForm.payment_mode" class="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs">
                             <option value="paid">{{ $t('Paid in Full') }} ({{ invoice.total_amount }} {{ currency }})</option>
-                            <option value="partial">{{ $t('Partial Payment') }}</option>
-                            <option value="unpaid">{{ $t('Deferred (Unpaid)') }}</option>
+                            <option value="partial" :disabled="!invoice.client_id">{{ $t('Partial Payment') }}</option>
+                            <option value="unpaid" :disabled="!invoice.client_id">{{ $t('Deferred (Unpaid)') }}</option>
                         </select>
+                        <p v-if="!invoice.client_id" class="text-[11px] text-stone-500 mt-1">
+                            {{ $t('Walk-in sales must be paid in full.') }}
+                        </p>
                     </div>
                     <div v-if="postForm.payment_mode === 'partial'">
                         <label class="block text-xs font-bold text-stone-700">{{ $t('Initial Payment Amount') }} *</label>
