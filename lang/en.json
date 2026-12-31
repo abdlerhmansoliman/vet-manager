@@ -1506,5 +1506,6 @@
     "Clinical": "Clinical",
     "Customer": "Customer",
     "Collapse": "Collapse",
-    "Expand": "Expand"
+    "Expand": "Expand",
+    ":name (:count doses)": ":name (:count doses)"
 }

@@ -1506,5 +1506,6 @@
     "Clinical": "سريري / حالة",
     "Customer": "العميل",
     "Collapse": "طي القائمة",
-    "Expand": "توسيع القائمة"
+    "Expand": "توسيع القائمة",
+    ":name (:count doses)": ":name (:count جرعات)"
 }

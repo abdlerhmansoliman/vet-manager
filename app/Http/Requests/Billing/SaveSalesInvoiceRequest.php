@@ -54,6 +54,8 @@ class SaveSalesInvoiceRequest extends FormRequest
             'items.*.item_type' => ['required', new Enum(SalesInvoiceItemType::class)],
             'items.*.billable_type' => ['nullable', Rule::in(['dose_administration', 'care_task'])],
             'items.*.billable_id' => ['nullable', 'uuid'],
+            'items.*.billable_ids' => ['nullable', 'array'],
+            'items.*.billable_ids.*' => ['uuid'],
             'items.*.product_id' => ['nullable', 'uuid', 'exists:tenant.inventory_products,id'],
             'items.*.clinic_service_id' => ['nullable', 'uuid', 'exists:tenant.clinic_services,id'],
             'items.*.description' => ['required', 'string', 'max:255'],

@@ -393,7 +393,7 @@ class SalesInvoicesApiTest extends TestCase
             'X-Tenant-ID' => 'alphavet',
         ])->getJson("/api/v1/sales/cases/{$ctx['case']->id}/unbilled-items");
         $restoredItems->assertOk();
-        $this->assertCount(3, $restoredItems->json('data'));
+        $this->assertCount(2, $restoredItems->json('data'));
     }
 
     public function test_posting_sales_invoice_deducts_only_pharmacy_products_and_records_default_paid_payment(): void

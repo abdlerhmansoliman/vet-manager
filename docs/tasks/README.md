@@ -5,7 +5,8 @@
 
 | Task | Trello Card | Status | Backend Branch / PR | Mobile Branch / Part | Documentation |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Direct Pharmacy Sales (Walk-in / OTC)** | — | Completed (Ready for PR) | `feat/pharmacy-direct-sales` | `feat/pharmacy-direct-sales` (`Part 24`) | [pharmacy-direct-sales.md](./pharmacy-direct-sales.md) |
+| **Grouped Unbilled Doses & Care Tasks** | — | Completed (Verified) | `feat/grouped-unbilled-invoice-items` | `feat/grouped-unbilled-invoice-items` (`Part 25`) | [grouped-unbilled-invoice-items.md](./grouped-unbilled-invoice-items.md) |
+| **Direct Pharmacy Sales (Walk-in / OTC)** | — | Merged (`PR #26`) | `feat/pharmacy-direct-sales` | `main` (`Part 24`) | [pharmacy-direct-sales.md](./pharmacy-direct-sales.md) |
 | **Sales Invoices (Clinical & Pharmacy Billing)** | — | Merged (`PR #24`) | `feat/sales-invoices` | `main` (`Part 23`) | [sales-invoices.md](./sales-invoices.md) |
 | **Purchase Invoices & Stock Intake** | — | Merged (`PR #22`) | `feat/purchase-invoices` | `main` (`Part 22`) | [purchase-invoices.md](./purchase-invoices.md) |
 | **Billing Foundations: Suppliers, Taxes & Discounts** | — | Merged (`PR #21`) | `feat/billing-foundations` | `main` (`Part 21`) | [billing-foundations-suppliers-taxes-discounts.md](./billing-foundations-suppliers-taxes-discounts.md) |

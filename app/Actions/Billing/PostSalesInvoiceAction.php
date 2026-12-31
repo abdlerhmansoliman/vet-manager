@@ -129,6 +129,7 @@ class PostSalesInvoiceAction
                 'items.product',
                 'items.clinicService',
                 'items.tax',
+                'items.billables',
                 'payments.recordedBy',
                 'createdBy',
                 'postedBy',
