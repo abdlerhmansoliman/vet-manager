@@ -5,7 +5,8 @@
 
 | Task | Trello Card | Status | Backend Branch / PR | Mobile Branch / Part | Documentation |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Sales Invoices (Clinical & Pharmacy Billing)** | — | Completed (Ready for PR) | `feat/sales-invoices` | `main` (`Part 23`) | [sales-invoices.md](./sales-invoices.md) |
+| **Direct Pharmacy Sales (Walk-in / OTC)** | — | Completed (Ready for PR) | `feat/pharmacy-direct-sales` | `feat/pharmacy-direct-sales` (`Part 24`) | [pharmacy-direct-sales.md](./pharmacy-direct-sales.md) |
+| **Sales Invoices (Clinical & Pharmacy Billing)** | — | Merged (`PR #24`) | `feat/sales-invoices` | `main` (`Part 23`) | [sales-invoices.md](./sales-invoices.md) |
 | **Purchase Invoices & Stock Intake** | — | Merged (`PR #22`) | `feat/purchase-invoices` | `main` (`Part 22`) | [purchase-invoices.md](./purchase-invoices.md) |
 | **Billing Foundations: Suppliers, Taxes & Discounts** | — | Merged (`PR #21`) | `feat/billing-foundations` | `main` (`Part 21`) | [billing-foundations-suppliers-taxes-discounts.md](./billing-foundations-suppliers-taxes-discounts.md) |
 | **Medication Courses & Scheduled Doses (MAR)** | `#12` (`6b2ad4e3250e52e52c283b73`) | Merged | `feat/medication-schedule` (PR #18) | `main` (Part 18) | [medication-schedule-mar.md](./medication-schedule-mar.md) |

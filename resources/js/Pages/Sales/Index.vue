@@ -12,13 +12,20 @@
                     </p>
                 </div>
 
-                <Link
-                    v-if="canManageBilling"
-                    href="/portal/sales/create"
-                    class="self-start sm:self-auto px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-xs transition"
-                >
-                    + {{ $t('New Sales Invoice') }}
-                </Link>
+                <div v-if="canManageBilling" class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                    <Link
+                        href="/portal/sales/pharmacy/create"
+                        class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-xs transition"
+                    >
+                        + {{ $t('Pharmacy Sale') }}
+                    </Link>
+                    <Link
+                        href="/portal/sales/create"
+                        class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-stone-800 bg-white border border-stone-200 hover:bg-stone-50 shadow-2xs transition"
+                    >
+                        + {{ $t('Clinical Invoice') }}
+                    </Link>
+                </div>
             </div>
 
             <!-- KPI Cards -->
@@ -89,7 +96,7 @@
             </div>
 
             <!-- Filters -->
-            <div class="bg-white rounded-2xl border border-stone-200 p-4 shadow-2xs grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+            <div class="bg-white rounded-2xl border border-stone-200 p-4 shadow-2xs grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
                 <div class="lg:col-span-2">
                     <label class="block text-[11px] font-bold text-stone-600 mb-1">{{ $t('Search') }}</label>
                     <input
@@ -99,6 +106,18 @@
                         class="w-full rounded-xl border border-stone-300 px-3 py-2 text-xs text-stone-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                         @keydown.enter.prevent="applyFilters"
                     />
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-stone-600 mb-1">{{ $t('Sale Type') }}</label>
+                    <select
+                        v-model="filterForm.sale_type"
+                        @change="applyFilters"
+                        class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs text-stone-900"
+                    >
+                        <option value="">{{ $t('All Types') }}</option>
+                        <option value="clinical">{{ $t('Clinical') }}</option>
+                        <option value="pharmacy">{{ $t('Pharmacy') }}</option>
+                    </select>
                 </div>
                 <div>
                     <label class="block text-[11px] font-bold text-stone-600 mb-1">{{ $t('Client') }}</label>
@@ -155,13 +174,24 @@
                 @sort="handleSort"
             >
                 <template #cell-invoice_number="{ row: inv }">
-                    <Link :href="`/portal/sales/${inv.id}`" class="font-mono font-bold text-emerald-700 hover:underline">
-                        {{ inv.invoice_number }}
-                    </Link>
+                    <div class="flex flex-col gap-1">
+                        <Link :href="`/portal/sales/${inv.id}`" class="font-mono font-bold text-emerald-700 hover:underline">
+                            {{ inv.invoice_number }}
+                        </Link>
+                        <span
+                            class="self-start px-2 py-0.5 rounded-md text-[10px] font-bold"
+                            :class="inv.sale_type === 'pharmacy' ? 'bg-teal-50 text-teal-800 border border-teal-200' : 'bg-sky-50 text-sky-800 border border-sky-200'"
+                        >
+                            {{ inv.sale_type === 'pharmacy' ? $t('Pharmacy') : $t('Clinical') }}
+                        </span>
+                    </div>
                 </template>
 
                 <template #cell-client_name="{ row: inv }">
-                    <div class="font-bold text-stone-900">{{ inv.client_name }}</div>
+                    <div class="font-bold text-stone-900">{{ inv.display_customer_name || inv.client_name || $t('Walk-in Customer') }}</div>
+                    <div v-if="inv.customer_phone && !inv.client_id" class="text-[11px] font-mono text-stone-500">
+                        {{ inv.customer_phone }}
+                    </div>
                     <div v-if="inv.patient_name || inv.case_number" class="text-[11px] text-stone-500">
                         {{ inv.patient_name }}
                         <span v-if="inv.case_number" class="font-mono ms-1">({{ inv.case_number }})</span>
@@ -237,6 +267,7 @@ const props = defineProps({
 
 const filterForm = reactive({
     search: props.filters?.search || '',
+    sale_type: props.filters?.sale_type || '',
     client_id: props.filters?.client_id || '',
     status: props.filters?.status || '',
     payment_status: props.filters?.payment_status || '',
@@ -256,6 +287,7 @@ const columns = computed(() => [
 const applyFilters = () => {
     router.get('/portal/sales', {
         search: filterForm.search || undefined,
+        sale_type: filterForm.sale_type || undefined,
         client_id: filterForm.client_id || undefined,
         status: filterForm.status || undefined,
         payment_status: filterForm.payment_status || undefined,

@@ -310,6 +310,7 @@ const appendedItems = (props.initialItems || []).filter((it) => {
 }).map(mapInitialItem);
 
 const form = useForm({
+    sale_type: props.invoice?.sale_type || 'clinical',
     client_id: props.invoice?.client_id || props.selectedClientId || '',
     patient_id: props.invoice?.patient_id || props.selectedPatientId || '',
     case_id: props.invoice?.case_id || props.selectedCaseId || '',
@@ -350,7 +351,7 @@ const serviceOptions = computed(() => props.services.map((s) => ({
 
 const productOptions = computed(() => props.products.map((p) => ({
     value: p.id,
-    label: `${p.name}${p.sku ? ` (${p.sku})` : ''} — ${p.selling_price} ${props.currency}`,
+    label: `${p.name}${p.sku ? ` (${p.sku})` : ''} — ${p.selling_price} ${props.currency}${p.available_containers !== undefined ? ` • ${trans('Stock')}: ${p.available_containers}` : ''}`,
 })));
 
 const quickServiceId = ref('');

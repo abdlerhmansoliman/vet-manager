@@ -8,6 +8,7 @@ use App\Enums\DiscountType;
 use App\Enums\PaymentStatus;
 use App\Enums\SalesInvoiceItemType;
 use App\Enums\SalesInvoiceStatus;
+use App\Enums\SalesInvoiceType;
 use App\Enums\TaxType;
 use App\Models\Discount;
 use App\Models\SalesInvoice;
@@ -39,12 +40,25 @@ class CreateSalesInvoiceAction
 
             $totals = $this->calculator->calculate($preparedItems, $discountType, $discountValue);
 
+            $saleType = ! empty($data['sale_type'])
+                ? SalesInvoiceType::from((string) $data['sale_type'])
+                : SalesInvoiceType::Clinical;
+
+            $isPharmacy = $saleType === SalesInvoiceType::Pharmacy;
+
             $invoice = SalesInvoice::query()->create([
                 'invoice_number' => $this->nextInvoiceNumber(),
-                'client_id' => $data['client_id'],
-                'patient_id' => ! empty($data['patient_id']) ? (string) $data['patient_id'] : null,
-                'case_id' => ! empty($data['case_id']) ? (string) $data['case_id'] : null,
-                'reproductive_case_id' => ! empty($data['reproductive_case_id']) ? (string) $data['reproductive_case_id'] : null,
+                'sale_type' => $saleType,
+                'client_id' => ! empty($data['client_id']) ? (string) $data['client_id'] : null,
+                'customer_name' => isset($data['customer_name']) && trim((string) $data['customer_name']) !== ''
+                    ? trim((string) $data['customer_name'])
+                    : null,
+                'customer_phone' => isset($data['customer_phone']) && trim((string) $data['customer_phone']) !== ''
+                    ? trim((string) $data['customer_phone'])
+                    : null,
+                'patient_id' => ! $isPharmacy && ! empty($data['patient_id']) ? (string) $data['patient_id'] : null,
+                'case_id' => ! $isPharmacy && ! empty($data['case_id']) ? (string) $data['case_id'] : null,
+                'reproductive_case_id' => ! $isPharmacy && ! empty($data['reproductive_case_id']) ? (string) $data['reproductive_case_id'] : null,
                 'invoice_date' => $data['invoice_date'],
                 'due_date' => ! empty($data['due_date']) ? $data['due_date'] : null,
                 'status' => SalesInvoiceStatus::Draft,

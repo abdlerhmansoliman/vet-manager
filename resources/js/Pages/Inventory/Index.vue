@@ -26,6 +26,14 @@
                     </Link>
 
                     <Link
+                        v-if="canManageBilling"
+                        href="/portal/sales/pharmacy/create"
+                        class="inline-flex items-center space-x-1.5 rtl:space-x-reverse px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-teal-600 hover:bg-teal-700 shadow-sm transition active:scale-95"
+                    >
+                        <span>+ {{ $t('Pharmacy Sale') }}</span>
+                    </Link>
+
+                    <Link
                         href="/portal/purchases/create"
                         class="inline-flex items-center space-x-1.5 rtl:space-x-reverse px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition active:scale-95"
                     >
@@ -426,6 +434,10 @@ const props = defineProps({
         default: () => null,
     },
     canEditBatches: {
+        type: Boolean,
+        default: false,
+    },
+    canManageBilling: {
         type: Boolean,
         default: false,
     },

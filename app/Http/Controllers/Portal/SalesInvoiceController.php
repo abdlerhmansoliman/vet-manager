@@ -45,6 +45,7 @@ class SalesInvoiceController extends Controller
         /** @var User|null $user */
         $user = $request->user('web');
         $search = trim((string) $request->input('search', ''));
+        $saleType = trim((string) $request->input('sale_type', ''));
         $clientId = trim((string) $request->input('client_id', ''));
         $status = trim((string) $request->input('status', ''));
         $paymentStatus = trim((string) $request->input('payment_status', ''));
@@ -62,11 +63,14 @@ class SalesInvoiceController extends Controller
                 $like = "%{$search}%";
                 $query->where(function ($q) use ($like): void {
                     $q->where('invoice_number', 'like', $like)
+                        ->orWhere('customer_name', 'like', $like)
+                        ->orWhere('customer_phone', 'like', $like)
                         ->orWhereHas('client', fn ($cq) => $cq->where('name', 'like', $like))
                         ->orWhereHas('patient', fn ($pq) => $pq->where('name_or_tag', 'like', $like))
                         ->orWhereHas('clinicalCase', fn ($csq) => $csq->where('case_number', 'like', $like));
                 });
             })
+            ->when($saleType !== '', fn ($q) => $q->where('sale_type', $saleType))
             ->when($clientId !== '', fn ($q) => $q->where('client_id', $clientId))
             ->when($status !== '', fn ($q) => $q->where('status', $status))
             ->when($paymentStatus !== '', fn ($q) => $q->where('payment_status', $paymentStatus))
@@ -109,6 +113,7 @@ class SalesInvoiceController extends Controller
             'currency' => app(ClinicSettings::class)->currency,
             'filters' => [
                 'search' => $search,
+                'sale_type' => $saleType,
                 'client_id' => $clientId,
                 'status' => $status,
                 'payment_status' => $paymentStatus,
@@ -156,6 +161,11 @@ class SalesInvoiceController extends Controller
             'selectedReproductiveCaseId' => $selectedReproductiveCaseId,
             'initialItems' => $initialItems,
         ]);
+    }
+
+    public function createPharmacy(): Response
+    {
+        return Inertia::render('Sales/PharmacyCreate', $this->formSharedProps());
     }
 
     public function unbilledItems(Request $request, GetUnbilledCaseItemsAction $action): JsonResponse
@@ -361,20 +371,27 @@ class SalesInvoiceController extends Controller
             ])->values()->all();
 
         $products = InventoryProduct::query()
-            ->with('tax')
+            ->with(['tax', 'batches'])
             ->orderBy('name')
             ->get()
-            ->map(fn (InventoryProduct $p): array => [
-                'id' => (string) $p->id,
-                'name' => $p->name,
-                'sku' => $p->sku,
-                'base_unit' => is_object($p->base_unit) ? $p->base_unit->value : (string) $p->base_unit,
-                'packaging_factor' => rtrim(rtrim(number_format((float) $p->packaging_factor, 4, '.', ''), '0'), '.') ?: '1',
-                'selling_price' => $p->selling_price !== null ? number_format((float) $p->selling_price, 2, '.', '') : '0.00',
-                'tax_id' => $p->tax_id ? (string) $p->tax_id : null,
-                'tax_type' => $p->tax ? (is_object($p->tax->type) ? $p->tax->type->value : (string) $p->tax->type) : null,
-                'tax_rate' => $p->tax ? number_format((float) $p->tax->rate, 2, '.', '') : null,
-            ])->values()->all();
+            ->map(function (InventoryProduct $p): array {
+                $totalStock = $p->calculateTotalStock();
+                $factor = max(0.0001, (float) ($p->packaging_factor ?? 1));
+
+                return [
+                    'id' => (string) $p->id,
+                    'name' => $p->name,
+                    'sku' => $p->sku,
+                    'base_unit' => is_object($p->base_unit) ? $p->base_unit->value : (string) $p->base_unit,
+                    'packaging_factor' => rtrim(rtrim(number_format((float) $p->packaging_factor, 4, '.', ''), '0'), '.') ?: '1',
+                    'total_stock' => $totalStock,
+                    'available_containers' => (int) floor((float) $totalStock / $factor),
+                    'selling_price' => $p->selling_price !== null ? number_format((float) $p->selling_price, 2, '.', '') : '0.00',
+                    'tax_id' => $p->tax_id ? (string) $p->tax_id : null,
+                    'tax_type' => $p->tax ? (is_object($p->tax->type) ? $p->tax->type->value : (string) $p->tax->type) : null,
+                    'tax_rate' => $p->tax ? number_format((float) $p->tax->rate, 2, '.', '') : null,
+                ];
+            })->values()->all();
 
         $services = ClinicServiceTransformer::items(
             ClinicService::query()->with('tax')->where('is_active', true)->orderBy('name')->get()

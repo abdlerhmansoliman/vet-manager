@@ -7,6 +7,7 @@ namespace App\Actions\Billing;
 use App\Actions\Inventory\ReceiveStockAction;
 use App\DTOs\Inventory\ReceiveStockDTO;
 use App\Enums\PaymentMethod;
+use App\Enums\PaymentStatus;
 use App\Enums\PurchaseInvoiceStatus;
 use App\Models\InventoryProduct;
 use App\Models\PurchaseInvoice;
@@ -96,18 +97,24 @@ class PostPurchaseInvoiceAction
                 'posted_at' => now(),
             ]);
 
-            $initAmount = (string) ($initialPayment['amount'] ?? '0');
-            if ($initAmount !== '' && bccomp($initAmount, '0.0000', 4) > 0) {
-                $this->recordPaymentAction->execute(
-                    $locked->refresh(),
-                    [
-                        'amount' => $initAmount,
-                        'payment_date' => $locked->invoice_date?->format('Y-m-d') ?? now()->toDateString(),
-                        'payment_method' => $initialPayment['method'] ?? PaymentMethod::Cash->value,
-                        'reference_number' => $initialPayment['reference'] ?? null,
-                    ],
-                    $actor,
-                );
+            $locked->refresh();
+
+            if (bccomp((string) $locked->total_amount, '0.0000', 4) === 0) {
+                $locked->update(['payment_status' => PaymentStatus::Paid]);
+            } else {
+                $initAmount = (string) ($initialPayment['amount'] ?? '0');
+                if ($initAmount !== '' && bccomp($initAmount, '0.0000', 4) > 0) {
+                    $this->recordPaymentAction->execute(
+                        $locked,
+                        [
+                            'amount' => $initAmount,
+                            'payment_date' => $locked->invoice_date?->format('Y-m-d') ?? now()->toDateString(),
+                            'payment_method' => $initialPayment['method'] ?? PaymentMethod::Cash->value,
+                            'reference_number' => $initialPayment['reference'] ?? null,
+                        ],
+                        $actor,
+                    );
+                }
             }
 
             return $locked->refresh()->load(['supplier', 'discount', 'items.product', 'items.tax', 'payments.recordedBy', 'createdBy', 'postedBy']);

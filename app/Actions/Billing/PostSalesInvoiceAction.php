@@ -48,6 +48,15 @@ class PostSalesInvoiceAction
                 ]);
             }
 
+            $totalAmount = bcadd((string) $locked->total_amount, '0', 4);
+            $paymentMode = (string) ($paymentOptions['payment_mode'] ?? 'paid');
+
+            if ($locked->client_id === null && bccomp($totalAmount, '0.0000', 4) > 0 && $paymentMode !== 'paid') {
+                throw ValidationException::withMessages([
+                    'payment_mode' => [__('Walk-in invoices without a registered client must be paid in full.')],
+                ]);
+            }
+
             // Deduct stock ONLY for take-home pharmacy products (full containers)
             foreach ($locked->items as $item) {
                 if (! $item->deducts_inventory || ! $item->product_id) {
@@ -77,8 +86,6 @@ class PostSalesInvoiceAction
             ]);
 
             $locked->refresh();
-            $totalAmount = bcadd((string) $locked->total_amount, '0', 4);
-            $paymentMode = (string) ($paymentOptions['payment_mode'] ?? 'paid');
 
             if (bccomp($totalAmount, '0.0000', 4) === 0) {
                 $locked->update(['payment_status' => PaymentStatus::Paid]);
@@ -95,18 +102,22 @@ class PostSalesInvoiceAction
                 );
             } elseif ($paymentMode === 'partial') {
                 $initAmount = bcadd((string) ($paymentOptions['amount'] ?? '0'), '0', 4);
-                if (bccomp($initAmount, '0.0000', 4) > 0) {
-                    $this->recordPaymentAction->execute(
-                        $locked,
-                        [
-                            'amount' => $initAmount,
-                            'payment_date' => $locked->invoice_date?->format('Y-m-d') ?? now()->toDateString(),
-                            'payment_method' => $paymentOptions['method'] ?? PaymentMethod::Cash->value,
-                            'reference_number' => $paymentOptions['reference'] ?? null,
-                        ],
-                        $actor,
-                    );
+                if (bccomp($initAmount, '0.0000', 4) <= 0) {
+                    throw ValidationException::withMessages([
+                        'initial_payment_amount' => [__('Initial payment amount must be greater than zero for partial payments.')],
+                    ]);
                 }
+
+                $this->recordPaymentAction->execute(
+                    $locked,
+                    [
+                        'amount' => $initAmount,
+                        'payment_date' => $locked->invoice_date?->format('Y-m-d') ?? now()->toDateString(),
+                        'payment_method' => $paymentOptions['method'] ?? PaymentMethod::Cash->value,
+                        'reference_number' => $paymentOptions['reference'] ?? null,
+                    ],
+                    $actor,
+                );
             }
 
             return $locked->refresh()->load([
