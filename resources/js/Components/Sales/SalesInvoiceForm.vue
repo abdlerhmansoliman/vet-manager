@@ -294,6 +294,7 @@ const mapInitialItem = (it) => ({
     item_type: it.item_type || 'service',
     billable_type: it.billable_type || null,
     billable_id: it.billable_id || null,
+    billable_ids: Array.isArray(it.billable_ids) ? it.billable_ids : (it.billable_id ? [it.billable_id] : []),
     product_id: it.product_id || null,
     clinic_service_id: it.clinic_service_id || null,
     description: it.description || '',

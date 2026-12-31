@@ -227,6 +227,7 @@ class SalesInvoiceController extends Controller
             'items.product',
             'items.clinicService',
             'items.tax',
+            'items.billables',
             'payments.recordedBy',
             'createdBy',
             'postedBy',
@@ -268,6 +269,7 @@ class SalesInvoiceController extends Controller
             'items.product',
             'items.clinicService',
             'items.tax',
+            'items.billables',
         ]);
 
         $newUnbilledItems = [];

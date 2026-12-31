@@ -25,9 +25,17 @@ class GetUnbilledCasesAction
                 $q->select(DB::raw(1))
                     ->from('sales_invoice_items')
                     ->join('sales_invoices', 'sales_invoices.id', '=', 'sales_invoice_items.sales_invoice_id')
+                    ->leftJoin('sales_invoice_item_billables', 'sales_invoice_item_billables.sales_invoice_item_id', '=', 'sales_invoice_items.id')
                     ->whereNull('sales_invoices.deleted_at')
-                    ->where('sales_invoice_items.billable_type', 'dose_administration')
-                    ->whereColumn('sales_invoice_items.billable_id', 'dose_administrations.id');
+                    ->where(function ($sub): void {
+                        $sub->where(function ($legacy): void {
+                            $legacy->where('sales_invoice_items.billable_type', 'dose_administration')
+                                ->whereColumn('sales_invoice_items.billable_id', 'dose_administrations.id');
+                        })->orWhere(function ($pivot): void {
+                            $pivot->where('sales_invoice_item_billables.billable_type', 'dose_administration')
+                                ->whereColumn('sales_invoice_item_billables.billable_id', 'dose_administrations.id');
+                        });
+                    });
             })
             ->groupBy('case_id');
 
@@ -41,9 +49,17 @@ class GetUnbilledCasesAction
                 $q->select(DB::raw(1))
                     ->from('sales_invoice_items')
                     ->join('sales_invoices', 'sales_invoices.id', '=', 'sales_invoice_items.sales_invoice_id')
+                    ->leftJoin('sales_invoice_item_billables', 'sales_invoice_item_billables.sales_invoice_item_id', '=', 'sales_invoice_items.id')
                     ->whereNull('sales_invoices.deleted_at')
-                    ->where('sales_invoice_items.billable_type', 'care_task')
-                    ->whereColumn('sales_invoice_items.billable_id', 'clinical_care_tasks.id');
+                    ->where(function ($sub): void {
+                        $sub->where(function ($legacy): void {
+                            $legacy->where('sales_invoice_items.billable_type', 'care_task')
+                                ->whereColumn('sales_invoice_items.billable_id', 'clinical_care_tasks.id');
+                        })->orWhere(function ($pivot): void {
+                            $pivot->where('sales_invoice_item_billables.billable_type', 'care_task')
+                                ->whereColumn('sales_invoice_item_billables.billable_id', 'clinical_care_tasks.id');
+                        });
+                    });
             })
             ->groupBy('case_id');
 

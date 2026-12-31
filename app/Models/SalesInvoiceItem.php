@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 class SalesInvoiceItem extends Model
@@ -86,5 +87,10 @@ class SalesInvoiceItem extends Model
     public function tax(): BelongsTo
     {
         return $this->belongsTo(Tax::class, 'tax_id');
+    }
+
+    public function billables(): HasMany
+    {
+        return $this->hasMany(SalesInvoiceItemBillable::class, 'sales_invoice_item_id');
     }
 }

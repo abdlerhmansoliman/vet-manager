@@ -85,11 +85,16 @@ class SalesInvoiceTransformer
      */
     public static function transformLine(SalesInvoiceItem $line): array
     {
+        $billableIds = $line->relationLoaded('billables') && $line->billables->isNotEmpty()
+            ? $line->billables->pluck('billable_id')->map(fn ($id): string => (string) $id)->values()->all()
+            : ($line->billable_id ? [(string) $line->billable_id] : []);
+
         return [
             'id' => (string) $line->id,
             'item_type' => is_object($line->item_type) ? $line->item_type->value : (string) $line->item_type,
             'billable_type' => $line->billable_type,
             'billable_id' => $line->billable_id ? (string) $line->billable_id : null,
+            'billable_ids' => $billableIds,
             'product_id' => $line->product_id ? (string) $line->product_id : null,
             'clinic_service_id' => $line->clinic_service_id ? (string) $line->clinic_service_id : null,
             'description' => $line->description,

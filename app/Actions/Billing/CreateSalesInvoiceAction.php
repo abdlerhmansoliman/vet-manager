@@ -13,6 +13,7 @@ use App\Enums\TaxType;
 use App\Models\Discount;
 use App\Models\SalesInvoice;
 use App\Models\SalesInvoiceItem;
+use App\Models\SalesInvoiceItemBillable;
 use App\Models\Tax;
 use App\Models\User;
 use App\Services\Billing\InvoiceCalculator;
@@ -79,12 +80,14 @@ class CreateSalesInvoiceAction
                 $calcLine = $totals['items'][$idx];
                 $taxSnap = $taxSnapshots[$idx];
                 $itemType = SalesInvoiceItemType::from((string) $rawItem['item_type']);
+                $billableType = ! empty($rawItem['billable_type']) ? (string) $rawItem['billable_type'] : null;
+                $billableIds = $billableType !== null ? $this->extractBillableIds($rawItem) : [];
 
-                SalesInvoiceItem::query()->create([
+                $invoiceItem = SalesInvoiceItem::query()->create([
                     'sales_invoice_id' => $invoice->id,
                     'item_type' => $itemType,
-                    'billable_type' => ! empty($rawItem['billable_type']) ? (string) $rawItem['billable_type'] : null,
-                    'billable_id' => ! empty($rawItem['billable_id']) ? (string) $rawItem['billable_id'] : null,
+                    'billable_type' => $billableType,
+                    'billable_id' => $billableIds[0] ?? null,
                     'product_id' => ! empty($rawItem['product_id']) ? (string) $rawItem['product_id'] : null,
                     'clinic_service_id' => ! empty($rawItem['clinic_service_id']) ? (string) $rawItem['clinic_service_id'] : null,
                     'description' => trim((string) $rawItem['description']),
@@ -102,6 +105,16 @@ class CreateSalesInvoiceAction
                     'line_total' => $calcLine['line_total'],
                     'deducts_inventory' => $itemType === SalesInvoiceItemType::PharmacyProduct,
                 ]);
+
+                if ($billableType !== null && $billableIds !== []) {
+                    foreach ($billableIds as $billableId) {
+                        SalesInvoiceItemBillable::query()->create([
+                            'sales_invoice_item_id' => $invoiceItem->id,
+                            'billable_type' => $billableType,
+                            'billable_id' => $billableId,
+                        ]);
+                    }
+                }
             }
 
             if (! empty($data['save_and_post'])) {
@@ -126,6 +139,7 @@ class CreateSalesInvoiceAction
                 'items.product',
                 'items.clinicService',
                 'items.tax',
+                'items.billables',
                 'payments.recordedBy',
                 'createdBy',
                 'postedBy',
@@ -140,31 +154,66 @@ class CreateSalesInvoiceAction
     {
         $seen = [];
         foreach ($rawItems as $idx => $item) {
-            if (empty($item['billable_type']) || empty($item['billable_id'])) {
+            if (empty($item['billable_type'])) {
                 continue;
             }
-            $key = "{$item['billable_type']}:{$item['billable_id']}";
-            if (isset($seen[$key])) {
-                throw ValidationException::withMessages([
-                    "items.{$idx}.billable_id" => [__('Duplicate clinical item cannot be billed twice in the same invoice.')],
-                ]);
-            }
-            $seen[$key] = true;
+            $billableType = (string) $item['billable_type'];
+            $ids = $this->extractBillableIds($item);
 
-            $alreadyBilled = SalesInvoiceItem::query()
-                ->join('sales_invoices', 'sales_invoices.id', '=', 'sales_invoice_items.sales_invoice_id')
-                ->whereNull('sales_invoices.deleted_at')
-                ->where('sales_invoice_items.billable_type', (string) $item['billable_type'])
-                ->where('sales_invoice_items.billable_id', (string) $item['billable_id'])
-                ->lockForUpdate()
-                ->exists();
+            foreach ($ids as $id) {
+                $key = "{$billableType}:{$id}";
+                if (isset($seen[$key])) {
+                    throw ValidationException::withMessages([
+                        "items.{$idx}.billable_id" => [__('Duplicate clinical item cannot be billed twice in the same invoice.')],
+                    ]);
+                }
+                $seen[$key] = true;
 
-            if ($alreadyBilled) {
-                throw ValidationException::withMessages([
-                    "items.{$idx}.billable_id" => [__('This clinical item has already been billed on another active invoice.')],
-                ]);
+                $alreadyBilledLegacy = SalesInvoiceItem::query()
+                    ->join('sales_invoices', 'sales_invoices.id', '=', 'sales_invoice_items.sales_invoice_id')
+                    ->whereNull('sales_invoices.deleted_at')
+                    ->where('sales_invoice_items.billable_type', $billableType)
+                    ->where('sales_invoice_items.billable_id', $id)
+                    ->lockForUpdate()
+                    ->exists();
+
+                $alreadyBilledPivot = SalesInvoiceItemBillable::query()
+                    ->join('sales_invoice_items', 'sales_invoice_items.id', '=', 'sales_invoice_item_billables.sales_invoice_item_id')
+                    ->join('sales_invoices', 'sales_invoices.id', '=', 'sales_invoice_items.sales_invoice_id')
+                    ->whereNull('sales_invoices.deleted_at')
+                    ->where('sales_invoice_item_billables.billable_type', $billableType)
+                    ->where('sales_invoice_item_billables.billable_id', $id)
+                    ->lockForUpdate()
+                    ->exists();
+
+                if ($alreadyBilledLegacy || $alreadyBilledPivot) {
+                    throw ValidationException::withMessages([
+                        "items.{$idx}.billable_id" => [__('This clinical item has already been billed on another active invoice.')],
+                    ]);
+                }
             }
         }
+    }
+
+    /**
+     * @param  array<string, mixed>  $rawItem
+     * @return list<string>
+     */
+    private function extractBillableIds(array $rawItem): array
+    {
+        $ids = [];
+        if (! empty($rawItem['billable_id'])) {
+            $ids[] = (string) $rawItem['billable_id'];
+        }
+        if (is_array($rawItem['billable_ids'] ?? null)) {
+            foreach ($rawItem['billable_ids'] as $id) {
+                if (is_string($id) && $id !== '') {
+                    $ids[] = $id;
+                }
+            }
+        }
+
+        return array_values(array_unique($ids));
     }
 
     /**
