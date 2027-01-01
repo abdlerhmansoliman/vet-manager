@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="ltr" class="h-full antialiased">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}" class="h-full antialiased">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>Sign In &mdash; VetManager Landlord Console</title>
-    <meta name="description" content="Central superadmin portal authentication for VetManager SaaS platform.">
+    <title>{{ __('Sign In') }} &mdash; {{ __('VetManager Landlord Console') }}</title>
+    <meta name="description" content="{{ __('Central superadmin portal authentication for VetManager SaaS platform.') }}">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -32,10 +32,20 @@
 </head>
 <body class="bg-[#fbf9f6] text-[#0f172a] antialiased">
     <main class="min-h-screen flex flex-col justify-between p-6 sm:p-8">
-        <div class="flex items-center justify-end">
+        <div class="flex items-center justify-end gap-2">
+            <form action="{{ route('locale.update') }}" method="POST" class="inline">
+                @csrf
+                <input type="hidden" name="locale" value="{{ app()->getLocale() === 'ar' ? 'en' : 'ar' }}">
+                <button type="submit"
+                        id="btn-login-locale"
+                        class="px-3 py-1 rounded-xl bg-white hover:bg-[#f8fafc] border border-[#e2e8f0] text-[#0f172a] text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer">
+                    <span class="material-symbols-outlined text-[#0d9488] text-base">translate</span>
+                    <span>{{ app()->getLocale() === 'ar' ? 'English' : 'العربية' }}</span>
+                </button>
+            </form>
             <span class="px-3 py-1 rounded-xl bg-white border border-[#e2e8f0] text-[#475569] text-xs font-semibold flex items-center gap-1.5">
                 <span class="material-symbols-outlined text-[#0d9488] text-base">shield_lock</span>
-                <span>Central Control Plane</span>
+                <span>{{ __('Central Control Plane') }}</span>
             </span>
         </div>
 
@@ -46,9 +56,9 @@
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="text-[28px] font-semibold text-[#0d9488] tracking-tight">VetManager</span>
-                    <span class="px-2.5 py-0.5 rounded-full bg-[#0d9488]/10 text-[#0d9488] text-xs font-semibold">LANDLORD</span>
+                    <span class="px-2.5 py-0.5 rounded-full bg-[#0d9488]/10 text-[#0d9488] text-xs font-semibold">{{ __('LANDLORD') }}</span>
                 </div>
-                <p class="text-sm text-[#475569]">Central Operations &amp; Tenancy Controller</p>
+                <p class="text-sm text-[#475569]">{{ __('Central Operations & Tenancy Controller') }}</p>
             </div>
 
             @if (session('success'))
@@ -73,15 +83,15 @@
                 @csrf
 
                 <div class="flex flex-col gap-1.5">
-                    <label for="login-email" class="text-xs font-medium text-[#475569]">Superadmin Email</label>
+                    <label for="login-email" class="text-xs font-medium text-[#475569]">{{ __('Administrator Email') }}</label>
                     <input type="email" name="email" id="login-email" required autofocus
-                           value="{{ old('email', 'admin@vetmanager.io') }}"
+                           value="{{ old('email') }}"
                            placeholder="admin@vetmanager.io"
                            class="rounded-xl bg-[#f8fafc] border border-[#e2e8f0] text-[#0f172a] text-sm px-4 py-2.5 focus:border-[#0d9488] focus:ring-0">
                 </div>
 
                 <div class="flex flex-col gap-1.5">
-                    <label for="login-password" class="text-xs font-medium text-[#475569]">Console Password</label>
+                    <label for="login-password" class="text-xs font-medium text-[#475569]">{{ __('Console Password') }}</label>
                     <div class="relative flex items-center">
                         <input type="password" name="password" id="login-password" required
                                placeholder="••••••••••••"
@@ -95,20 +105,20 @@
                 <div class="flex items-center justify-between text-xs text-[#475569]">
                     <label class="flex items-center gap-2 cursor-pointer">
                         <input type="checkbox" name="remember" checked class="rounded border-[#e2e8f0] text-[#0d9488] focus:ring-0">
-                        <span>Remember me</span>
+                        <span>{{ __('Remember me') }}</span>
                     </label>
                     <span class="font-mono text-[11px] text-[#94a3b8]">TLS 1.3</span>
                 </div>
 
                 <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-[#0d9488] hover:bg-[#0faa9c] text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-xs transition-colors mt-1 cursor-pointer">
                     <span class="material-symbols-outlined text-[18px]">login</span>
-                    <span>Sign In to Control Plane</span>
+                    <span>{{ __('Sign In to Control Plane') }}</span>
                 </button>
             </form>
         </div>
 
         <div class="text-center text-xs text-[#475569]">
-            VetManager Central Platform Engine &copy; {{ date('Y') }} &bull; Database-Per-Tenant
+            {{ __('VetManager Central Platform Engine') }} &copy; {{ date('Y') }} &bull; {{ __('Database-Per-Tenant') }}
         </div>
     </main>
 

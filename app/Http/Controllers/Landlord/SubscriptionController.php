@@ -73,7 +73,10 @@ class SubscriptionController extends Controller
             'storage_limit_bytes' => $plan->storage_limit_bytes,
         ]);
 
-        return back()->with('success', "Subscription updated to '{$plan->name}' for '{$tenant->name}'.");
+        return back()->with('success', __("Subscription updated to ':plan' for ':tenant'.", [
+            'plan' => $plan->name,
+            'tenant' => $tenant->name,
+        ]));
     }
 
     public function cancel(Subscription $subscription): RedirectResponse
@@ -83,6 +86,6 @@ class SubscriptionController extends Controller
             'canceled_at' => now(),
         ]);
 
-        return back()->with('success', 'Subscription canceled.');
+        return back()->with('success', __('Subscription canceled.'));
     }
 }

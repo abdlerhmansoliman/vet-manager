@@ -174,4 +174,49 @@ class TranslationCompletenessTest extends TestCase
 
         app()->setLocale($originalLocale);
     }
+
+    public function test_landlord_blade_views_have_all_translation_keys_in_dictionaries(): void
+    {
+        $views = [
+            resource_path('views/layouts/landlord.blade.php'),
+            resource_path('views/landlord/auth/login.blade.php'),
+            resource_path('views/landlord/dashboard.blade.php'),
+            resource_path('views/landlord/create.blade.php'),
+            resource_path('views/landlord/edit.blade.php'),
+            resource_path('views/landlord/show.blade.php'),
+            resource_path('views/landlord/plans/index.blade.php'),
+            resource_path('views/landlord/plans/create.blade.php'),
+            resource_path('views/landlord/plans/edit.blade.php'),
+            resource_path('views/landlord/profile/edit.blade.php'),
+            resource_path('views/landlord/admins/index.blade.php'),
+            resource_path('views/landlord/admins/create.blade.php'),
+            resource_path('views/landlord/admins/edit.blade.php'),
+        ];
+
+        $en = json_decode((string) file_get_contents(base_path('lang/en.json')), true, 512, JSON_THROW_ON_ERROR);
+        $ar = json_decode((string) file_get_contents(base_path('lang/ar.json')), true, 512, JSON_THROW_ON_ERROR);
+
+        $missingKeys = [];
+
+        foreach ($views as $filePath) {
+            $this->assertFileExists($filePath);
+            $content = (string) file_get_contents($filePath);
+
+            preg_match_all('/__\(\s*\'([^\']+)\'/u', $content, $singleQuotes);
+            preg_match_all('/__\(\s*"([^"]+)"/u', $content, $doubleQuotes);
+
+            $extractedKeys = array_unique(array_merge($singleQuotes[1] ?? [], $doubleQuotes[1] ?? []));
+
+            foreach ($extractedKeys as $key) {
+                if (! array_key_exists($key, $en) || ! array_key_exists($key, $ar)) {
+                    $missingKeys[] = '['.basename($filePath)."] {$key}";
+                }
+            }
+        }
+
+        $this->assertEmpty(
+            $missingKeys,
+            'The following Landlord Blade translation keys are missing from lang/en.json or lang/ar.json: '.implode("\n", $missingKeys)
+        );
+    }
 }

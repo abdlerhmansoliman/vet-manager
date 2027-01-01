@@ -40,13 +40,13 @@ class AuthController extends Controller
         if ($intended !== null && str_contains($intended, '/central') && ! str_contains($intended, '/central/login')) {
             return redirect()->to($intended)->with(
                 'success',
-                'Welcome back to the Central Platform Console.'
+                __('Welcome back to the Central Platform Console.')
             );
         }
 
         return redirect()->route('landlord.dashboard')->with(
             'success',
-            'Welcome back to the Central Platform Console.'
+            __('Welcome back to the Central Platform Console.')
         );
     }
 
@@ -70,7 +70,7 @@ class AuthController extends Controller
 
         return redirect()->route('landlord.login')->with(
             'success',
-            'You have been logged out of the Operations Console.'
+            __('You have been logged out of the Operations Console.')
         );
     }
 }
