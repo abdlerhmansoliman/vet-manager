@@ -1314,3 +1314,30 @@ All write operations (`POST`, `PUT`, `DELETE`, `post`, `payments`) require `bill
 - `POST /api/v1/sales/{salesInvoice}/post` — Post a `draft` invoice, enforce walk-in credit guard (`client_id === null` must use `payment_mode = 'paid'`), deduct inventory via FEFO (`StockMovementType::Dispense`) **only** for `pharmacy_product` items (`deducts_inventory = true`), lock the invoice permanently, and record payment in `payments` (`payable_type: 'sales_invoice'`, `direction: 'in'`).
 - `POST /api/v1/sales/{salesInvoice}/payments` — Record a subsequent payment into `payments` (`direction: 'in'`) on a `posted` invoice and recalculate `paid_amount` & `payment_status`.
 - **Web Portal Inertia Routes:** `/portal/sales`, `/portal/sales/create`, `/portal/sales/pharmacy/create`, `/portal/sales/{salesInvoice}`, `/portal/sales/{salesInvoice}/edit`.
+
+---
+
+## Purchase Returns Endpoints (Online-Only)
+
+All write operations (`POST`, `PUT`, `DELETE`, `post`, `payments`) require `billing.manage` permission; authenticated clinic staff can read (`GET`). Purchase Returns are **online-only** (excluded from Drift SQLite and `/api/v1/sync/*`).
+
+- `GET /api/v1/purchase-returns` (`?search=`, `?supplier_id=`, `?return_mode=invoice_linked|standalone`, `?status=draft|posted`, `?payment_status=unpaid|partial|paid`, `?purchase_invoice_id=`) — List purchase returns ordered by `return_date` desc.
+- `GET /api/v1/purchase-returns/invoices/{purchaseInvoice}/returnable-items` — Return line-level purchased/returned/sealed-stock/max-returnable quantities and locked pricing/discount metadata for a `posted` purchase invoice.
+- `GET /api/v1/purchase-returns/batches` (`?product_id=`) — Return all inventory batches with `sealed_containers_count > 0` (including expired batches) for standalone purchase returns.
+- `POST /api/v1/purchase-returns` — Create a purchase return (`invoice_linked` or `standalone`, `draft` by default or immediately posted via `save_and_post: true`).
+- `GET /api/v1/purchase-returns/{invoiceReturn}` — Show full purchase return with items and refund payment history.
+- `PUT /api/v1/purchase-returns/{invoiceReturn}` — Update a `draft` purchase return (`422` on `posted`).
+- `DELETE /api/v1/purchase-returns/{invoiceReturn}` — Soft-delete a `draft` purchase return (`422` on `posted`).
+- `POST /api/v1/purchase-returns/{invoiceReturn}/post` — Post a `draft` purchase return, deduct sealed containers from each specified batch (`StockMovementType::PurchaseReturn`), apply automatic credit offset to `purchase_invoices` (if `invoice_linked`), update `return_status` (`partial|full`), and record optional immediate refund (`payment_mode`: `unpaid|partial|paid`) in `payments` (`direction: 'in'`).
+- `POST /api/v1/purchase-returns/{invoiceReturn}/payments` — Record a subsequent supplier refund payment (`direction: 'in'`) against `refundable_amount - paid_amount`.
+- **Web Portal Inertia Routes:** `/portal/purchase-returns`, `/portal/purchase-returns/create`, `/portal/purchase-returns/{invoiceReturn}`, `/portal/purchase-returns/{invoiceReturn}/edit`.
+
+---
+
+## Stock Adjustments Endpoints (`qty_adjust`, Online-Only)
+
+All write operations (`POST`) require `inventory.edit_batches` or `billing.manage` permission; authenticated clinic staff can read (`GET`).
+
+- `GET /api/v1/qty-adjustments` (`?search=`, `?product_id=`, `?adjustment_type=opening_stock|increase|decrease`) — List stock adjustments ordered by `created_at` desc.
+- `POST /api/v1/qty-adjustments` — Record an `opening_stock`, `increase`, or `decrease` stock adjustment with mandatory `reason`, tagging `inventory_batches.source_type = 'qty_adjust'` and `inventory_movement_ledger.source_type = 'qty_adjust'` (`StockMovementType::AuditAdjustment`).
+- **Web Portal Inertia Routes:** `/portal/qty-adjustments`, `/portal/qty-adjustments/create`.

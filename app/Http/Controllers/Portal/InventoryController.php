@@ -13,6 +13,7 @@ use App\Enums\BillingScope;
 use App\Enums\ContainerStatus;
 use App\Enums\StaffRole;
 use App\Enums\StockMovementType;
+use App\Enums\StockSourceType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Inventory\CreateProductRequest;
 use App\Http\Requests\Inventory\ReceiveStockRequest;
@@ -125,7 +126,7 @@ class InventoryController extends Controller
      */
     public function movements(Request $request, ListInventoryMovementsAction $action): Response
     {
-        $filters = $request->only(['product_id', 'movement_type', 'search', 'date_from', 'date_to', 'sort_by', 'sort_dir']);
+        $filters = $request->only(['product_id', 'movement_type', 'source_type', 'search', 'date_from', 'date_to', 'sort_by', 'sort_dir']);
         $paginator = $action->execute($filters, 25);
 
         $products = InventoryProduct::query()
@@ -142,9 +143,11 @@ class InventoryController extends Controller
             ],
             'products' => $products,
             'movementTypes' => collect(StockMovementType::cases())->map(fn (StockMovementType $t): string => $t->value)->values()->all(),
+            'sourceTypes' => collect(StockSourceType::cases())->map(fn (StockSourceType $s): string => $s->value)->values()->all(),
             'filters' => [
                 'product_id' => (string) ($filters['product_id'] ?? ''),
                 'movement_type' => (string) ($filters['movement_type'] ?? ''),
+                'source_type' => (string) ($filters['source_type'] ?? ''),
                 'search' => (string) ($filters['search'] ?? ''),
                 'date_from' => (string) ($filters['date_from'] ?? ''),
                 'date_to' => (string) ($filters['date_to'] ?? ''),

@@ -20,6 +20,13 @@
                         >
                             {{ invoice.payment_status === 'paid' ? $t('Paid') : invoice.payment_status === 'partial' ? $t('Partial') : $t('Unpaid') }}
                         </span>
+                        <span
+                            v-if="invoice.return_status === 'partial' || invoice.return_status === 'full'"
+                            class="px-2.5 py-0.5 rounded-full text-xs font-bold"
+                            :class="invoice.return_status === 'full' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'"
+                        >
+                            {{ invoice.return_status === 'full' ? $t('Fully Returned') : $t('Partially Returned') }}
+                        </span>
                     </div>
                     <p class="text-xs text-stone-500 mt-1">
                         {{ $t('Supplier') }}: <strong class="text-stone-800">{{ invoice.supplier_name }}</strong>
@@ -65,6 +72,13 @@
                     >
                         + {{ $t('Record Payment') }}
                     </button>
+                    <Link
+                        v-if="canManageBilling && invoice.status === 'posted' && invoice.return_status !== 'full'"
+                        :href="`/portal/purchase-returns/create?purchase_invoice_id=${invoice.id}`"
+                        class="px-4 py-2 rounded-xl text-xs font-bold text-amber-800 bg-amber-100 hover:bg-amber-200 transition"
+                    >
+                        + {{ $t('Create Return') }}
+                    </Link>
                 </div>
             </div>
 
@@ -163,6 +177,14 @@
                         <span>{{ $t('Total Amount') }}</span>
                         <span class="font-mono">{{ invoice.total_amount }} {{ currency }}</span>
                     </div>
+                    <div v-if="Number(invoice.returned_amount) > 0" class="flex justify-between text-amber-700 font-bold">
+                        <span>{{ $t('Returned Amount') }}</span>
+                        <span class="font-mono">- {{ invoice.returned_amount }} {{ currency }}</span>
+                    </div>
+                    <div v-if="Number(invoice.returned_amount) > 0" class="flex justify-between text-stone-900 font-extrabold">
+                        <span>{{ $t('Net Total') }}</span>
+                        <span class="font-mono">{{ invoice.net_total_amount }} {{ currency }}</span>
+                    </div>
                     <div class="flex justify-between text-emerald-700 font-bold">
                         <span>{{ $t('Paid Amount') }}</span>
                         <span class="font-mono">{{ invoice.paid_amount }} {{ currency }}</span>
@@ -170,6 +192,32 @@
                     <div class="flex justify-between text-rose-600 font-extrabold">
                         <span>{{ $t('Remaining Balance') }}</span>
                         <span class="font-mono">{{ invoice.remaining_amount }} {{ currency }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Linked Returns -->
+            <div v-if="invoice.returns && invoice.returns.length > 0" class="bg-white rounded-2xl border border-stone-200 p-5 shadow-2xs space-y-3">
+                <h2 class="text-xs font-extrabold uppercase tracking-wider text-stone-700 border-b border-stone-100 pb-2">
+                    {{ $t('Linked Purchase Returns') }} ({{ invoice.returns.length }})
+                </h2>
+                <div class="divide-y divide-stone-100 text-xs">
+                    <div v-for="ret in invoice.returns" :key="ret.id" class="py-2.5 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <Link :href="`/portal/purchase-returns/${ret.id}`" class="font-mono font-bold text-emerald-700 hover:underline">
+                                {{ ret.return_number }}
+                            </Link>
+                            <span
+                                class="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                                :class="ret.status === 'posted' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'"
+                            >
+                                {{ ret.status === 'posted' ? $t('Posted') : $t('Draft') }}
+                            </span>
+                            <span class="text-stone-400 font-mono">{{ ret.return_date }}</span>
+                        </div>
+                        <div class="font-mono font-bold text-stone-900">
+                            {{ ret.total_amount }} {{ currency }}
+                        </div>
                     </div>
                 </div>
             </div>

@@ -27,6 +27,7 @@ class PurchaseInvoiceController extends Controller
         $search = trim((string) $request->query('search', ''));
         $supplierId = trim((string) $request->query('supplier_id', ''));
         $status = trim((string) $request->query('status', ''));
+        $returnStatus = trim((string) $request->query('return_status', ''));
         $paymentStatus = trim((string) $request->query('payment_status', ''));
 
         $invoices = PurchaseInvoice::query()
@@ -42,6 +43,7 @@ class PurchaseInvoiceController extends Controller
             })
             ->when($supplierId !== '', fn ($q) => $q->where('supplier_id', $supplierId))
             ->when($status !== '', fn ($q) => $q->where('status', $status))
+            ->when($returnStatus !== '', fn ($q) => $q->where('return_status', $returnStatus))
             ->when($paymentStatus !== '', fn ($q) => $q->where('payment_status', $paymentStatus))
             ->orderByDesc('invoice_date')
             ->orderByDesc('created_at')
@@ -74,6 +76,7 @@ class PurchaseInvoiceController extends Controller
             'items.product',
             'items.tax',
             'payments.recordedBy',
+            'returns' => fn ($q) => $q->orderByDesc('return_date')->orderByDesc('created_at'),
             'createdBy',
             'postedBy',
         ]);

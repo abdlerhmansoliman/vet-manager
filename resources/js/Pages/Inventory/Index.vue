@@ -44,13 +44,6 @@
                     </Link>
 
                     <Link
-                        href="/portal/inventory/receive"
-                        class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-stone-700 bg-white hover:bg-stone-50 border border-stone-200 shadow-2xs transition active:scale-95"
-                    >
-                        {{ $t('Opening Stock / Direct Receive') }}
-                    </Link>
-
-                    <Link
                         href="/portal/inventory/waste"
                         class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition active:scale-95"
                     >
@@ -477,6 +470,8 @@ const typeLabel = (type) => {
         wastage_discard: trans('Waste / Discard'),
         audit_adjustment: trans('Audit Adjustment'),
         transfer: trans('Transfer'),
+        purchase_return: trans('Purchase Return'),
+        sales_return: trans('Sales Return'),
     };
     return map[type] || type;
 };
@@ -485,8 +480,11 @@ const typeBadgeClass = (type) => {
     if (type === 'receive') {
         return 'bg-emerald-50 text-emerald-700 border-emerald-200';
     }
-    if (type === 'wastage_discard') {
+    if (type === 'wastage_discard' || type === 'purchase_return') {
         return 'bg-rose-50 text-rose-700 border-rose-200';
+    }
+    if (type === 'sales_return') {
+        return 'bg-emerald-50 text-emerald-700 border-emerald-200';
     }
     if (type === 'dose_administration' || type === 'dispense') {
         return 'bg-sky-50 text-sky-700 border-sky-200';

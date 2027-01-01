@@ -230,13 +230,16 @@ const typeLabel = (type) => {
         wastage_discard: trans('Waste / Discard'),
         audit_adjustment: trans('Audit Adjustment'),
         transfer: trans('Transfer'),
+        purchase_return: trans('Purchase Return'),
+        sales_return: trans('Sales Return'),
     };
     return map[type] || type;
 };
 
 const typeBadgeClass = (type) => {
     if (type === 'receive') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-    if (type === 'wastage_discard') return 'bg-rose-50 text-rose-700 border-rose-200';
+    if (type === 'wastage_discard' || type === 'purchase_return') return 'bg-rose-50 text-rose-700 border-rose-200';
+    if (type === 'sales_return') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
     if (type === 'dose_administration' || type === 'dispense') return 'bg-sky-50 text-sky-700 border-sky-200';
     return 'bg-amber-50 text-amber-800 border-amber-200';
 };

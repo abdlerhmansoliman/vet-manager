@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\DTOs\Inventory;
 
+use App\Enums\StockMovementType;
+use App\Enums\StockSourceType;
+
 final readonly class ReceiveStockDTO
 {
     public function __construct(
@@ -15,6 +18,9 @@ final readonly class ReceiveStockDTO
         public int $containersCount = 1,
         public ?string $baseQuantityPerContainer = null,
         public ?string $operationId = null,
+        public ?StockSourceType $sourceType = null,
+        public ?StockMovementType $movementType = null,
+        public ?string $reason = null,
     ) {}
 
     /**

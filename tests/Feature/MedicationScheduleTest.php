@@ -628,7 +628,7 @@ class MedicationScheduleTest extends TestCase
             ->postJson('/api/v1/inventory/receive', [
                 'product_id' => $productId,
                 'batch_number' => 'LOT-SOON',
-                'expiration_date' => '2027-01-01',
+                'expiration_date' => now()->addMonths(6)->toDateString(),
                 'containers_count' => 1,
                 'base_quantity_per_container' => '6.0000',
             ])->assertStatus(201);
@@ -637,7 +637,7 @@ class MedicationScheduleTest extends TestCase
             ->postJson('/api/v1/inventory/receive', [
                 'product_id' => $productId,
                 'batch_number' => 'LOT-LATER',
-                'expiration_date' => '2028-01-01',
+                'expiration_date' => now()->addYears(2)->toDateString(),
                 'containers_count' => 1,
                 'base_quantity_per_container' => '20.0000',
             ])->assertStatus(201);

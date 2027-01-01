@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\Auth\UpdateLocaleController;
 use App\Http\Controllers\Api\V1\Auth\VerifyPinController;
 use App\Http\Controllers\Api\V1\Billing\DiscountController;
 use App\Http\Controllers\Api\V1\Billing\PurchaseInvoiceController;
+use App\Http\Controllers\Api\V1\Billing\PurchaseReturnController;
 use App\Http\Controllers\Api\V1\Billing\SalesInvoiceController;
 use App\Http\Controllers\Api\V1\Billing\SupplierController;
 use App\Http\Controllers\Api\V1\Billing\TaxController;
@@ -29,6 +30,7 @@ use App\Http\Controllers\Api\V1\Inventory\InventoryReceiveController;
 use App\Http\Controllers\Api\V1\Inventory\InventoryStockController;
 use App\Http\Controllers\Api\V1\Inventory\InventoryWasteController;
 use App\Http\Controllers\Api\V1\Inventory\ProductController;
+use App\Http\Controllers\Api\V1\Inventory\QtyAdjustmentController;
 use App\Http\Controllers\Api\V1\Media\MediaController;
 use App\Http\Controllers\Api\V1\Medications\MedicationOrderController;
 use App\Http\Controllers\Api\V1\Medications\ScheduledDoseController;
@@ -237,6 +239,16 @@ Route::middleware('tenant')->group(function (): void {
             Route::post('/purchases/{purchaseInvoice}/post', [PurchaseInvoiceController::class, 'post']);
             Route::post('/purchases/{purchaseInvoice}/payments', [PurchaseInvoiceController::class, 'storePayment']);
 
+            Route::get('/purchase-returns', [PurchaseReturnController::class, 'index']);
+            Route::get('/purchase-returns/batches', [PurchaseReturnController::class, 'returnableBatches']);
+            Route::get('/purchase-returns/invoices/{purchaseInvoice}/returnable-items', [PurchaseReturnController::class, 'returnableInvoiceItems']);
+            Route::post('/purchase-returns', [PurchaseReturnController::class, 'store']);
+            Route::get('/purchase-returns/{invoiceReturn}', [PurchaseReturnController::class, 'show']);
+            Route::put('/purchase-returns/{invoiceReturn}', [PurchaseReturnController::class, 'update']);
+            Route::delete('/purchase-returns/{invoiceReturn}', [PurchaseReturnController::class, 'destroy']);
+            Route::post('/purchase-returns/{invoiceReturn}/post', [PurchaseReturnController::class, 'post']);
+            Route::post('/purchase-returns/{invoiceReturn}/payments', [PurchaseReturnController::class, 'storePayment']);
+
             Route::get('/sales', [SalesInvoiceController::class, 'index']);
             Route::get('/sales/unbilled-cases', [SalesInvoiceController::class, 'unbilledCases']);
             Route::get('/sales/cases/{case}/unbilled-items', [SalesInvoiceController::class, 'unbilledCaseItems']);
@@ -257,6 +269,8 @@ Route::middleware('tenant')->group(function (): void {
             Route::get('/inventory/products/{product}/stock', InventoryStockController::class);
             Route::get('/inventory/movements', InventoryMovementsController::class);
             Route::post('/inventory/receive', InventoryReceiveController::class);
+            Route::get('/qty-adjustments', [QtyAdjustmentController::class, 'index']);
+            Route::post('/qty-adjustments', [QtyAdjustmentController::class, 'store']);
 
             // State-Modifying Inventory Movements (Protected by Idempotency Key)
             Route::middleware('idempotent')->group(function (): void {

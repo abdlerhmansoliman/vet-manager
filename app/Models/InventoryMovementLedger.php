@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\StockMovementType;
+use App\Enums\StockSourceType;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -31,6 +32,7 @@ class InventoryMovementLedger extends Model
         'batch_id',
         'container_id',
         'movement_type',
+        'source_type',
         'quantity',
         'balance_after',
         'product_balance_after',
@@ -47,6 +49,7 @@ class InventoryMovementLedger extends Model
     {
         return [
             'movement_type' => StockMovementType::class,
+            'source_type' => StockSourceType::class,
             'quantity' => 'string',
             'balance_after' => 'string',
             'product_balance_after' => 'string',

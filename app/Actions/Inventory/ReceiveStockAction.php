@@ -7,6 +7,7 @@ namespace App\Actions\Inventory;
 use App\DTOs\Inventory\ReceiveStockDTO;
 use App\Enums\ContainerStatus;
 use App\Enums\StockMovementType;
+use App\Enums\StockSourceType;
 use App\Models\InventoryBatch;
 use App\Models\InventoryContainer;
 use App\Models\InventoryMovementLedger;
@@ -72,6 +73,7 @@ class ReceiveStockAction
             } else {
                 $batch = InventoryBatch::query()->create([
                     'product_id' => $product->id,
+                    'source_type' => ($dto->sourceType ?? StockSourceType::QtyAdjust)->value,
                     'batch_number' => $dto->batchNumber,
                     'expiration_date' => $dto->expirationDate,
                     'cost_per_base_unit' => $costPerBaseUnit,
@@ -100,10 +102,11 @@ class ReceiveStockAction
                 'product_id' => $product->id,
                 'batch_id' => $batch->id,
                 'container_id' => $dto->containersCount === 1 ? $firstContainerId : null,
-                'movement_type' => StockMovementType::Receive,
+                'movement_type' => $dto->movementType ?? StockMovementType::Receive,
+                'source_type' => ($dto->sourceType ?? StockSourceType::QtyAdjust)->value,
                 'quantity' => $totalReceived,
                 'balance_after' => $batch->current_base_balance,
-                'reason' => "Received {$dto->containersCount} container(s) of Batch {$dto->batchNumber}",
+                'reason' => $dto->reason ?? "Received {$dto->containersCount} container(s) of Batch {$dto->batchNumber}",
                 'recorded_by_user_id' => $actor->id,
                 'created_at' => now(),
             ]);

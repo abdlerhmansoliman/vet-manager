@@ -145,11 +145,16 @@
         <!-- BODY ROW: FLOATING SIDEBAR (BELOW NAVBAR) + CONTENT -->
         <div class="flex-1 flex min-w-0">
             <!-- FLOATING COLLAPSIBLE GLASSMORPHIC SIDEBAR (Desktop) -->
-            <div class="hidden md:block shrink-0 pt-6 pb-4 ps-4 pe-0 sticky top-16 h-[calc(100vh-4rem)] z-30">
+            <div
+                class="hidden md:block shrink-0 sticky top-16 h-[calc(100vh-4rem)] z-30 relative transition-[width] duration-300 ease-in-out"
+                :class="isSidebarCollapsed ? 'w-[88px]' : 'w-[296px]'"
+            >
                 <aside
-                    class="h-full flex flex-col backdrop-blur-xl transition-all duration-300 ease-in-out overflow-hidden"
+                    @mouseenter="isSidebarHovered = isSidebarCollapsed"
+                    @mouseleave="isSidebarHovered = false"
+                    class="absolute top-6 bottom-4 start-4 flex flex-col backdrop-blur-xl transition-all duration-300 ease-in-out overflow-hidden"
                     :class="
-                        isSidebarCollapsed
+                        isVisuallyCollapsed
                             ? 'w-[72px] rounded-[36px] bg-gradient-to-b from-[#0869E2] to-[#1EA8F3] border border-white/20 shadow-[0_18px_45px_-12px_rgba(8,105,226,0.5)]'
                             : 'w-[280px] rounded-3xl bg-white/85 border border-stone-200/80 shadow-[0_18px_45px_-12px_rgba(15,23,42,0.12)]'
                     "
@@ -157,10 +162,10 @@
                     <!-- Collapse / Expand Bar -->
                     <div
                         class="h-13 px-3 border-b flex items-center shrink-0 transition-all duration-300"
-                        :class="isSidebarCollapsed ? 'justify-center border-white/20' : 'justify-between gap-2 border-stone-200/70'"
+                        :class="isVisuallyCollapsed ? 'justify-center border-white/20' : 'justify-between gap-2 border-stone-200/70'"
                     >
                         <span
-                            v-if="!isSidebarCollapsed"
+                            v-if="!isVisuallyCollapsed"
                             class="text-xs font-extrabold uppercase tracking-wider text-stone-400 px-1 truncate"
                         >
                             {{ $t('Clinic Portal') }}
@@ -172,7 +177,7 @@
                             :title="isSidebarCollapsed ? $t('Expand') : $t('Collapse')"
                             class="w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition"
                             :class="
-                                isSidebarCollapsed
+                                isVisuallyCollapsed
                                     ? 'bg-white/15 hover:bg-white/25 text-white'
                                     : 'bg-stone-100 hover:bg-stone-200/80 text-stone-600 hover:text-stone-900'
                             "
@@ -192,19 +197,19 @@
                     <!-- Sidebar Navigation Links -->
                     <nav
                         class="sidebar-scroll flex-1 overflow-y-auto py-3 space-y-1.5"
-                        :class="isSidebarCollapsed ? 'px-2' : 'px-3'"
+                        :class="isVisuallyCollapsed ? 'px-2' : 'px-3'"
                     >
                         <Link
                             v-for="item in navigationItems"
                             :key="item.name"
                             :href="item.href"
-                            :title="isSidebarCollapsed ? item.name : undefined"
+                            :title="isVisuallyCollapsed ? item.name : undefined"
                             class="group flex items-center rounded-full text-xs font-semibold transition-all duration-300 ease-in-out"
                             :class="[
-                                isSidebarCollapsed ? 'justify-center p-1' : 'gap-3 px-2 py-1.5',
-                                !isSidebarCollapsed && isNavActive(item)
+                                isVisuallyCollapsed ? 'justify-center p-1' : 'gap-3 px-2 py-1.5',
+                                !isVisuallyCollapsed && isNavActive(item)
                                     ? 'bg-gradient-to-r from-[#0869E2] to-[#1EA8F3] text-white font-bold shadow-[0_8px_20px_-4px_rgba(8,105,226,0.45)]'
-                                    : !isSidebarCollapsed
+                                    : !isVisuallyCollapsed
                                         ? 'text-stone-700 hover:bg-stone-100/90 hover:text-stone-900'
                                         : '',
                             ]"
@@ -213,10 +218,10 @@
                                 class="w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-all duration-300"
                                 :class="[
                                     isNavActive(item)
-                                        ? isSidebarCollapsed
+                                        ? isVisuallyCollapsed
                                             ? 'bg-white text-[#0869E2] shadow-[0_0_18px_rgba(255,255,255,0.55)]'
                                             : 'bg-white/20 text-white'
-                                        : isSidebarCollapsed
+                                        : isVisuallyCollapsed
                                             ? 'bg-white/15 text-white group-hover:bg-white/25'
                                             : 'bg-stone-100 text-stone-600 group-hover:bg-white group-hover:text-[#0869E2] group-hover:shadow-2xs',
                                 ]"
@@ -227,7 +232,7 @@
                             </span>
                             <span
                                 class="whitespace-nowrap overflow-hidden transition-all duration-300 ease-in-out"
-                                :class="isSidebarCollapsed ? 'opacity-0 max-w-0' : 'opacity-100 max-w-[190px]'"
+                                :class="isVisuallyCollapsed ? 'opacity-0 max-w-0' : 'opacity-100 max-w-[190px]'"
                             >
                                 {{ item.name }}
                             </span>
@@ -329,9 +334,12 @@ const isMobileSidebarOpen = ref(false);
 const isSidebarCollapsed = ref(
     typeof window !== 'undefined' && window.localStorage.getItem('vetmanager_sidebar_collapsed') === '1'
 );
+const isSidebarHovered = ref(false);
+const isVisuallyCollapsed = computed(() => isSidebarCollapsed.value && !isSidebarHovered.value);
 
 const toggleSidebar = () => {
     isSidebarCollapsed.value = !isSidebarCollapsed.value;
+    isSidebarHovered.value = false;
     if (typeof window !== 'undefined') {
         window.localStorage.setItem('vetmanager_sidebar_collapsed', isSidebarCollapsed.value ? '1' : '0');
     }

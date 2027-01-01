@@ -137,12 +137,21 @@
                 </template>
 
                 <template #cell-status="{ row: inv }">
-                    <span
-                        class="px-2 py-0.5 rounded-md text-[11px] font-bold"
-                        :class="statusBadgeClass(inv.status)"
-                    >
-                        {{ statusLabel(inv.status) }}
-                    </span>
+                    <div class="flex flex-wrap items-center gap-1">
+                        <span
+                            class="px-2 py-0.5 rounded-md text-[11px] font-bold"
+                            :class="statusBadgeClass(inv.status)"
+                        >
+                            {{ statusLabel(inv.status) }}
+                        </span>
+                        <span
+                            v-if="inv.return_status === 'partial' || inv.return_status === 'full'"
+                            class="px-2 py-0.5 rounded-md text-[10px] font-bold"
+                            :class="inv.return_status === 'full' ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-800'"
+                        >
+                            {{ inv.return_status === 'full' ? $t('Fully Returned') : $t('Partially Returned') }}
+                        </span>
+                    </div>
                 </template>
 
                 <template #cell-payment_status="{ row: inv }">
