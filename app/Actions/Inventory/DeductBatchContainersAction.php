@@ -6,6 +6,7 @@ namespace App\Actions\Inventory;
 
 use App\Enums\ContainerStatus;
 use App\Enums\StockMovementType;
+use App\Enums\StockSourceType;
 use App\Models\InventoryBatch;
 use App\Models\InventoryContainer;
 use App\Models\InventoryMovementLedger;
@@ -41,6 +42,8 @@ class DeductBatchContainersAction
         string $operationId,
         string $idempotencyKey,
         ?string $reason = null,
+        StockMovementType $movementType = StockMovementType::PurchaseReturn,
+        ?StockSourceType $sourceType = StockSourceType::PurchaseReturn,
     ): array {
         if ($containersCount <= 0) {
             throw ValidationException::withMessages([
@@ -56,6 +59,8 @@ class DeductBatchContainersAction
             $operationId,
             $idempotencyKey,
             $reason,
+            $movementType,
+            $sourceType,
         ): array {
             $lockedProduct = InventoryProduct::query()
                 ->where('id', $product->id)
@@ -143,7 +148,8 @@ class DeductBatchContainersAction
                 'product_id' => $lockedProduct->id,
                 'batch_id' => $lockedBatch->id,
                 'container_id' => $singleContainerId,
-                'movement_type' => StockMovementType::PurchaseReturn,
+                'movement_type' => $movementType,
+                'source_type' => $sourceType?->value,
                 'quantity' => '-'.$deductedBaseQty,
                 'balance_after' => (string) ($lockedBatch->current_base_balance ?? '0.0000'),
                 'product_balance_after' => $productBalanceAfter,

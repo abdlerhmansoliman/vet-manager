@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\StockSourceType;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -24,6 +25,7 @@ class InventoryBatch extends Model
     protected $fillable = [
         'id',
         'product_id',
+        'source_type',
         'batch_number',
         'expiration_date',
         'cost_per_base_unit',
@@ -38,6 +40,7 @@ class InventoryBatch extends Model
     protected function casts(): array
     {
         return [
+            'source_type' => StockSourceType::class,
             'expiration_date' => 'date',
             'cost_per_base_unit' => 'string',
             'initial_base_quantity' => 'string',

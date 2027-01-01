@@ -16,6 +16,7 @@ use App\Http\Controllers\Portal\PatientController;
 use App\Http\Controllers\Portal\PdfController;
 use App\Http\Controllers\Portal\PurchaseInvoiceController;
 use App\Http\Controllers\Portal\PurchaseReturnController;
+use App\Http\Controllers\Portal\QtyAdjustmentController;
 use App\Http\Controllers\Portal\ReproductiveController;
 use App\Http\Controllers\Portal\RoleController;
 use App\Http\Controllers\Portal\SalesInvoiceController;
@@ -141,6 +142,9 @@ Route::middleware(['auth:web', 'tenant'])->group(function (): void {
     // Pharmacy & Inventory Movements
     Route::get('/inventory', [InventoryController::class, 'index'])->name('portal.inventory.index');
     Route::get('/inventory/movements', [InventoryController::class, 'movements'])->name('portal.inventory.movements');
+    Route::get('/qty-adjustments', [QtyAdjustmentController::class, 'index'])->name('portal.qty-adjustments.index');
+    Route::get('/qty-adjustments/create', [QtyAdjustmentController::class, 'create'])->name('portal.qty-adjustments.create');
+    Route::post('/qty-adjustments', [QtyAdjustmentController::class, 'store'])->name('portal.qty-adjustments.store');
     Route::get('/inventory/create', [InventoryController::class, 'create'])->name('portal.inventory.create');
     Route::post('/inventory', [InventoryController::class, 'store'])->name('portal.inventory.store');
     Route::get('/inventory/receive', [InventoryController::class, 'receive'])->name('portal.inventory.receive');

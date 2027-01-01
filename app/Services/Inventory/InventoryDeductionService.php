@@ -6,6 +6,7 @@ namespace App\Services\Inventory;
 
 use App\Enums\ContainerStatus;
 use App\Enums\StockMovementType;
+use App\Enums\StockSourceType;
 use App\Models\InventoryContainer;
 use App\Models\InventoryMovementLedger;
 use App\Models\InventoryProduct;
@@ -43,7 +44,8 @@ class InventoryDeductionService
         ?User $witness = null,
         ?string $reason = null,
         ?string $idempotencyKey = null,
-        bool $allowNegativeBalance = false
+        bool $allowNegativeBalance = false,
+        ?StockSourceType $sourceType = null
     ): array {
         // Enforce strict scale-4 BCMath via FractionalQuantity Value Object
         $quantityVO = FractionalQuantity::fromString($requiredQuantity, 'quantity');
@@ -66,12 +68,22 @@ class InventoryDeductionService
             }
         }
 
+        $resolvedSourceType = $sourceType ?? match ($movementType) {
+            StockMovementType::Dispense => StockSourceType::SalesInvoice,
+            StockMovementType::DoseAdministration => StockSourceType::DoseAdministration,
+            StockMovementType::WastageDiscard => StockSourceType::ManualWaste,
+            StockMovementType::AuditAdjustment => StockSourceType::QtyAdjust,
+            StockMovementType::PurchaseReturn => StockSourceType::PurchaseReturn,
+            default => StockSourceType::QtyAdjust,
+        };
+
         return DB::connection('tenant')->transaction(function () use (
             $product,
             $quantityVO,
             $requiredQuantityStr,
             $actor,
             $movementType,
+            $resolvedSourceType,
             $witness,
             $reason,
             $idempotencyKey,
@@ -184,6 +196,7 @@ class InventoryDeductionService
                 &$runningProductBalance,
                 $lockedProduct,
                 $movementType,
+                $resolvedSourceType,
                 $reason,
                 $witness,
                 $actor,
@@ -239,6 +252,7 @@ class InventoryDeductionService
                     'batch_id' => $container->batch_id,
                     'container_id' => $container->id,
                     'movement_type' => $movementType,
+                    'source_type' => $resolvedSourceType->value,
                     'quantity' => '-'.$deductFromThisVO->value(),
                     'balance_after' => $newBalanceVO->value(),
                     'product_balance_after' => $runningProductBalance,
@@ -295,6 +309,7 @@ class InventoryDeductionService
                     'batch_id' => null,
                     'container_id' => null,
                     'movement_type' => $movementType,
+                    'source_type' => $resolvedSourceType->value,
                     'quantity' => '-'.$deficitToAdd,
                     'balance_after' => null,
                     'product_balance_after' => $runningProductBalance,

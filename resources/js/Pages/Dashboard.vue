@@ -51,13 +51,13 @@
                     </Link>
 
                     <Link
-                        href="/portal/inventory/receive"
+                        href="/portal/purchases/create"
                         class="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-white text-stone-700 hover:bg-stone-50 border border-stone-200 shadow-xs text-xs font-bold transition active:scale-95"
                     >
                         <svg class="w-4 h-4 shrink-0 text-[#0869E2]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
                         </svg>
-                        <span>{{ $t('Stock Intake') }}</span>
+                        <span>{{ $t('New Purchase Invoice') }}</span>
                     </Link>
 
                     <Link
@@ -429,7 +429,7 @@
                                         {{ $t('Min: :qty', { qty: p.reorder_threshold }) }}
                                     </span>
                                     <Link
-                                        :href="`/portal/inventory/receive?product_id=${p.id}`"
+                                        :href="`/portal/purchases/create?product_id=${p.id}`"
                                         class="inline-flex items-center gap-1 text-[11px] font-bold text-[#0869E2] hover:underline mt-0.5"
                                     >
                                         <span>{{ $t('Restock') }}</span>
@@ -443,7 +443,7 @@
 
                         <div class="pt-1 flex justify-end">
                             <Link
-                                href="/portal/inventory/receive"
+                                href="/portal/purchases/create"
                                 class="w-full text-center py-2 px-3 rounded-xl bg-[#0869E2]/10 text-[#0869E2] hover:bg-[#0869E2]/20 text-xs font-bold transition inline-flex items-center justify-center gap-1.5"
                             >
                                 <span>{{ $t('Open Stock Intake Portal') }}</span>
@@ -482,7 +482,7 @@
                             </Link>
 
                             <Link
-                                href="/portal/inventory/receive"
+                                href="/portal/purchases/create"
                                 class="p-3 rounded-xl bg-[#f5f3f0] hover:bg-[#0869E2] hover:text-white text-stone-800 flex flex-col items-center justify-center gap-1.5 transition text-center group shadow-2xs"
                             >
                                 <svg class="w-5 h-5 shrink-0 text-[#0869E2] group-hover:text-white transition" fill="none" viewBox="0 0 24 24" stroke="currentColor">

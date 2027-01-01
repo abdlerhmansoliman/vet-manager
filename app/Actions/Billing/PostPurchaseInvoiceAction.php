@@ -9,6 +9,7 @@ use App\DTOs\Inventory\ReceiveStockDTO;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\PurchaseInvoiceStatus;
+use App\Enums\StockSourceType;
 use App\Models\InventoryProduct;
 use App\Models\PurchaseInvoice;
 use App\Models\User;
@@ -76,6 +77,8 @@ class PostPurchaseInvoiceAction
                         containersCount: (int) $item->containers_count,
                         baseQuantityPerContainer: (string) $item->base_quantity_per_container,
                         operationId: (string) $locked->id,
+                        sourceType: StockSourceType::PurchaseInvoice,
+                        reason: __('Purchase Invoice :number', ['number' => $locked->invoice_number]),
                     ),
                     $actor,
                 );

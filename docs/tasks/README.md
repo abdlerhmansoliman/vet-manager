@@ -5,6 +5,7 @@
 
 | Task | Trello Card | Status | Backend Branch / PR | Mobile Branch / Part | Documentation |
 | :--- | :--- | :--- | :--- | :--- | :--- |
+| **Stock Adjustments & Source Traceability (`qty_adjust`)** | — | Completed (Verified) | `feat/qty-adjustments` | `feat/qty-adjustments` | [qty-adjustments.md](./qty-adjustments.md) |
 | **Purchase Returns (Invoice-Linked & Standalone)** | — | Completed (Verified) | `feat/purchase-returns` | `feat/purchase-returns` | [purchase-returns.md](./purchase-returns.md) |
 | **Grouped Unbilled Doses & Care Tasks** | — | Completed (Verified) | `feat/grouped-unbilled-invoice-items` | `feat/grouped-unbilled-invoice-items` (`Part 25`) | [grouped-unbilled-invoice-items.md](./grouped-unbilled-invoice-items.md) |
 | **Direct Pharmacy Sales (Walk-in / OTC)** | — | Merged (`PR #26`) | `feat/pharmacy-direct-sales` | `main` (`Part 24`) | [pharmacy-direct-sales.md](./pharmacy-direct-sales.md) |

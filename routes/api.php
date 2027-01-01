@@ -30,6 +30,7 @@ use App\Http\Controllers\Api\V1\Inventory\InventoryReceiveController;
 use App\Http\Controllers\Api\V1\Inventory\InventoryStockController;
 use App\Http\Controllers\Api\V1\Inventory\InventoryWasteController;
 use App\Http\Controllers\Api\V1\Inventory\ProductController;
+use App\Http\Controllers\Api\V1\Inventory\QtyAdjustmentController;
 use App\Http\Controllers\Api\V1\Media\MediaController;
 use App\Http\Controllers\Api\V1\Medications\MedicationOrderController;
 use App\Http\Controllers\Api\V1\Medications\ScheduledDoseController;
@@ -268,6 +269,8 @@ Route::middleware('tenant')->group(function (): void {
             Route::get('/inventory/products/{product}/stock', InventoryStockController::class);
             Route::get('/inventory/movements', InventoryMovementsController::class);
             Route::post('/inventory/receive', InventoryReceiveController::class);
+            Route::get('/qty-adjustments', [QtyAdjustmentController::class, 'index']);
+            Route::post('/qty-adjustments', [QtyAdjustmentController::class, 'store']);
 
             // State-Modifying Inventory Movements (Protected by Idempotency Key)
             Route::middleware('idempotent')->group(function (): void {

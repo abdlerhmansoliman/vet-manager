@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Inventory;
 
 use App\Enums\StockMovementType;
+use App\Enums\StockSourceType;
 use App\Models\InventoryMovementLedger;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
@@ -45,6 +46,13 @@ class ListInventoryMovementsAction
             }
         }
 
+        if (! empty($filters['source_type'])) {
+            $source = StockSourceType::tryFrom((string) $filters['source_type']);
+            if ($source !== null) {
+                $query->where('source_type', $source->value);
+            }
+        }
+
         if (! empty($filters['date_from'])) {
             $query->whereDate('created_at', '>=', (string) $filters['date_from']);
         }
@@ -79,9 +87,21 @@ class ListInventoryMovementsAction
         $unit = $ledger->product?->base_unit;
         $unitValue = is_object($unit) ? $unit->value : (string) ($unit ?? '');
 
+        $sourceType = $ledger->source_type instanceof StockSourceType
+            ? $ledger->source_type->value
+            : ($ledger->source_type ?: match ($type) {
+                StockMovementType::Dispense => StockSourceType::SalesInvoice->value,
+                StockMovementType::DoseAdministration => StockSourceType::DoseAdministration->value,
+                StockMovementType::WastageDiscard => StockSourceType::ManualWaste->value,
+                StockMovementType::PurchaseReturn => StockSourceType::PurchaseReturn->value,
+                StockMovementType::AuditAdjustment => StockSourceType::QtyAdjust->value,
+                default => null,
+            });
+
         return [
             'id' => $ledger->id,
             'movement_type' => $type?->value ?? (string) $ledger->movement_type,
+            'source_type' => $sourceType,
             'is_deduction' => $type?->isDeduction() ?? false,
             'quantity' => (string) $ledger->quantity,
             'balance_after' => (string) $ledger->balance_after,

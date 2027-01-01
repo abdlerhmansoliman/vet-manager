@@ -237,6 +237,9 @@
                                 {{ b.batch_number }}
                                 <span v-if="b.expiration_date"> — {{ b.expiration_date }}</span>
                                 <span v-if="b.is_expired" class="text-rose-600 font-bold"> ({{ $t('Expired') }})</span>
+                                <span class="ms-1 px-1.5 py-0.5 rounded bg-stone-100 text-stone-600 font-sans text-[10px] font-semibold">
+                                    {{ b.source_type === 'purchase_invoice' ? $t('Purchase Invoice') : $t('Stock Adjustment') }}
+                                </span>
                             </div>
                         </button>
                     </div>

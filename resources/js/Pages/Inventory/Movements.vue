@@ -19,10 +19,10 @@
 
                 <div class="flex items-center gap-2 flex-wrap">
                     <Link
-                        href="/portal/inventory/receive"
+                        href="/portal/qty-adjustments/create"
                         class="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-xs transition"
                     >
-                        {{ $t('Stock Intake') }}
+                        + {{ $t('Stock Adjustment') }}
                     </Link>
                     <Link
                         href="/portal/inventory/waste"
@@ -62,8 +62,11 @@
                 </div>
 
                 <div>
-                    <label class="block text-[11px] font-bold text-stone-500 uppercase mb-1">{{ $t('From Date') }}</label>
-                    <input v-model="dateFrom" type="date" class="w-full rounded-xl border border-stone-200 px-3 py-2 text-xs text-stone-900 focus:border-emerald-500 focus:ring-emerald-500" />
+                    <label class="block text-[11px] font-bold text-stone-500 uppercase mb-1">{{ $t('Source') }}</label>
+                    <select v-model="sourceType" class="w-full rounded-xl border border-stone-200 px-3 py-2 text-xs text-stone-900 focus:border-emerald-500 focus:ring-emerald-500">
+                        <option value="">{{ $t('All Sources') }}</option>
+                        <option v-for="s in sourceTypes" :key="s" :value="s">{{ sourceLabel(s) }}</option>
+                    </select>
                 </div>
 
                 <div class="flex items-center gap-2">
@@ -91,9 +94,14 @@
                     <span class="font-mono text-stone-600 whitespace-nowrap">{{ item.created_at_formatted || '—' }}</span>
                 </template>
                 <template #cell-movement_type="{ row: item }">
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border whitespace-nowrap" :class="typeBadgeClass(item.movement_type)">
-                        {{ typeLabel(item.movement_type) }}
-                    </span>
+                    <div class="flex flex-col items-start gap-1">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border whitespace-nowrap" :class="typeBadgeClass(item.movement_type)">
+                            {{ typeLabel(item.movement_type) }}
+                        </span>
+                        <span v-if="item.source_type" class="text-[10px] font-semibold text-stone-500">
+                            {{ sourceLabel(item.source_type) }}
+                        </span>
+                    </div>
                 </template>
                 <template #cell-product="{ row: item }">
                     <div class="font-bold text-stone-900">{{ item.product?.name || '—' }}</div>
@@ -149,11 +157,16 @@ const props = defineProps({
         type: Array,
         default: () => [],
     },
+    sourceTypes: {
+        type: Array,
+        default: () => [],
+    },
     filters: {
         type: Object,
         default: () => ({
             product_id: '',
             movement_type: '',
+            source_type: '',
             search: '',
             date_from: '',
             date_to: '',
@@ -174,6 +187,7 @@ const movementColumns = computed(() => [
 
 const productId = ref(props.filters.product_id || '');
 const movementType = ref(props.filters.movement_type || '');
+const sourceType = ref(props.filters.source_type || '');
 const search = ref(props.filters.search || '');
 const dateFrom = ref(props.filters.date_from || '');
 const dateTo = ref(props.filters.date_to || '');
@@ -184,6 +198,7 @@ const applyFilters = (extra = {}) => {
         {
             product_id: productId.value || undefined,
             movement_type: movementType.value || undefined,
+            source_type: sourceType.value || undefined,
             search: search.value || undefined,
             date_from: dateFrom.value || undefined,
             date_to: dateTo.value || undefined,
@@ -201,10 +216,23 @@ const handleSort = ({ key, dir }) => {
 const clearFilters = () => {
     productId.value = '';
     movementType.value = '';
+    sourceType.value = '';
     search.value = '';
     dateFrom.value = '';
     dateTo.value = '';
     router.get('/portal/inventory/movements', {}, { preserveState: true, replace: true });
+};
+
+const sourceLabel = (source) => {
+    const map = {
+        purchase_invoice: trans('Purchase Invoice'),
+        qty_adjust: trans('Stock Adjustment'),
+        purchase_return: trans('Purchase Return'),
+        sales_invoice: trans('Sales Invoice'),
+        dose_administration: trans('Dose Administered'),
+        manual_waste: trans('Manual Waste'),
+    };
+    return map[source] || source;
 };
 
 const typeLabel = (type) => {

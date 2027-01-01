@@ -1331,3 +1331,13 @@ All write operations (`POST`, `PUT`, `DELETE`, `post`, `payments`) require `bill
 - `POST /api/v1/purchase-returns/{invoiceReturn}/post` — Post a `draft` purchase return, deduct sealed containers from each specified batch (`StockMovementType::PurchaseReturn`), apply automatic credit offset to `purchase_invoices` (if `invoice_linked`), update `return_status` (`partial|full`), and record optional immediate refund (`payment_mode`: `unpaid|partial|paid`) in `payments` (`direction: 'in'`).
 - `POST /api/v1/purchase-returns/{invoiceReturn}/payments` — Record a subsequent supplier refund payment (`direction: 'in'`) against `refundable_amount - paid_amount`.
 - **Web Portal Inertia Routes:** `/portal/purchase-returns`, `/portal/purchase-returns/create`, `/portal/purchase-returns/{invoiceReturn}`, `/portal/purchase-returns/{invoiceReturn}/edit`.
+
+---
+
+## Stock Adjustments Endpoints (`qty_adjust`, Online-Only)
+
+All write operations (`POST`) require `inventory.edit_batches` or `billing.manage` permission; authenticated clinic staff can read (`GET`).
+
+- `GET /api/v1/qty-adjustments` (`?search=`, `?product_id=`, `?adjustment_type=opening_stock|increase|decrease`) — List stock adjustments ordered by `created_at` desc.
+- `POST /api/v1/qty-adjustments` — Record an `opening_stock`, `increase`, or `decrease` stock adjustment with mandatory `reason`, tagging `inventory_batches.source_type = 'qty_adjust'` and `inventory_movement_ledger.source_type = 'qty_adjust'` (`StockMovementType::AuditAdjustment`).
+- **Web Portal Inertia Routes:** `/portal/qty-adjustments`, `/portal/qty-adjustments/create`.

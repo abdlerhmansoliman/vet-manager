@@ -56,6 +56,9 @@ class GetReturnableBatchesAction
                     ? $product->base_unit->value
                     : $product?->base_unit,
                 'batch_number' => $batch->batch_number,
+                'source_type' => $batch->source_type instanceof \BackedEnum
+                    ? $batch->source_type->value
+                    : (string) ($batch->source_type ?: 'qty_adjust'),
                 'expiration_date' => $batch->expiration_date?->format('Y-m-d'),
                 'is_expired' => $batch->expiration_date !== null && $batch->expiration_date->lt($today),
                 'sealed_containers_count' => (int) ($sealedCounts->get($batch->id) ?? 0),
