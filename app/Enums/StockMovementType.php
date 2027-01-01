@@ -12,9 +12,11 @@ enum StockMovementType: string
     case WastageDiscard = 'wastage_discard';
     case AuditAdjustment = 'audit_adjustment';
     case Transfer = 'transfer';
+    case PurchaseReturn = 'purchase_return';
+    case SalesReturn = 'sales_return';
 
     public function isDeduction(): bool
     {
-        return in_array($this, [self::Dispense, self::DoseAdministration, self::WastageDiscard], true);
+        return in_array($this, [self::Dispense, self::DoseAdministration, self::WastageDiscard, self::PurchaseReturn], true);
     }
 }

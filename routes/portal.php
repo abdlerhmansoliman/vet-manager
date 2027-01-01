@@ -15,6 +15,7 @@ use App\Http\Controllers\Portal\NotificationController;
 use App\Http\Controllers\Portal\PatientController;
 use App\Http\Controllers\Portal\PdfController;
 use App\Http\Controllers\Portal\PurchaseInvoiceController;
+use App\Http\Controllers\Portal\PurchaseReturnController;
 use App\Http\Controllers\Portal\ReproductiveController;
 use App\Http\Controllers\Portal\RoleController;
 use App\Http\Controllers\Portal\SalesInvoiceController;
@@ -191,6 +192,17 @@ Route::middleware(['auth:web', 'tenant'])->group(function (): void {
     Route::delete('/purchases/{purchaseInvoice}', [PurchaseInvoiceController::class, 'destroy'])->name('portal.purchases.destroy');
     Route::post('/purchases/{purchaseInvoice}/post', [PurchaseInvoiceController::class, 'post'])->name('portal.purchases.post');
     Route::post('/purchases/{purchaseInvoice}/payments', [PurchaseInvoiceController::class, 'storePayment'])->name('portal.purchases.payments.store');
+
+    Route::get('/purchase-returns', [PurchaseReturnController::class, 'index'])->name('portal.purchase-returns.index');
+    Route::get('/purchase-returns/create', [PurchaseReturnController::class, 'create'])->name('portal.purchase-returns.create');
+    Route::get('/purchase-returns/invoices/{purchaseInvoice}/returnable-items', [PurchaseReturnController::class, 'returnableInvoiceItems'])->name('portal.purchase-returns.returnable-items');
+    Route::post('/purchase-returns', [PurchaseReturnController::class, 'store'])->name('portal.purchase-returns.store');
+    Route::get('/purchase-returns/{invoiceReturn}', [PurchaseReturnController::class, 'show'])->name('portal.purchase-returns.show');
+    Route::get('/purchase-returns/{invoiceReturn}/edit', [PurchaseReturnController::class, 'edit'])->name('portal.purchase-returns.edit');
+    Route::put('/purchase-returns/{invoiceReturn}', [PurchaseReturnController::class, 'update'])->name('portal.purchase-returns.update');
+    Route::delete('/purchase-returns/{invoiceReturn}', [PurchaseReturnController::class, 'destroy'])->name('portal.purchase-returns.destroy');
+    Route::post('/purchase-returns/{invoiceReturn}/post', [PurchaseReturnController::class, 'post'])->name('portal.purchase-returns.post');
+    Route::post('/purchase-returns/{invoiceReturn}/payments', [PurchaseReturnController::class, 'storePayment'])->name('portal.purchase-returns.payments.store');
 
     Route::get('/sales', [SalesInvoiceController::class, 'index'])->name('portal.sales.index');
     Route::get('/sales/create', [SalesInvoiceController::class, 'create'])->name('portal.sales.create');

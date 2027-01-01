@@ -40,6 +40,7 @@ class PurchaseInvoiceController extends Controller
         $search = trim((string) $request->input('search', ''));
         $supplierId = trim((string) $request->input('supplier_id', ''));
         $status = trim((string) $request->input('status', ''));
+        $returnStatus = trim((string) $request->input('return_status', ''));
         $paymentStatus = trim((string) $request->input('payment_status', ''));
 
         $allowedSorts = ['invoice_number', 'invoice_date', 'total_amount', 'paid_amount', 'status', 'payment_status', 'created_at'];
@@ -61,6 +62,7 @@ class PurchaseInvoiceController extends Controller
             })
             ->when($supplierId !== '', fn ($q) => $q->where('supplier_id', $supplierId))
             ->when($status !== '', fn ($q) => $q->where('status', $status))
+            ->when($returnStatus !== '', fn ($q) => $q->where('return_status', $returnStatus))
             ->when($paymentStatus !== '', fn ($q) => $q->where('payment_status', $paymentStatus))
             ->orderBy($sortBy, $sortDir)
             ->orderByDesc('created_at')
@@ -71,13 +73,14 @@ class PurchaseInvoiceController extends Controller
             ->toBase()
             ->whereNull('deleted_at')
             ->where('status', PurchaseInvoiceStatus::Posted->value)
-            ->selectRaw('COALESCE(SUM(total_amount), 0) as total_sum')
+            ->selectRaw('COALESCE(SUM(GREATEST(0, total_amount - returned_amount)), 0) as total_sum')
             ->selectRaw('COALESCE(SUM(paid_amount), 0) as paid_sum')
+            ->selectRaw('COALESCE(SUM(GREATEST(0, total_amount - returned_amount - paid_amount)), 0) as unpaid_sum')
             ->first();
 
         $totalSum = number_format((float) ($postedTotals->total_sum ?? 0), 2, '.', '');
         $paidSum = number_format((float) ($postedTotals->paid_sum ?? 0), 2, '.', '');
-        $unpaidSum = number_format(max(0, (float) $totalSum - (float) $paidSum), 2, '.', '');
+        $unpaidSum = number_format((float) ($postedTotals->unpaid_sum ?? 0), 2, '.', '');
 
         return Inertia::render('Purchases/Index', [
             'invoices' => PurchaseInvoiceTransformer::items(collect($paginator->items())),
@@ -98,6 +101,7 @@ class PurchaseInvoiceController extends Controller
                 'search' => $search,
                 'supplier_id' => $supplierId,
                 'status' => $status,
+                'return_status' => $returnStatus,
                 'payment_status' => $paymentStatus,
                 'sort_by' => $sortBy,
                 'sort_dir' => $sortDir,
@@ -138,6 +142,7 @@ class PurchaseInvoiceController extends Controller
             'items.product',
             'items.tax',
             'payments.recordedBy',
+            'returns' => fn ($q) => $q->orderByDesc('return_date')->orderByDesc('created_at'),
             'createdBy',
             'postedBy',
         ]);

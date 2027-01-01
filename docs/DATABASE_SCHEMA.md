@@ -1103,3 +1103,15 @@ When a clinic subscribes, the `CreateTenantDatabaseAction` executes:
 - `payments` (`2026_12_28_120000`, Polymorphic via `HasPayments` trait + `morphMap` `'purchase_invoice'`):
   - `id` (UUID PK), `payable_type` (`VARCHAR(64)`), `payable_id` (`CHAR(36)`), `direction` (`VARCHAR(8)`: `in|out`), `amount` (`DECIMAL(12,4)`, `CHECK > 0`), `payment_date` (`DATE`), `payment_method` (`VARCHAR(24)`: `cash|bank_transfer|card|check`), `reference_number` (`VARCHAR(100)`, nullable), `notes` (`TEXT`, nullable), `recorded_by_user_id` (FK `users` `restrictOnDelete`), `timestamps`.
   - Composite indexes: `idx_payments_payable (payable_type, payable_id)` and `idx_payments_date_direction (payment_date, direction)`.
+
+---
+
+## Invoice Returns Tables (`2027_01_02_100000`, Tenant DB)
+
+- `purchase_invoices` additions:
+  - `return_status` (`VARCHAR(16)`: `none|partial|full`, default `'none'`, indexed)
+  - `returned_amount` (`DECIMAL(12,4)`, default `'0.0000'`, `CHECK >= 0`)
+- `invoice_returns` (unified table for `purchase` and future `sales` returns; polymorphic `payments` via `'invoice_return'`):
+  - `id` (UUID PK), `return_number` (`VARCHAR(64)`, unique `PRET-YYYY-NNNN` / `SRET-YYYY-NNNN`), `return_type` (`VARCHAR(16)`: `purchase|sales`, indexed), `return_mode` (`VARCHAR(24)`: `invoice_linked|standalone`, indexed), `purchase_invoice_id` (nullable FK `purchase_invoices` `restrictOnDelete`), `sales_invoice_id` (nullable FK `sales_invoices` `restrictOnDelete`), `supplier_id` (nullable FK `suppliers` `restrictOnDelete`), `client_id` (nullable FK `clients` `restrictOnDelete`), `customer_name` (`VARCHAR(191)`, nullable), `customer_phone` (`VARCHAR(64)`, nullable), `return_date` (`DATE`), `status` (`VARCHAR(16)`: `draft|posted`, indexed), `subtotal`, `discount_id` (nullable FK `discounts`), `discount_type`, `discount_value`, `discount_amount`, `tax_amount`, `total_amount`, `credit_applied_amount`, `refundable_amount`, `paid_amount` (`DECIMAL(12,4)`, `CHECK >= 0`), `payment_status` (`VARCHAR(16)`: `unpaid|partial|paid`), `reason`, `notes`, `created_by_user_id`, `posted_by_user_id`, `posted_at`, `timestamps`, `softDeletes`.
+- `invoice_return_items`:
+  - `id` (UUID PK), `invoice_return_id` (FK `invoice_returns` `cascadeOnDelete`), `purchase_invoice_item_id` (nullable FK `purchase_invoice_items` `restrictOnDelete`), `sales_invoice_item_id` (nullable FK `sales_invoice_items` `restrictOnDelete`), `product_id` (nullable FK `inventory_products` `restrictOnDelete`), `inventory_batch_id` (nullable FK `inventory_batches` `restrictOnDelete`), `batch_number`, `expiration_date`, `description`, `containers_count` (`INT UNSIGNED`, nullable, `CHECK > 0`), `quantity` (`DECIMAL(12,4)`, `CHECK > 0`), `base_quantity_per_container`, `unit_price`, `discount_amount`, `tax_id`, `tax_name`, `tax_type`, `tax_rate`, `tax_amount`, `line_subtotal`, `line_total`, `affects_inventory` (`BOOLEAN`), `timestamps`.

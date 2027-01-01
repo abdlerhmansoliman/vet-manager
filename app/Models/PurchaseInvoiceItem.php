@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class PurchaseInvoiceItem extends Model
 {
@@ -76,5 +77,10 @@ class PurchaseInvoiceItem extends Model
     public function inventoryBatch(): BelongsTo
     {
         return $this->belongsTo(InventoryBatch::class, 'inventory_batch_id');
+    }
+
+    public function returnItems(): HasMany
+    {
+        return $this->hasMany(InvoiceReturnItem::class, 'purchase_invoice_item_id');
     }
 }

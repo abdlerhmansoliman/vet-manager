@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Transformers;
 
+use App\Enums\InvoiceReturnStatus;
+use App\Models\InvoiceReturn;
 use App\Models\PurchaseInvoice;
 use Illuminate\Support\Collection;
 
@@ -23,6 +25,9 @@ class PurchaseInvoiceTransformer
             'invoice_date' => $invoice->invoice_date?->format('Y-m-d'),
             'due_date' => $invoice->due_date?->format('Y-m-d'),
             'status' => is_object($invoice->status) ? $invoice->status->value : (string) $invoice->status,
+            'return_status' => $invoice->return_status instanceof \BackedEnum
+                ? $invoice->return_status->value
+                : (string) ($invoice->return_status ?: InvoiceReturnStatus::None->value),
             'subtotal' => number_format((float) $invoice->subtotal, 2, '.', ''),
             'discount_id' => $invoice->discount_id ? (string) $invoice->discount_id : null,
             'discount_type' => $invoice->discount_type
@@ -32,6 +37,8 @@ class PurchaseInvoiceTransformer
             'discount_amount' => number_format((float) $invoice->discount_amount, 2, '.', ''),
             'tax_amount' => number_format((float) $invoice->tax_amount, 2, '.', ''),
             'total_amount' => number_format((float) $invoice->total_amount, 2, '.', ''),
+            'returned_amount' => number_format((float) ($invoice->returned_amount ?? 0), 2, '.', ''),
+            'net_total_amount' => number_format((float) $invoice->netTotalAmount(), 2, '.', ''),
             'paid_amount' => number_format((float) $invoice->paid_amount, 2, '.', ''),
             'remaining_amount' => number_format((float) $invoice->remainingAmount(), 2, '.', ''),
             'payment_status' => is_object($invoice->payment_status)
@@ -52,6 +59,18 @@ class PurchaseInvoiceTransformer
                 : [];
             $payload['payments'] = $invoice->relationLoaded('payments')
                 ? PaymentTransformer::items($invoice->payments)
+                : [];
+            $payload['returns'] = $invoice->relationLoaded('returns')
+                ? $invoice->returns->map(fn (InvoiceReturn $r): array => [
+                    'id' => (string) $r->id,
+                    'return_number' => $r->return_number,
+                    'return_date' => $r->return_date?->format('Y-m-d'),
+                    'status' => is_object($r->status) ? $r->status->value : (string) $r->status,
+                    'total_amount' => number_format((float) $r->total_amount, 2, '.', ''),
+                    'credit_applied_amount' => number_format((float) $r->credit_applied_amount, 2, '.', ''),
+                    'refundable_amount' => number_format((float) $r->refundable_amount, 2, '.', ''),
+                    'payment_status' => is_object($r->payment_status) ? $r->payment_status->value : (string) $r->payment_status,
+                ])->values()->all()
                 : [];
         }
 

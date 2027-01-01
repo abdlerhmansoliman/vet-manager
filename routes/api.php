@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\Auth\UpdateLocaleController;
 use App\Http\Controllers\Api\V1\Auth\VerifyPinController;
 use App\Http\Controllers\Api\V1\Billing\DiscountController;
 use App\Http\Controllers\Api\V1\Billing\PurchaseInvoiceController;
+use App\Http\Controllers\Api\V1\Billing\PurchaseReturnController;
 use App\Http\Controllers\Api\V1\Billing\SalesInvoiceController;
 use App\Http\Controllers\Api\V1\Billing\SupplierController;
 use App\Http\Controllers\Api\V1\Billing\TaxController;
@@ -236,6 +237,16 @@ Route::middleware('tenant')->group(function (): void {
             Route::delete('/purchases/{purchaseInvoice}', [PurchaseInvoiceController::class, 'destroy']);
             Route::post('/purchases/{purchaseInvoice}/post', [PurchaseInvoiceController::class, 'post']);
             Route::post('/purchases/{purchaseInvoice}/payments', [PurchaseInvoiceController::class, 'storePayment']);
+
+            Route::get('/purchase-returns', [PurchaseReturnController::class, 'index']);
+            Route::get('/purchase-returns/batches', [PurchaseReturnController::class, 'returnableBatches']);
+            Route::get('/purchase-returns/invoices/{purchaseInvoice}/returnable-items', [PurchaseReturnController::class, 'returnableInvoiceItems']);
+            Route::post('/purchase-returns', [PurchaseReturnController::class, 'store']);
+            Route::get('/purchase-returns/{invoiceReturn}', [PurchaseReturnController::class, 'show']);
+            Route::put('/purchase-returns/{invoiceReturn}', [PurchaseReturnController::class, 'update']);
+            Route::delete('/purchase-returns/{invoiceReturn}', [PurchaseReturnController::class, 'destroy']);
+            Route::post('/purchase-returns/{invoiceReturn}/post', [PurchaseReturnController::class, 'post']);
+            Route::post('/purchase-returns/{invoiceReturn}/payments', [PurchaseReturnController::class, 'storePayment']);
 
             Route::get('/sales', [SalesInvoiceController::class, 'index']);
             Route::get('/sales/unbilled-cases', [SalesInvoiceController::class, 'unbilledCases']);

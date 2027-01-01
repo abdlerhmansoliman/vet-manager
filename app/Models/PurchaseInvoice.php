@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\DiscountType;
+use App\Enums\InvoiceReturnStatus;
 use App\Enums\PaymentDirection;
 use App\Enums\PaymentStatus;
 use App\Enums\PurchaseInvoiceStatus;
@@ -35,6 +36,7 @@ class PurchaseInvoice extends Model
         'invoice_date',
         'due_date',
         'status',
+        'return_status',
         'subtotal',
         'discount_id',
         'discount_type',
@@ -42,6 +44,7 @@ class PurchaseInvoice extends Model
         'discount_amount',
         'tax_amount',
         'total_amount',
+        'returned_amount',
         'paid_amount',
         'payment_status',
         'notes',
@@ -59,12 +62,14 @@ class PurchaseInvoice extends Model
             'invoice_date' => 'date',
             'due_date' => 'date',
             'status' => PurchaseInvoiceStatus::class,
+            'return_status' => InvoiceReturnStatus::class,
             'discount_type' => DiscountType::class,
             'subtotal' => 'string',
             'discount_value' => 'string',
             'discount_amount' => 'string',
             'tax_amount' => 'string',
             'total_amount' => 'string',
+            'returned_amount' => 'string',
             'paid_amount' => 'string',
             'payment_status' => PaymentStatus::class,
             'posted_at' => 'datetime',
@@ -94,6 +99,38 @@ class PurchaseInvoice extends Model
     public function postedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'posted_by_user_id');
+    }
+
+    public function returns(): HasMany
+    {
+        return $this->hasMany(InvoiceReturn::class, 'purchase_invoice_id');
+    }
+
+    public function netTotalAmount(): string
+    {
+        $net = bcsub((string) $this->total_amount, (string) ($this->returned_amount ?? '0.0000'), 4);
+
+        return bccomp($net, '0.0000', 4) > 0 ? $net : '0.0000';
+    }
+
+    public function remainingAmount(): string
+    {
+        $remaining = bcsub($this->netTotalAmount(), (string) $this->paid_amount, 4);
+
+        return bccomp($remaining, '0.0000', 4) > 0 ? $remaining : '0.0000';
+    }
+
+    public function syncPaymentTotals(string $addedAmount): void
+    {
+        $newPaid = bcadd((string) $this->paid_amount, $addedAmount, 4);
+        $newStatus = bccomp($newPaid, $this->netTotalAmount(), 4) >= 0
+            ? PaymentStatus::Paid
+            : PaymentStatus::Partial;
+
+        $this->update([
+            'paid_amount' => $newPaid,
+            'payment_status' => $newStatus,
+        ]);
     }
 
     public function paymentDirection(): PaymentDirection

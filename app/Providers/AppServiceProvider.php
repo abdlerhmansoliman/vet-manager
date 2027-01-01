@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Models\ClinicalCareTask;
 use App\Models\DoseAdministration;
+use App\Models\InvoiceReturn;
 use App\Models\PurchaseInvoice;
 use App\Models\SalesInvoice;
 use App\Models\User;
@@ -36,6 +37,7 @@ class AppServiceProvider extends ServiceProvider
         Relation::morphMap([
             'purchase_invoice' => PurchaseInvoice::class,
             'sales_invoice' => SalesInvoice::class,
+            'invoice_return' => InvoiceReturn::class,
             'dose_administration' => DoseAdministration::class,
             'care_task' => ClinicalCareTask::class,
         ]);
