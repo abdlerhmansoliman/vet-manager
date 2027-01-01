@@ -213,18 +213,18 @@ class BatchDeductionAndDoseAdministrationTest extends TestCase
             ->postJson('/api/v1/inventory/receive', [
                 'product_id' => $productId,
                 'batch_number' => 'BATCH-A-EARLY',
-                'expiration_date' => '2027-01-01',
+                'expiration_date' => now()->addMonths(6)->toDateString(),
                 'containers_count' => 1,
                 'base_quantity_per_container' => '3.0000',
             ])->assertStatus(201);
 
-        // Batch B: Expiring later (2027-12-31), 10.0000 ml
+        // Batch B: Expiring later, 10.0000 ml
         $this->withHeader('X-Tenant-ID', 'alphavet')
             ->withHeader('Authorization', "Bearer {$this->token}")
             ->postJson('/api/v1/inventory/receive', [
                 'product_id' => $productId,
                 'batch_number' => 'BATCH-B-LATER',
-                'expiration_date' => '2027-12-31',
+                'expiration_date' => now()->addYears(2)->toDateString(),
                 'containers_count' => 1,
                 'base_quantity_per_container' => '10.0000',
             ])->assertStatus(201);
@@ -313,7 +313,7 @@ class BatchDeductionAndDoseAdministrationTest extends TestCase
             ->postJson('/api/v1/inventory/receive', [
                 'product_id' => $productId,
                 'batch_number' => 'BUP-BATCH-1',
-                'expiration_date' => '2027-10-10',
+                'expiration_date' => now()->addMonths(10)->toDateString(),
                 'containers_count' => 1,
                 'base_quantity_per_container' => '10.0000',
             ])->assertStatus(201);

@@ -115,7 +115,7 @@ class FractionalInventoryTest extends TestCase
             ->postJson('/api/v1/inventory/receive', [
                 'product_id' => $productId,
                 'batch_number' => 'KET-LOT-01',
-                'expiration_date' => '2027-06-30',
+                'expiration_date' => now()->addMonths(6)->toDateString(),
                 'containers_count' => 2,
                 'base_quantity_per_container' => '50.0000',
             ])->assertStatus(201);
@@ -187,24 +187,24 @@ class FractionalInventoryTest extends TestCase
 
         $productId = $productResponse->json('data.id');
 
-        // Receive Later Expiring Batch (2029-01-01)
+        // Receive Later Expiring Batch
         $this->withHeader('X-Tenant-ID', 'alphavet')
             ->withHeader('Authorization', "Bearer {$this->token}")
             ->postJson('/api/v1/inventory/receive', [
                 'product_id' => $productId,
                 'batch_number' => 'LATER-2029',
-                'expiration_date' => '2029-01-01',
+                'expiration_date' => now()->addYears(2)->toDateString(),
                 'containers_count' => 1,
                 'base_quantity_per_container' => '20.0000',
             ])->assertStatus(201);
 
-        // Receive Earlier Expiring Batch (2027-01-01)
+        // Receive Earlier Expiring Batch
         $this->withHeader('X-Tenant-ID', 'alphavet')
             ->withHeader('Authorization', "Bearer {$this->token}")
             ->postJson('/api/v1/inventory/receive', [
                 'product_id' => $productId,
                 'batch_number' => 'SOONER-2027',
-                'expiration_date' => '2027-01-01',
+                'expiration_date' => now()->addMonths(6)->toDateString(),
                 'containers_count' => 1,
                 'base_quantity_per_container' => '20.0000',
             ])->assertStatus(201);
@@ -651,24 +651,24 @@ class FractionalInventoryTest extends TestCase
                 'controlled_schedule' => ControlledSubstanceSchedule::ScheduleIV->value,
             ])->json('data.id');
 
-        // Receive Batch 1: 1 vial x 1.2500 ml (Expires 2027-01-01)
+        // Receive Batch 1: 1 vial x 1.2500 ml
         $this->withHeader('X-Tenant-ID', 'alphavet')
             ->withHeader('Authorization', "Bearer {$this->token}")
             ->postJson('/api/v1/inventory/receive', [
                 'product_id' => $productId,
                 'batch_number' => 'LOT-V1',
-                'expiration_date' => '2027-01-01',
+                'expiration_date' => now()->addMonths(6)->toDateString(),
                 'containers_count' => 1,
                 'base_quantity_per_container' => '1.2500',
             ])->assertStatus(201);
 
-        // Receive Batch 2: 1 vial x 10.0000 ml (Expires 2028-01-01)
+        // Receive Batch 2: 1 vial x 10.0000 ml
         $this->withHeader('X-Tenant-ID', 'alphavet')
             ->withHeader('Authorization', "Bearer {$this->token}")
             ->postJson('/api/v1/inventory/receive', [
                 'product_id' => $productId,
                 'batch_number' => 'LOT-V2',
-                'expiration_date' => '2028-01-01',
+                'expiration_date' => now()->addYears(2)->toDateString(),
                 'containers_count' => 1,
                 'base_quantity_per_container' => '10.0000',
             ])->assertStatus(201);
