@@ -5,6 +5,7 @@
 
 | Task | Trello Card | Status | Backend Branch / PR | Mobile Branch / Part | Documentation |
 | :--- | :--- | :--- | :--- | :--- | :--- |
+| **Mobile Menu Tab (☰) & Clinic Services Management** | — | Completed (Verified) | — | `feat/clinic-medication-record` | [mobile-menu-tab-and-services.md](./mobile-menu-tab-and-services.md) |
 | **Clinic-Wide Medication Record (MAR) Sheet** | — | Completed (Verified) | `feat/clinic-medication-record` | `feat/clinic-medication-record` | [clinic-medication-record.md](./clinic-medication-record.md) |
 | **Client Attachments (Images & PDF)** | `#23` (`6b36a90f01c3b44056d8f4cf`) | Completed (Verified) | `feat/client-attachments` | `feat/client-attachments` | [client-attachments.md](./client-attachments.md) |
 | **Case Note / Handover Instructions (`cases.notes`)** | `#15` (`6b2e802d485df3e9428d5cf3`) | Completed (Verified) | `feat/client-attachments` | `feat/client-attachments` | [case-notes.md](./case-notes.md) |
