@@ -143,6 +143,24 @@
                         <p class="text-[11px] text-stone-500 mt-1">Entering a final diagnosis automatically archives it in the patient's permanent medical history.</p>
                     </div>
 
+                    <!-- Case Note / Handover Instructions -->
+                    <div>
+                        <label for="notes" class="block text-xs font-bold text-stone-700 uppercase tracking-wider">
+                            {{ $t('Case Note / Handover Instructions') }}
+                        </label>
+                        <textarea
+                            id="notes"
+                            v-model="form.notes"
+                            rows="3"
+                            maxlength="5000"
+                            :placeholder="$t('Add important instructions or context for doctors working on this case...')"
+                            class="mt-1.5 w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-xs sm:text-sm text-stone-900 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                        />
+                        <p v-if="form.errors.notes" class="mt-1 text-xs text-rose-600 font-medium">
+                            {{ form.errors.notes }}
+                        </p>
+                    </div>
+
                     <div class="pt-4 border-t border-stone-100 flex items-center justify-end space-x-3 rtl:space-x-reverse">
                         <Link :href="`/portal/cases/${cCase.id}`" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-stone-600 hover:bg-stone-100 transition">
                             Cancel
@@ -214,6 +232,7 @@ const form = useForm({
     assigned_veterinarian_ids: (currentCase.assigned_veterinarians || []).map((v) => v.id),
     provisional_diagnosis: currentCase.provisional_diagnosis || '',
     final_diagnosis: currentCase.final_diagnosis || '',
+    notes: currentCase.notes || '',
 });
 
 const submit = () => {

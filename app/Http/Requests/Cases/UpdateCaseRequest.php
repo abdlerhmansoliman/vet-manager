@@ -75,6 +75,7 @@ class UpdateCaseRequest extends FormRequest
             'priority' => ['required', new Enum(CasePriority::class)],
             'provisional_diagnosis' => ['nullable', 'string', 'max:2000'],
             'final_diagnosis' => ['nullable', 'string', 'max:2000'],
+            'notes' => ['nullable', 'string', 'max:5000'],
         ];
     }
 

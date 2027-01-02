@@ -21,6 +21,7 @@ final readonly class UpdateCaseDTO
         public CasePriority $priority,
         public ?string $provisionalDiagnosis = null,
         public ?string $finalDiagnosis = null,
+        public ?string $notes = null,
         public ?array $assignedVeterinarianIds = null,
     ) {}
 
@@ -45,6 +46,9 @@ final readonly class UpdateCaseDTO
             ? array_values(array_unique(array_map('strval', $data['assigned_veterinarian_ids'])))
             : null;
 
+        $notes = isset($data['notes']) ? trim((string) $data['notes']) : null;
+        $notes = $notes === '' ? null : $notes;
+
         return new self(
             primaryVeterinarianId: (string) $data['primary_veterinarian_id'],
             chiefComplaint: trim((string) $data['chief_complaint']),
@@ -53,6 +57,7 @@ final readonly class UpdateCaseDTO
             priority: $priority,
             provisionalDiagnosis: isset($data['provisional_diagnosis']) ? trim((string) $data['provisional_diagnosis']) : null,
             finalDiagnosis: isset($data['final_diagnosis']) ? trim((string) $data['final_diagnosis']) : null,
+            notes: $notes,
             assignedVeterinarianIds: $assignedIds,
         );
     }

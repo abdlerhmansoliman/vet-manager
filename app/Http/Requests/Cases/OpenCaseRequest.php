@@ -52,6 +52,7 @@ class OpenCaseRequest extends FormRequest
             'case_type' => ['nullable', new Enum(CaseType::class)],
             'priority' => ['nullable', new Enum(CasePriority::class)],
             'provisional_diagnosis' => ['nullable', 'string', 'max:2000'],
+            'notes' => ['nullable', 'string', 'max:5000'],
         ];
     }
 

@@ -877,7 +877,12 @@ Verifies and persists metadata after direct binary `PUT` to MinIO / Cloudflare R
   * Enforces `tenants.storage_used_bytes + actualSizeBytes <= tenants.storage_limit_bytes` for newly recorded objects; if exceeded, deletes the orphan object from storage and returns `422` (`file_url`).
   * Persists the relative key in `images.url`, increments `tenants.storage_used_bytes` only when `wasRecentlyCreated` is true (idempotent on retries), and invalidates the cached tenant metadata.
 - **Direct Upload & Progress Note Endpoints**: `POST /api/v1/cases/{case}/images`, `POST /api/v1/visits/{visit}/images`, `POST /api/v1/reproductive-visits/{reproductiveVisit}/images`, and `POST /api/v1/cases/{case}/progress-notes` (with `images[].file_size_bytes`) also enforce `storage_limit_bytes` and return `422` if the clinic quota would be exceeded.
+- **Client Attachments Endpoints**:
+  * `GET /api/v1/clients/{client}/attachments` — List all images and PDF documents attached to the client (`imageable_type = 'clients'`, `category = 'client_attachment'`).
+  * `POST /api/v1/clients/{client}/attachments` — Multipart upload (`file`: `required|file|mimes:jpg,jpeg,png,webp,pdf|max:20480`, `title`: `nullable|string|max:191`). Enforces `tenants.storage_limit_bytes` (`422` on quota exceeded or invalid file) and increments `tenants.storage_used_bytes`.
+  * `DELETE /api/v1/clients/{client}/attachments/{image}` — Deletes the attachment from object storage and MySQL and decrements `tenants.storage_used_bytes` (`404` if the image does not belong to `{client}`).
 - **Staff Plan Seat Limit**: `POST /api/v1/staff` and `PATCH /api/v1/staff/{user}/status` (re-activation) enforce the active subscription plan's `max_staff` limit on active staff (`is_active = true`) and return `422` (`staff` / `user`) when the seat limit is reached.
+- **Clinical Case Notes (`cases.notes`)**: `POST /api/v1/cases`, `PUT /api/v1/cases/{case}`, `ClinicalCaseTransformer`, `/api/v1/sync/push` (`clinical_case` create/update), and `/api/v1/sync/pull` (`cases`) support optional `notes` (`nullable|string|max:5000`) for handover instructions visible to all doctors working on the case.
 
 ### 6.3 Legacy / Planned Quota-Guarded Media Spec (`POST /api/v1/media/presign`)
 Validates tenant storage quotas before issuing an Amazon S3 / Cloudflare R2 presigned PUT URL.

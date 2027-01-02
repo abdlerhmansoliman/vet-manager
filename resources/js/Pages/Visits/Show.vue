@@ -345,6 +345,19 @@
                             </p>
                         </div>
 
+                        <!-- Case Note / Handover Instructions -->
+                        <div
+                            v-if="cCase.notes"
+                            class="p-3 rounded-xl bg-amber-50/80 border border-amber-300/80 space-y-1"
+                        >
+                            <span class="text-[10px] font-extrabold uppercase text-amber-900 tracking-wider block">
+                                {{ $t('Case Note / Handover Instructions') }}
+                            </span>
+                            <p class="text-xs text-stone-800 whitespace-pre-line leading-relaxed">
+                                {{ cCase.notes }}
+                            </p>
+                        </div>
+
                         <!-- Provisional & Confirmed Diagnoses -->
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                             <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200/70 flex flex-col">

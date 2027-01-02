@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Client extends Model
@@ -54,6 +55,14 @@ class Client extends Model
     public function activePatients(): HasMany
     {
         return $this->hasMany(Patient::class, 'client_id')->where('status', PatientStatus::Active);
+    }
+
+    /**
+     * Polymorphic attachments (images and PDF documents) attached to this client.
+     */
+    public function attachments(): MorphMany
+    {
+        return $this->morphMany(Image::class, 'imageable');
     }
 
     public function getPhoneAttribute(): ?string

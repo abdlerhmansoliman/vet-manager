@@ -847,6 +847,7 @@ class ProcessSyncMutationsJob implements ShouldQueue
                 'chief_complaint',
                 'provisional_diagnosis',
                 'final_diagnosis',
+                'notes',
                 'admitted_at',
                 'discharged_at',
             ];
@@ -996,6 +997,7 @@ class ProcessSyncMutationsJob implements ShouldQueue
                 'chief_complaint' => $payload['chief_complaint'] ?? 'Clinical examination',
                 'provisional_diagnosis' => $payload['provisional_diagnosis'] ?? null,
                 'final_diagnosis' => $payload['final_diagnosis'] ?? null,
+                'notes' => $payload['notes'] ?? null,
                 'is_placeholder' => $isPlaceholder,
                 'admitted_at' => $payload['admitted_at'] ?? $now,
                 'created_at' => $payload['created_at'] ?? $now,
@@ -1011,6 +1013,7 @@ class ProcessSyncMutationsJob implements ShouldQueue
                 'chief_complaint',
                 'provisional_diagnosis',
                 'final_diagnosis',
+                'notes',
                 'is_placeholder',
                 'admitted_at',
                 'updated_at',

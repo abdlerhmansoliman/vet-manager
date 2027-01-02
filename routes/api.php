@@ -123,6 +123,9 @@ Route::middleware('tenant')->group(function (): void {
             Route::get('/clients/{client}', [ClientController::class, 'show']);
             Route::put('/clients/{client}', [ClientController::class, 'update']);
             Route::delete('/clients/{client}', [ClientController::class, 'destroy']);
+            Route::get('/clients/{client}/attachments', [ClientController::class, 'attachments']);
+            Route::post('/clients/{client}/attachments', [ClientController::class, 'uploadAttachment']);
+            Route::delete('/clients/{client}/attachments/{image}', [ClientController::class, 'deleteAttachment']);
 
             // Sync Engine for Mobile Offline Persistence
             Route::get('/sync/pull', [SyncController::class, 'pull']);

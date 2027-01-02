@@ -1,120 +1,120 @@
 {
-  "_CareTaskActionModals-DZw0UmIT.js": {
-    "file": "assets/CareTaskActionModals-DZw0UmIT.js",
+  "_CareTaskActionModals-BAlvCzet.js": {
+    "file": "assets/CareTaskActionModals-BAlvCzet.js",
     "name": "CareTaskActionModals",
     "imports": [
       "resources/js/app.js",
       "_numericInput-BxMS04fl.js"
     ]
   },
-  "_CareTaskModal-fsPKTLnm.js": {
-    "file": "assets/CareTaskModal-fsPKTLnm.js",
+  "_CareTaskModal-Cql-aGK6.js": {
+    "file": "assets/CareTaskModal-Cql-aGK6.js",
     "name": "CareTaskModal",
     "imports": [
       "resources/js/app.js"
     ]
   },
-  "_ClinicLayout-BDwbHwp4.js": {
-    "file": "assets/ClinicLayout-BDwbHwp4.js",
+  "_ClinicLayout-C7efU2LO.js": {
+    "file": "assets/ClinicLayout-C7efU2LO.js",
     "name": "ClinicLayout",
     "imports": [
       "resources/js/app.js"
     ]
   },
-  "_DataTable-0AtSO4Ph.js": {
-    "file": "assets/DataTable-0AtSO4Ph.js",
+  "_DataTable-Bk7h3dmj.js": {
+    "file": "assets/DataTable-Bk7h3dmj.js",
     "name": "DataTable",
     "imports": [
       "resources/js/app.js"
     ]
   },
-  "_MedicalAlertBanner-CzISkxio.js": {
-    "file": "assets/MedicalAlertBanner-CzISkxio.js",
+  "_MedicalAlertBanner-gYZdHlEw.js": {
+    "file": "assets/MedicalAlertBanner-gYZdHlEw.js",
     "name": "MedicalAlertBanner",
     "imports": [
       "resources/js/app.js"
     ]
   },
-  "_PharmacySaleForm-B7N-9h0R.js": {
-    "file": "assets/PharmacySaleForm-B7N-9h0R.js",
+  "_PharmacySaleForm-DJEnIp3c.js": {
+    "file": "assets/PharmacySaleForm-DJEnIp3c.js",
     "name": "PharmacySaleForm",
     "imports": [
       "resources/js/app.js",
       "_numericInput-BxMS04fl.js",
-      "_SearchableSelect-ou5Z2cA3.js"
+      "_SearchableSelect-BWW_gDDs.js"
     ]
   },
-  "_ProductSelect-BSkE1bJr.js": {
-    "file": "assets/ProductSelect-BSkE1bJr.js",
+  "_ProductSelect-Dl1zLVMC.js": {
+    "file": "assets/ProductSelect-Dl1zLVMC.js",
     "name": "ProductSelect",
     "imports": [
       "resources/js/app.js"
     ]
   },
-  "_PurchaseInvoiceForm-B0RCzHmY.js": {
-    "file": "assets/PurchaseInvoiceForm-B0RCzHmY.js",
+  "_PurchaseInvoiceForm-CTg74J8q.js": {
+    "file": "assets/PurchaseInvoiceForm-CTg74J8q.js",
     "name": "PurchaseInvoiceForm",
     "imports": [
       "resources/js/app.js",
-      "_ProductSelect-BSkE1bJr.js",
+      "_ProductSelect-Dl1zLVMC.js",
       "_numericInput-BxMS04fl.js",
-      "_SearchableSelect-ou5Z2cA3.js"
+      "_SearchableSelect-BWW_gDDs.js"
     ]
   },
-  "_PurchaseReturnForm-KModZOqv.js": {
-    "file": "assets/PurchaseReturnForm-KModZOqv.js",
+  "_PurchaseReturnForm-Dpaz4B37.js": {
+    "file": "assets/PurchaseReturnForm-Dpaz4B37.js",
     "name": "PurchaseReturnForm",
     "imports": [
       "resources/js/app.js",
       "_numericInput-BxMS04fl.js"
     ]
   },
-  "_QuickAddClientModal-DB2iSnia.js": {
-    "file": "assets/QuickAddClientModal-DB2iSnia.js",
+  "_QuickAddClientModal-C1Fy5ajL.js": {
+    "file": "assets/QuickAddClientModal-C1Fy5ajL.js",
     "name": "QuickAddClientModal",
     "imports": [
       "resources/js/app.js"
     ]
   },
-  "_SalesInvoiceForm-CLDZ42vG.js": {
-    "file": "assets/SalesInvoiceForm-CLDZ42vG.js",
+  "_SalesInvoiceForm-CigRTeP0.js": {
+    "file": "assets/SalesInvoiceForm-CigRTeP0.js",
     "name": "SalesInvoiceForm",
     "imports": [
       "resources/js/app.js",
       "_numericInput-BxMS04fl.js",
-      "_SearchableSelect-ou5Z2cA3.js"
+      "_SearchableSelect-BWW_gDDs.js"
     ]
   },
-  "_SearchableSelect-ou5Z2cA3.js": {
-    "file": "assets/SearchableSelect-ou5Z2cA3.js",
+  "_SearchableSelect-BWW_gDDs.js": {
+    "file": "assets/SearchableSelect-BWW_gDDs.js",
     "name": "SearchableSelect",
     "imports": [
       "resources/js/app.js"
     ]
   },
-  "_StatusBadge-DX0TjBPM.js": {
-    "file": "assets/StatusBadge-DX0TjBPM.js",
+  "_StatusBadge-kgsQfxNL.js": {
+    "file": "assets/StatusBadge-kgsQfxNL.js",
     "name": "StatusBadge",
     "imports": [
       "resources/js/app.js"
     ]
   },
-  "_SupplierForm-BiOCKRpl.js": {
-    "file": "assets/SupplierForm-BiOCKRpl.js",
+  "_SupplierForm-KYKA5-_W.js": {
+    "file": "assets/SupplierForm-KYKA5-_W.js",
     "name": "SupplierForm",
     "imports": [
       "resources/js/app.js"
     ]
   },
-  "_TriageBadge-DyREu6rY.js": {
-    "file": "assets/TriageBadge-DyREu6rY.js",
+  "_TriageBadge-BSQQp-nL.js": {
+    "file": "assets/TriageBadge-BSQQp-nL.js",
     "name": "TriageBadge",
     "imports": [
       "resources/js/app.js"
     ]
   },
-  "_VetSelect-DTHrZwc6.js": {
-    "file": "assets/VetSelect-DTHrZwc6.js",
+  "_VetSelect-D7p4yzkb.js": {
+    "file": "assets/VetSelect-D7p4yzkb.js",
     "name": "VetSelect",
     "imports": [
       "resources/js/app.js"
@@ -157,13 +157,13 @@
     "name": "reproductiveOptions"
   },
   "lang/ar.json": {
-    "file": "assets/ar-DL3F_7H_.js",
+    "file": "assets/ar-K96gbW0t.js",
     "name": "ar",
     "src": "lang/ar.json",
     "isDynamicEntry": true
   },
   "lang/en.json": {
-    "file": "assets/en-DLhsusA4.js",
+    "file": "assets/en-pVbunDI9.js",
     "name": "en",
     "src": "lang/en.json",
     "isDynamicEntry": true
@@ -181,7 +181,7 @@
     "isDynamicEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app-1HEauWst.css",
+    "file": "assets/app-CBoQlqjE.css",
     "name": "app",
     "names": [
       "app.css"
@@ -190,7 +190,7 @@
     "isEntry": true
   },
   "resources/js/Pages/Auth/Login.vue": {
-    "file": "assets/Login-DMjWXhlW.js",
+    "file": "assets/Login-B09CByF8.js",
     "name": "Login",
     "src": "resources/js/Pages/Auth/Login.vue",
     "isDynamicEntry": true,
@@ -199,615 +199,615 @@
     ]
   },
   "resources/js/Pages/Cases/Create.vue": {
-    "file": "assets/Create-CNxLx3ut.js",
+    "file": "assets/Create-Brppfbns.js",
     "name": "Create",
     "src": "resources/js/Pages/Cases/Create.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
-      "_VetSelect-DTHrZwc6.js"
+      "_ClinicLayout-C7efU2LO.js",
+      "_VetSelect-D7p4yzkb.js"
     ]
   },
   "resources/js/Pages/Cases/Edit.vue": {
-    "file": "assets/Edit-DFbPJdfI.js",
+    "file": "assets/Edit-D3_reWa4.js",
     "name": "Edit",
     "src": "resources/js/Pages/Cases/Edit.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
-      "_VetSelect-DTHrZwc6.js"
+      "_ClinicLayout-C7efU2LO.js",
+      "_VetSelect-D7p4yzkb.js"
     ]
   },
   "resources/js/Pages/Cases/Show.vue": {
-    "file": "assets/Show-SeFrHwVc.js",
+    "file": "assets/Show-ClydnMND.js",
     "name": "Show",
     "src": "resources/js/Pages/Cases/Show.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
-      "_TriageBadge-DyREu6rY.js",
-      "_StatusBadge-DX0TjBPM.js",
-      "_MedicalAlertBanner-CzISkxio.js",
-      "_ProductSelect-BSkE1bJr.js",
-      "_CareTaskModal-fsPKTLnm.js",
-      "_CareTaskActionModals-DZw0UmIT.js"
+      "_ClinicLayout-C7efU2LO.js",
+      "_TriageBadge-BSQQp-nL.js",
+      "_StatusBadge-kgsQfxNL.js",
+      "_MedicalAlertBanner-gYZdHlEw.js",
+      "_ProductSelect-Dl1zLVMC.js",
+      "_CareTaskModal-Cql-aGK6.js",
+      "_CareTaskActionModals-BAlvCzet.js"
     ]
   },
   "resources/js/Pages/Cases/Summary.vue": {
-    "file": "assets/Summary-C6MxM-MD.js",
+    "file": "assets/Summary-iYNaILgv.js",
     "name": "Summary",
     "src": "resources/js/Pages/Cases/Summary.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
-      "_TriageBadge-DyREu6rY.js",
-      "_StatusBadge-DX0TjBPM.js"
+      "_ClinicLayout-C7efU2LO.js",
+      "_TriageBadge-BSQQp-nL.js",
+      "_StatusBadge-kgsQfxNL.js"
     ]
   },
   "resources/js/Pages/Clients/Create.vue": {
-    "file": "assets/Create-wXU9lIS4.js",
+    "file": "assets/Create-Dr2Wpmxw.js",
     "name": "Create",
     "src": "resources/js/Pages/Clients/Create.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js"
+      "_ClinicLayout-C7efU2LO.js"
     ]
   },
   "resources/js/Pages/Clients/Edit.vue": {
-    "file": "assets/Edit-Ded8EA0w.js",
+    "file": "assets/Edit-62KT-DqG.js",
     "name": "Edit",
     "src": "resources/js/Pages/Clients/Edit.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js"
+      "_ClinicLayout-C7efU2LO.js"
     ]
   },
   "resources/js/Pages/Clients/Index.vue": {
-    "file": "assets/Index-Cb_gAekp.js",
+    "file": "assets/Index-jvLV1VUj.js",
     "name": "Index",
     "src": "resources/js/Pages/Clients/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
-      "_DataTable-0AtSO4Ph.js"
+      "_ClinicLayout-C7efU2LO.js",
+      "_DataTable-Bk7h3dmj.js"
     ]
   },
   "resources/js/Pages/Clients/Show.vue": {
-    "file": "assets/Show-pcus1skr.js",
+    "file": "assets/Show-DZvD297n.js",
     "name": "Show",
     "src": "resources/js/Pages/Clients/Show.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
-      "_StatusBadge-DX0TjBPM.js"
+      "_ClinicLayout-C7efU2LO.js",
+      "_StatusBadge-kgsQfxNL.js"
     ]
   },
   "resources/js/Pages/ClinicalPlan/Index.vue": {
-    "file": "assets/Index-BtzHJlT1.js",
+    "file": "assets/Index-HRT1AppI.js",
     "name": "Index",
     "src": "resources/js/Pages/ClinicalPlan/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
-      "_TriageBadge-DyREu6rY.js",
-      "_CareTaskModal-fsPKTLnm.js",
-      "_CareTaskActionModals-DZw0UmIT.js"
+      "_ClinicLayout-C7efU2LO.js",
+      "_TriageBadge-BSQQp-nL.js",
+      "_CareTaskModal-Cql-aGK6.js",
+      "_CareTaskActionModals-BAlvCzet.js"
     ]
   },
   "resources/js/Pages/Dashboard.vue": {
-    "file": "assets/Dashboard-rb7dqa6M.js",
+    "file": "assets/Dashboard-Cw3s1GV6.js",
     "name": "Dashboard",
     "src": "resources/js/Pages/Dashboard.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
-      "_TriageBadge-DyREu6rY.js",
-      "_StatusBadge-DX0TjBPM.js"
+      "_ClinicLayout-C7efU2LO.js",
+      "_TriageBadge-BSQQp-nL.js",
+      "_StatusBadge-kgsQfxNL.js"
     ]
   },
   "resources/js/Pages/Discounts/Index.vue": {
-    "file": "assets/Index-CYafbQWM.js",
+    "file": "assets/Index-6wGrScGK.js",
     "name": "Index",
     "src": "resources/js/Pages/Discounts/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
+      "_ClinicLayout-C7efU2LO.js",
       "_numericInput-BxMS04fl.js",
-      "_DataTable-0AtSO4Ph.js"
+      "_DataTable-Bk7h3dmj.js"
     ]
   },
   "resources/js/Pages/Inventory/Create.vue": {
-    "file": "assets/Create-RbPDfkoZ.js",
+    "file": "assets/Create-Bi33gmTe.js",
     "name": "Create",
     "src": "resources/js/Pages/Inventory/Create.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
+      "_ClinicLayout-C7efU2LO.js",
       "_numericInput-BxMS04fl.js"
     ]
   },
   "resources/js/Pages/Inventory/Edit.vue": {
-    "file": "assets/Edit-DhiQV4wR.js",
+    "file": "assets/Edit-G6irVcrQ.js",
     "name": "Edit",
     "src": "resources/js/Pages/Inventory/Edit.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
+      "_ClinicLayout-C7efU2LO.js",
       "_numericInput-BxMS04fl.js"
     ]
   },
   "resources/js/Pages/Inventory/Index.vue": {
-    "file": "assets/Index-CLS0KnRo.js",
+    "file": "assets/Index-Bb9BSugn.js",
     "name": "Index",
     "src": "resources/js/Pages/Inventory/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
-      "_DataTable-0AtSO4Ph.js"
+      "_ClinicLayout-C7efU2LO.js",
+      "_DataTable-Bk7h3dmj.js"
     ]
   },
   "resources/js/Pages/Inventory/Movements.vue": {
-    "file": "assets/Movements-C3NgJcZu.js",
+    "file": "assets/Movements-TDVktgLt.js",
     "name": "Movements",
     "src": "resources/js/Pages/Inventory/Movements.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
-      "_DataTable-0AtSO4Ph.js"
+      "_ClinicLayout-C7efU2LO.js",
+      "_DataTable-Bk7h3dmj.js"
     ]
   },
   "resources/js/Pages/Inventory/Receive.vue": {
-    "file": "assets/Receive-CSFYbuzY.js",
+    "file": "assets/Receive-DxM5T-eU.js",
     "name": "Receive",
     "src": "resources/js/Pages/Inventory/Receive.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
-      "_ProductSelect-BSkE1bJr.js"
+      "_ClinicLayout-C7efU2LO.js",
+      "_ProductSelect-Dl1zLVMC.js"
     ]
   },
   "resources/js/Pages/Inventory/Show.vue": {
-    "file": "assets/Show-C40-H4Uk.js",
+    "file": "assets/Show-DAo2SNcw.js",
     "name": "Show",
     "src": "resources/js/Pages/Inventory/Show.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js"
+      "_ClinicLayout-C7efU2LO.js"
     ]
   },
   "resources/js/Pages/Inventory/Waste.vue": {
-    "file": "assets/Waste-TuDVSGAx.js",
+    "file": "assets/Waste-905coP0l.js",
     "name": "Waste",
     "src": "resources/js/Pages/Inventory/Waste.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
-      "_ProductSelect-BSkE1bJr.js"
+      "_ClinicLayout-C7efU2LO.js",
+      "_ProductSelect-Dl1zLVMC.js"
     ]
   },
   "resources/js/Pages/Notifications/Index.vue": {
-    "file": "assets/Index-nqZFVLag.js",
+    "file": "assets/Index-HqER20VH.js",
     "name": "Index",
     "src": "resources/js/Pages/Notifications/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js"
+      "_ClinicLayout-C7efU2LO.js"
     ]
   },
   "resources/js/Pages/Patients/Create.vue": {
-    "file": "assets/Create-6Hgsg6Zo.js",
+    "file": "assets/Create-CuLG_k_u.js",
     "name": "Create",
     "src": "resources/js/Pages/Patients/Create.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
-      "_SearchableSelect-ou5Z2cA3.js",
-      "_QuickAddClientModal-DB2iSnia.js"
+      "_ClinicLayout-C7efU2LO.js",
+      "_SearchableSelect-BWW_gDDs.js",
+      "_QuickAddClientModal-C1Fy5ajL.js"
     ]
   },
   "resources/js/Pages/Patients/Edit.vue": {
-    "file": "assets/Edit-BpnffXtA.js",
+    "file": "assets/Edit-B_8RWev3.js",
     "name": "Edit",
     "src": "resources/js/Pages/Patients/Edit.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
-      "_SearchableSelect-ou5Z2cA3.js",
-      "_QuickAddClientModal-DB2iSnia.js"
+      "_ClinicLayout-C7efU2LO.js",
+      "_SearchableSelect-BWW_gDDs.js",
+      "_QuickAddClientModal-C1Fy5ajL.js"
     ]
   },
   "resources/js/Pages/Patients/Index.vue": {
-    "file": "assets/Index-2M6DKxId.js",
+    "file": "assets/Index-CRfF2DZM.js",
     "name": "Index",
     "src": "resources/js/Pages/Patients/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
-      "_StatusBadge-DX0TjBPM.js",
-      "_DataTable-0AtSO4Ph.js"
+      "_ClinicLayout-C7efU2LO.js",
+      "_StatusBadge-kgsQfxNL.js",
+      "_DataTable-Bk7h3dmj.js"
     ]
   },
   "resources/js/Pages/Patients/Show.vue": {
-    "file": "assets/Show-D8_CzUhe.js",
+    "file": "assets/Show-DNNG6XGo.js",
     "name": "Show",
     "src": "resources/js/Pages/Patients/Show.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
-      "_TriageBadge-DyREu6rY.js",
-      "_StatusBadge-DX0TjBPM.js",
-      "_MedicalAlertBanner-CzISkxio.js",
+      "_ClinicLayout-C7efU2LO.js",
+      "_TriageBadge-BSQQp-nL.js",
+      "_StatusBadge-kgsQfxNL.js",
+      "_MedicalAlertBanner-gYZdHlEw.js",
       "_reproductiveOptions-T5iqObtX.js"
     ]
   },
   "resources/js/Pages/PurchaseReturns/Create.vue": {
-    "file": "assets/Create-DydVe_nB.js",
+    "file": "assets/Create-CZncBX5S.js",
     "name": "Create",
     "src": "resources/js/Pages/PurchaseReturns/Create.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
-      "_PurchaseReturnForm-KModZOqv.js"
+      "_ClinicLayout-C7efU2LO.js",
+      "_PurchaseReturnForm-Dpaz4B37.js"
     ]
   },
   "resources/js/Pages/PurchaseReturns/Edit.vue": {
-    "file": "assets/Edit-CghaFlST.js",
+    "file": "assets/Edit-Cag1qaVP.js",
     "name": "Edit",
     "src": "resources/js/Pages/PurchaseReturns/Edit.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
-      "_PurchaseReturnForm-KModZOqv.js"
+      "_ClinicLayout-C7efU2LO.js",
+      "_PurchaseReturnForm-Dpaz4B37.js"
     ]
   },
   "resources/js/Pages/PurchaseReturns/Index.vue": {
-    "file": "assets/Index-BW7eI7qL.js",
+    "file": "assets/Index-1zw7Fpz2.js",
     "name": "Index",
     "src": "resources/js/Pages/PurchaseReturns/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
-      "_DataTable-0AtSO4Ph.js"
+      "_ClinicLayout-C7efU2LO.js",
+      "_DataTable-Bk7h3dmj.js"
     ]
   },
   "resources/js/Pages/PurchaseReturns/Show.vue": {
-    "file": "assets/Show-JW6Vk5AY.js",
+    "file": "assets/Show-CniDGasy.js",
     "name": "Show",
     "src": "resources/js/Pages/PurchaseReturns/Show.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
+      "_ClinicLayout-C7efU2LO.js",
       "_numericInput-BxMS04fl.js"
     ]
   },
   "resources/js/Pages/Purchases/Create.vue": {
-    "file": "assets/Create-C6_0nMGD.js",
+    "file": "assets/Create-CBpVvNyo.js",
     "name": "Create",
     "src": "resources/js/Pages/Purchases/Create.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
-      "_PurchaseInvoiceForm-B0RCzHmY.js"
+      "_ClinicLayout-C7efU2LO.js",
+      "_PurchaseInvoiceForm-CTg74J8q.js"
     ]
   },
   "resources/js/Pages/Purchases/Edit.vue": {
-    "file": "assets/Edit-DCJma2ae.js",
+    "file": "assets/Edit-iZFScGi5.js",
     "name": "Edit",
     "src": "resources/js/Pages/Purchases/Edit.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
-      "_PurchaseInvoiceForm-B0RCzHmY.js"
+      "_ClinicLayout-C7efU2LO.js",
+      "_PurchaseInvoiceForm-CTg74J8q.js"
     ]
   },
   "resources/js/Pages/Purchases/Index.vue": {
-    "file": "assets/Index-xCiPhBhf.js",
+    "file": "assets/Index-_HzK_WQJ.js",
     "name": "Index",
     "src": "resources/js/Pages/Purchases/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
-      "_DataTable-0AtSO4Ph.js"
+      "_ClinicLayout-C7efU2LO.js",
+      "_DataTable-Bk7h3dmj.js"
     ]
   },
   "resources/js/Pages/Purchases/Show.vue": {
-    "file": "assets/Show-DsaPLLjZ.js",
+    "file": "assets/Show-CW6sLgHP.js",
     "name": "Show",
     "src": "resources/js/Pages/Purchases/Show.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
+      "_ClinicLayout-C7efU2LO.js",
       "_numericInput-BxMS04fl.js"
     ]
   },
   "resources/js/Pages/QtyAdjustments/Create.vue": {
-    "file": "assets/Create-7ekqBDXp.js",
+    "file": "assets/Create-BsI8torR.js",
     "name": "Create",
     "src": "resources/js/Pages/QtyAdjustments/Create.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
+      "_ClinicLayout-C7efU2LO.js",
       "_numericInput-BxMS04fl.js"
     ]
   },
   "resources/js/Pages/QtyAdjustments/Index.vue": {
-    "file": "assets/Index-CuOceXF1.js",
+    "file": "assets/Index-BO8_61GF.js",
     "name": "Index",
     "src": "resources/js/Pages/QtyAdjustments/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
-      "_DataTable-0AtSO4Ph.js"
+      "_ClinicLayout-C7efU2LO.js",
+      "_DataTable-Bk7h3dmj.js"
     ]
   },
   "resources/js/Pages/Reproductive/Create.vue": {
-    "file": "assets/Create-C0aEr7X-.js",
+    "file": "assets/Create-DBsMRkfb.js",
     "name": "Create",
     "src": "resources/js/Pages/Reproductive/Create.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
+      "_ClinicLayout-C7efU2LO.js",
       "_reproductiveOptions-T5iqObtX.js"
     ]
   },
   "resources/js/Pages/Reproductive/Edit.vue": {
-    "file": "assets/Edit-C6SgDrL5.js",
+    "file": "assets/Edit-BXaX5CO6.js",
     "name": "Edit",
     "src": "resources/js/Pages/Reproductive/Edit.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
+      "_ClinicLayout-C7efU2LO.js",
       "_reproductiveOptions-T5iqObtX.js"
     ]
   },
   "resources/js/Pages/Reproductive/Index.vue": {
-    "file": "assets/Index-DRRTux2g.js",
+    "file": "assets/Index-86-IzUWJ.js",
     "name": "Index",
     "src": "resources/js/Pages/Reproductive/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
-      "_DataTable-0AtSO4Ph.js",
+      "_ClinicLayout-C7efU2LO.js",
+      "_DataTable-Bk7h3dmj.js",
       "_reproductiveOptions-T5iqObtX.js"
     ]
   },
   "resources/js/Pages/Reproductive/Show.vue": {
-    "file": "assets/Show-D5uhGFR-.js",
+    "file": "assets/Show-Dnf-Uxs7.js",
     "name": "Show",
     "src": "resources/js/Pages/Reproductive/Show.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
+      "_ClinicLayout-C7efU2LO.js",
       "_reproductiveOptions-T5iqObtX.js"
     ]
   },
   "resources/js/Pages/Sales/Create.vue": {
-    "file": "assets/Create-DYIbL471.js",
+    "file": "assets/Create-DROMNZu5.js",
     "name": "Create",
     "src": "resources/js/Pages/Sales/Create.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
-      "_SalesInvoiceForm-CLDZ42vG.js"
+      "_ClinicLayout-C7efU2LO.js",
+      "_SalesInvoiceForm-CigRTeP0.js"
     ]
   },
   "resources/js/Pages/Sales/Edit.vue": {
-    "file": "assets/Edit-Cf1E0vBO.js",
+    "file": "assets/Edit-DaNSJ-36.js",
     "name": "Edit",
     "src": "resources/js/Pages/Sales/Edit.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
-      "_SalesInvoiceForm-CLDZ42vG.js",
-      "_PharmacySaleForm-B7N-9h0R.js"
+      "_ClinicLayout-C7efU2LO.js",
+      "_SalesInvoiceForm-CigRTeP0.js",
+      "_PharmacySaleForm-DJEnIp3c.js"
     ]
   },
   "resources/js/Pages/Sales/Index.vue": {
-    "file": "assets/Index-B1qqLD2J.js",
+    "file": "assets/Index-U_fwC-n_.js",
     "name": "Index",
     "src": "resources/js/Pages/Sales/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
-      "_DataTable-0AtSO4Ph.js"
+      "_ClinicLayout-C7efU2LO.js",
+      "_DataTable-Bk7h3dmj.js"
     ]
   },
   "resources/js/Pages/Sales/PharmacyCreate.vue": {
-    "file": "assets/PharmacyCreate-Bbeu7YnP.js",
+    "file": "assets/PharmacyCreate-BcO4ReQX.js",
     "name": "PharmacyCreate",
     "src": "resources/js/Pages/Sales/PharmacyCreate.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
-      "_PharmacySaleForm-B7N-9h0R.js"
+      "_ClinicLayout-C7efU2LO.js",
+      "_PharmacySaleForm-DJEnIp3c.js"
     ]
   },
   "resources/js/Pages/Sales/Show.vue": {
-    "file": "assets/Show-Lby7IP6h.js",
+    "file": "assets/Show-BjUQmepE.js",
     "name": "Show",
     "src": "resources/js/Pages/Sales/Show.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
+      "_ClinicLayout-C7efU2LO.js",
       "_numericInput-BxMS04fl.js"
     ]
   },
   "resources/js/Pages/Services/Index.vue": {
-    "file": "assets/Index-LblIG6jL.js",
+    "file": "assets/Index-B3krmYGJ.js",
     "name": "Index",
     "src": "resources/js/Pages/Services/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
-      "_DataTable-0AtSO4Ph.js"
+      "_ClinicLayout-C7efU2LO.js",
+      "_DataTable-Bk7h3dmj.js"
     ]
   },
   "resources/js/Pages/Settings/Index.vue": {
-    "file": "assets/Index-DXsPjn5e.js",
+    "file": "assets/Index-DSXhsG_O.js",
     "name": "Index",
     "src": "resources/js/Pages/Settings/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
-      "_SearchableSelect-ou5Z2cA3.js"
+      "_ClinicLayout-C7efU2LO.js",
+      "_SearchableSelect-BWW_gDDs.js"
     ]
   },
   "resources/js/Pages/Staff/Create.vue": {
-    "file": "assets/Create-CWWvHyD5.js",
+    "file": "assets/Create-HeWrQxcM.js",
     "name": "Create",
     "src": "resources/js/Pages/Staff/Create.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js"
+      "_ClinicLayout-C7efU2LO.js"
     ]
   },
   "resources/js/Pages/Staff/Index.vue": {
-    "file": "assets/Index-D6IQjUu5.js",
+    "file": "assets/Index-6GuRY3Sf.js",
     "name": "Index",
     "src": "resources/js/Pages/Staff/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js"
+      "_ClinicLayout-C7efU2LO.js"
     ]
   },
   "resources/js/Pages/Staff/Roles.vue": {
-    "file": "assets/Roles-DZSWOrGw.js",
+    "file": "assets/Roles-C9TsbByB.js",
     "name": "Roles",
     "src": "resources/js/Pages/Staff/Roles.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js"
+      "_ClinicLayout-C7efU2LO.js"
     ]
   },
   "resources/js/Pages/Suppliers/Create.vue": {
-    "file": "assets/Create-BdAxTuhv.js",
+    "file": "assets/Create-BD5J3nQC.js",
     "name": "Create",
     "src": "resources/js/Pages/Suppliers/Create.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
-      "_SupplierForm-BiOCKRpl.js"
+      "_ClinicLayout-C7efU2LO.js",
+      "_SupplierForm-KYKA5-_W.js"
     ]
   },
   "resources/js/Pages/Suppliers/Edit.vue": {
-    "file": "assets/Edit-BFaOehKZ.js",
+    "file": "assets/Edit-DZ5KvVBU.js",
     "name": "Edit",
     "src": "resources/js/Pages/Suppliers/Edit.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
-      "_SupplierForm-BiOCKRpl.js"
+      "_ClinicLayout-C7efU2LO.js",
+      "_SupplierForm-KYKA5-_W.js"
     ]
   },
   "resources/js/Pages/Suppliers/Index.vue": {
-    "file": "assets/Index-CfTS0H6k.js",
+    "file": "assets/Index-DA88UiuQ.js",
     "name": "Index",
     "src": "resources/js/Pages/Suppliers/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
-      "_DataTable-0AtSO4Ph.js"
+      "_ClinicLayout-C7efU2LO.js",
+      "_DataTable-Bk7h3dmj.js"
     ]
   },
   "resources/js/Pages/Taxes/Index.vue": {
-    "file": "assets/Index-B537NP8y.js",
+    "file": "assets/Index-CP_QO4KO.js",
     "name": "Index",
     "src": "resources/js/Pages/Taxes/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
+      "_ClinicLayout-C7efU2LO.js",
       "_numericInput-BxMS04fl.js",
-      "_DataTable-0AtSO4Ph.js"
+      "_DataTable-Bk7h3dmj.js"
     ]
   },
   "resources/js/Pages/Visits/Create.vue": {
-    "file": "assets/Create-Cm6y6xSP.js",
+    "file": "assets/Create-DAyPoCZ_.js",
     "name": "Create",
     "src": "resources/js/Pages/Visits/Create.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js"
+      "_ClinicLayout-C7efU2LO.js"
     ]
   },
   "resources/js/Pages/Visits/Edit.vue": {
-    "file": "assets/Edit-BODS2EGh.js",
+    "file": "assets/Edit-Dr3NTcQq.js",
     "name": "Edit",
     "src": "resources/js/Pages/Visits/Edit.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js"
+      "_ClinicLayout-C7efU2LO.js"
     ]
   },
   "resources/js/Pages/Visits/Show.vue": {
-    "file": "assets/Show-BE0ZLdV8.js",
+    "file": "assets/Show-DP0RJV4a.js",
     "name": "Show",
     "src": "resources/js/Pages/Visits/Show.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_ClinicLayout-BDwbHwp4.js",
-      "_TriageBadge-DyREu6rY.js",
-      "_StatusBadge-DX0TjBPM.js",
-      "_MedicalAlertBanner-CzISkxio.js",
-      "_ProductSelect-BSkE1bJr.js",
-      "_CareTaskModal-fsPKTLnm.js"
+      "_ClinicLayout-C7efU2LO.js",
+      "_TriageBadge-BSQQp-nL.js",
+      "_StatusBadge-kgsQfxNL.js",
+      "_MedicalAlertBanner-gYZdHlEw.js",
+      "_ProductSelect-Dl1zLVMC.js",
+      "_CareTaskModal-Cql-aGK6.js"
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-BwPtBb46.js",
+    "file": "assets/app-CeefULZd.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

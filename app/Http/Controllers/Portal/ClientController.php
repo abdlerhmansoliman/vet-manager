@@ -9,8 +9,12 @@ use App\Actions\Client\UpdateClientAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Client\CreateClientRequest;
 use App\Http\Requests\Client\UpdateClientRequest;
+use App\Http\Requests\Client\UploadClientAttachmentRequest;
 use App\Models\Client;
+use App\Models\Image;
+use App\Services\Media\MediaService;
 use App\Services\Tenancy\TenantManager;
+use App\Transformers\ImageTransformer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -138,16 +142,50 @@ class ClientController extends Controller
     }
 
     /**
-     * Display client details with list of their owned animal patients.
+     * Display client details with list of their owned animal patients and attachments.
      */
-    public function show(Client $client): Response
+    public function show(Client $client, MediaService $mediaService): Response
     {
         $client->load(['patients' => fn ($q) => $q->withCount('cases')->latest()]);
 
         return Inertia::render('Clients/Show', [
             'client' => $this->serializeClient($client),
             'patients' => $client->patients,
+            'attachments' => ImageTransformer::items($mediaService->getImagesForModel($client, 'clients')),
         ]);
+    }
+
+    /**
+     * Upload an image or PDF attachment to a client profile.
+     */
+    public function uploadAttachment(
+        Client $client,
+        UploadClientAttachmentRequest $request,
+        MediaService $mediaService
+    ): RedirectResponse {
+        $mediaService->uploadForClient(
+            client: $client,
+            file: $request->file('file'),
+            title: $request->input('title'),
+            errorKey: 'file',
+        );
+
+        return back()->with('success', __('Client attachment uploaded successfully.'));
+    }
+
+    /**
+     * Delete an attachment from a client profile.
+     */
+    public function deleteAttachment(
+        Client $client,
+        Image $image,
+        MediaService $mediaService
+    ): RedirectResponse {
+        abort_unless($mediaService->belongsToClient($image, $client), 404);
+
+        $mediaService->deleteImage($image);
+
+        return back()->with('success', __('Client attachment deleted successfully.'));
     }
 
     /**

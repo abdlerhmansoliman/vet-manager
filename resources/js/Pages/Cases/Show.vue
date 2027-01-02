@@ -126,6 +126,24 @@
                     </p>
                 </div>
 
+                <!-- CASE NOTE / HANDOVER INSTRUCTIONS CALLOUT -->
+                <div
+                    v-if="cCase.notes"
+                    class="p-4 rounded-xl bg-amber-50/80 border border-amber-300/80 flex items-start gap-3"
+                >
+                    <svg class="w-5 h-5 text-amber-700 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                    </svg>
+                    <div class="min-w-0 space-y-1">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-900 block">
+                            {{ $t('Case Note / Handover Instructions') }}
+                        </span>
+                        <p class="text-xs sm:text-sm text-stone-800 whitespace-pre-line leading-relaxed">
+                            {{ cCase.notes }}
+                        </p>
+                    </div>
+                </div>
+
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                     <div class="p-3.5 rounded-xl bg-amber-50/50 border border-amber-200/80">
                         <span class="text-[11px] font-bold uppercase text-amber-800 block">{{ $t('Provisional Diagnosis') }}</span>
