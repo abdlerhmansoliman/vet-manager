@@ -104,7 +104,7 @@
 
                 <div class="flex items-center justify-between text-xs text-[#475569]">
                     <label class="flex items-center gap-2 cursor-pointer">
-                        <input type="checkbox" name="remember" checked class="rounded border-[#e2e8f0] text-[#0d9488] focus:ring-0">
+                        <input type="checkbox" name="remember" value="1" {{ old('remember', true) ? 'checked' : '' }} class="rounded border-[#e2e8f0] text-[#0d9488] focus:ring-0">
                         <span>{{ __('Remember me') }}</span>
                     </label>
                     <span class="font-mono text-[11px] text-[#94a3b8]">TLS 1.3</span>

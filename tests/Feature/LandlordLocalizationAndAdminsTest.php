@@ -330,4 +330,24 @@ class LandlordLocalizationAndAdminsTest extends TestCase
         $this->assertFalse($secondSuper->is_active);
         $this->assertTrue($this->superAdmin->fresh()->is_active);
     }
+
+    public function test_landlord_login_accepts_remember_checkbox_on_and_one_values(): void
+    {
+        $this->post('/central/login', [
+            'email' => 'admin@vetmanager.io',
+            'password' => 'Password123!',
+            'remember' => 'on',
+        ])->assertRedirect(route('landlord.dashboard'));
+
+        $this->assertAuthenticatedAs($this->superAdmin, 'landlord');
+        $this->post('/central/logout');
+
+        $this->post('/central/login', [
+            'email' => 'admin@vetmanager.io',
+            'password' => 'Password123!',
+            'remember' => '1',
+        ])->assertRedirect(route('landlord.dashboard'));
+
+        $this->assertAuthenticatedAs($this->superAdmin, 'landlord');
+    }
 }
