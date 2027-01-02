@@ -193,6 +193,11 @@ class ClinicalCaseController extends Controller
             ->values()
             ->all();
 
+        $requestedTab = (string) $request->query('tab', 'visits');
+        $initialTab = in_array($requestedTab, ['visits', 'medications', 'care_plan'], true)
+            ? $requestedTab
+            : 'visits';
+
         return Inertia::render('Cases/Show', [
             'case' => $case,
             'patient' => $case->patient,
@@ -213,6 +218,7 @@ class ClinicalCaseController extends Controller
             'canCreateVisit' => $canCreateVisit,
             'canPrescribeMedication' => $canPrescribeMedication,
             'canAssignDoctor' => $user?->hasPermission('cases.assign_doctor') ?? false,
+            'initialTab' => $initialTab,
         ]);
     }
 

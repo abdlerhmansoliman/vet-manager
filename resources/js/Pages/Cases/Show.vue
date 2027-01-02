@@ -457,7 +457,7 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
 import ClinicLayout from '@/Layouts/ClinicLayout.vue';
@@ -550,11 +550,23 @@ const props = defineProps({
         type: Boolean,
         default: false,
     },
+    initialTab: {
+        type: String,
+        default: 'visits',
+    },
 });
 
 const page = usePage();
 const cCase = computed(() => props.clinicalCase || props.case || {});
-const activeTab = ref('visits');
+const activeTab = ref(props.initialTab || 'visits');
+watch(
+    () => props.initialTab,
+    (val) => {
+        if (val) {
+            activeTab.value = val;
+        }
+    }
+);
 const isCareTaskModalOpen = ref(false);
 const completingTask = ref(null);
 const reschedulingTask = ref(null);

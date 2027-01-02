@@ -699,6 +699,8 @@ Allows legal corrective addenda without modifying original clinical notes.
 - **Method**: `POST`
 - **Path**: `/api/v1/cases/{case}/medication-orders`
 - **Behavior**: Atomically creates a `MedicationOrder`, administers Dose #1 immediately (creating `DoseAdministration` + deducting FEFO inventory), and schedules remaining doses as `pending` anchored to `T0`.
+- **Clinic-Wide MAR Sheet Endpoint**:
+  - `GET /api/v1/medication-orders` — Paginated clinic-wide list of medication courses (`search`, `status` [`active`|`completed`|`discontinued`|`all`], `scope` [`mine`|`all`], `due_filter` [`all`|`overdue`|`due_today`], `prescriber_id`, `sort_by`, `sort_dir`, `per_page`). Returns `{ data, meta, stats, filters }`.
 - **Supporting Endpoints**:
   - `GET /api/v1/cases/{case}/medication-orders` (returns case courses + `active_patient_medications` across all cases)
   - `GET /api/v1/patients/{patient}/active-medications`
