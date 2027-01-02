@@ -1800,5 +1800,8 @@
     "e.g. mobile-pro": "مثال: mobile-pro",
     "e.g. nilevalley": "مثال: nilevalley",
     "mo": "شهر",
-    "yr": "سنة"
+    "yr": "سنة",
+    "Clinic storage quota exceeded. Please free up space or upgrade your plan.": "تم تجاوز الحد الأقصى لمساحة التخزين الخاصة بالعيادة. يرجى توفير مساحة أو ترقية باقتك.",
+    "Your current plan allows a maximum of :max active staff members. Please upgrade your plan to add more staff.": "باقتك الحالية تسمح بحد أقصى :max من الموظفين النشطين. يرجى ترقية باقتك لإضافة المزيد من الموظفين.",
+    "Your current plan allows a maximum of :max active staff members. Please upgrade your plan to activate more staff.": "باقتك الحالية تسمح بحد أقصى :max من الموظفين النشطين. يرجى ترقية باقتك لتفعيل المزيد من الموظفين."
 }

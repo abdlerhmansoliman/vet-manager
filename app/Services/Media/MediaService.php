@@ -43,6 +43,46 @@ class MediaService
         return (string) config('filesystems.media_disk', 's3');
     }
 
+    protected function resolveFreshTenant(?string $tenantId = null): ?Tenant
+    {
+        $id = $tenantId ?? $this->tenantManager->current()?->id;
+
+        if ($id === null || $id === '' || $id === 'default') {
+            return null;
+        }
+
+        return Tenant::query()->find($id);
+    }
+
+    protected function assertStorageAvailable(?Tenant $tenant, int $incomingBytes, string $errorKey = 'file'): void
+    {
+        if ($tenant !== null && ! $tenant->hasStorageAvailable($incomingBytes)) {
+            throw ValidationException::withMessages([
+                $errorKey => [__('Clinic storage quota exceeded. Please free up space or upgrade your plan.')],
+            ]);
+        }
+    }
+
+    protected function recordStorageDelta(Tenant $tenant, int $deltaBytes): void
+    {
+        if ($deltaBytes > 0) {
+            $tenant->increment('storage_used_bytes', $deltaBytes);
+        } elseif ($deltaBytes < 0) {
+            $fresh = Tenant::query()->find($tenant->id) ?? $tenant;
+            $decrement = min((int) $fresh->storage_used_bytes, abs($deltaBytes));
+            if ($decrement > 0) {
+                $fresh->decrement('storage_used_bytes', $decrement);
+            }
+        }
+
+        $this->tenantManager->forgetCache($tenant);
+
+        $current = $this->tenantManager->current();
+        if ($current !== null && $current->id === $tenant->id) {
+            $current->storage_used_bytes = (int) (Tenant::query()->whereKey($tenant->id)->value('storage_used_bytes') ?? 0);
+        }
+    }
+
     /**
      * Upload an image attached to any imageable model (Case, Visit, Patient, etc.) directly to MinIO S3.
      */
@@ -52,8 +92,13 @@ class MediaService
         ?string $title = null,
         ?string $tenantId = null,
         ?string $typeAlias = null,
-        string $category = 'clinical'
+        string $category = 'clinical',
+        string $errorKey = 'file'
     ): Image {
+        $incomingBytes = (int) ($file->getSize() ?: 0);
+        $tenantModel = $this->resolveFreshTenant($tenantId);
+        $this->assertStorageAvailable($tenantModel, $incomingBytes, $errorKey);
+
         $effectiveTenantId = $tenantId
             ?? $this->tenantManager->current()?->id
             ?? 'default';
@@ -93,9 +138,8 @@ class MediaService
             'file_size_bytes' => $file->getSize(),
         ]);
 
-        $tenantModel = $this->tenantManager->current() ?? Tenant::query()->find($effectiveTenantId);
         if ($tenantModel && ($image->file_size_bytes ?? 0) > 0) {
-            $tenantModel->increment('storage_used_bytes', $image->file_size_bytes);
+            $this->recordStorageDelta($tenantModel, (int) $image->file_size_bytes);
         }
 
         return $image;
@@ -120,9 +164,10 @@ class MediaService
         Visit $visit,
         UploadedFile $file,
         ?string $title = null,
-        ?string $tenantId = null
+        ?string $tenantId = null,
+        string $errorKey = 'file'
     ): Image {
-        return $this->uploadForModel($visit, $file, $title, $tenantId, 'visits');
+        return $this->uploadForModel($visit, $file, $title, $tenantId, 'visits', 'clinical', $errorKey);
     }
 
     /**
@@ -197,7 +242,8 @@ class MediaService
         string $filename,
         ?string $contentType = 'image/webp',
         ?string $title = null,
-        ?string $tenantId = null
+        ?string $tenantId = null,
+        ?int $fileSizeBytes = null
     ): array {
         $effectiveTenantId = $tenantId
             ?? $this->tenantManager->current()?->id
@@ -222,6 +268,10 @@ class MediaService
                 'visit_id' => [__('Invalid visit identifier format.')],
             ]);
         }
+
+        $tenantModel = $this->resolveFreshTenant($tenantId);
+        $requiredBytes = ($fileSizeBytes !== null && $fileSizeBytes > 0) ? $fileSizeBytes : 1;
+        $this->assertStorageAvailable($tenantModel, $requiredBytes, 'file_size_bytes');
 
         $uuid = (string) Str::uuid();
         $storedFilename = "{$uuid}.{$ext}";
@@ -278,7 +328,7 @@ class MediaService
         string $category = 'clinical'
     ): Image {
         $key = Image::extractStorageKey($fileUrl);
-        $tenantModel = $this->tenantManager->current();
+        $tenantModel = $this->resolveFreshTenant();
         $effectiveTenantId = $tenantModel?->id ?? 'default';
         $expectedPrefix = "media/{$effectiveTenantId}/cases/{$case->getKey()}/";
 
@@ -296,6 +346,16 @@ class MediaService
         }
 
         $actualSizeBytes = (int) $disk->size($key);
+        $alreadyRecorded = Image::query()->where('url', $key)->exists();
+
+        if (! $alreadyRecorded && $tenantModel !== null && $actualSizeBytes > 0 && ! $tenantModel->hasStorageAvailable($actualSizeBytes)) {
+            $disk->delete($key);
+
+            throw ValidationException::withMessages([
+                'file_url' => [__('Clinic storage quota exceeded. Please free up space or upgrade your plan.')],
+            ]);
+        }
+
         $imageableType = $visitId ? 'visits' : 'cases';
         $imageableId = $visitId ?? (string) $case->getKey();
 
@@ -313,7 +373,7 @@ class MediaService
         );
 
         if ($tenantModel && $image->wasRecentlyCreated && $actualSizeBytes > 0) {
-            $tenantModel->increment('storage_used_bytes', $actualSizeBytes);
+            $this->recordStorageDelta($tenantModel, $actualSizeBytes);
         }
 
         return $image;
@@ -329,9 +389,9 @@ class MediaService
             Storage::disk($this->mediaDiskName())->delete($path);
         }
 
-        $tenantModel = $this->tenantManager->current();
+        $tenantModel = $this->resolveFreshTenant();
         if ($tenantModel && ($image->file_size_bytes ?? 0) > 0) {
-            $tenantModel->decrement('storage_used_bytes', min($tenantModel->storage_used_bytes, $image->file_size_bytes));
+            $this->recordStorageDelta($tenantModel, -(int) $image->file_size_bytes);
         }
 
         $image->delete();

@@ -4,24 +4,92 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Enums\BillingCycle;
 use App\Enums\StaffRole;
+use App\Enums\SubscriptionStatus;
 use App\Enums\TenantStatus;
+use App\Models\Plan;
+use App\Models\Subscription;
 use App\Models\Tenant;
+use App\Services\Tenancy\TenantManager;
+use Database\Seeders\PlanSeeder;
 use Database\Seeders\TenantSeeder;
 use Database\Seeders\TenantStaffSeeder;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class AuthAndStaffTest extends TestCase
 {
+    private ?string $previousSubscriptionId = null;
+
+    private ?string $previousSubscriptionStatus = null;
+
+    private ?string $tempEnterpriseSubscriptionId = null;
+
     protected function setUp(): void
     {
         parent::setUp();
 
         Cache::flush();
 
+        $this->seed(PlanSeeder::class);
         $this->seed(TenantSeeder::class);
         $this->seed(TenantStaffSeeder::class);
+
+        $alphavet = Tenant::query()->where('slug', 'alphavet')->first();
+        $enterprise = Plan::query()->where('slug', 'enterprise')->first();
+
+        if ($alphavet && $enterprise) {
+            $currentSub = $alphavet->activeSubscription()->first();
+            if ($currentSub && $currentSub->plan_id !== $enterprise->id) {
+                $this->previousSubscriptionId = $currentSub->id;
+                $this->previousSubscriptionStatus = $currentSub->status instanceof SubscriptionStatus
+                    ? $currentSub->status->value
+                    : (string) $currentSub->status;
+
+                $currentSub->update([
+                    'status' => SubscriptionStatus::Canceled,
+                    'canceled_at' => now(),
+                ]);
+
+                $tempSub = Subscription::query()->create([
+                    'id' => (string) Str::uuid(),
+                    'tenant_id' => $alphavet->id,
+                    'plan_id' => $enterprise->id,
+                    'status' => SubscriptionStatus::Active,
+                    'billing_cycle' => BillingCycle::Monthly,
+                    'price_paid' => $enterprise->price_monthly,
+                    'currency' => $enterprise->currency,
+                    'starts_at' => now(),
+                    'ends_at' => now()->addMonth(),
+                ]);
+
+                $this->tempEnterpriseSubscriptionId = $tempSub->id;
+                app(TenantManager::class)->forgetCache($alphavet);
+            }
+        }
+    }
+
+    protected function tearDown(): void
+    {
+        if ($this->tempEnterpriseSubscriptionId !== null) {
+            Subscription::query()->whereKey($this->tempEnterpriseSubscriptionId)->delete();
+        }
+
+        if ($this->previousSubscriptionId !== null && $this->previousSubscriptionStatus !== null) {
+            Subscription::query()->whereKey($this->previousSubscriptionId)->update([
+                'status' => $this->previousSubscriptionStatus,
+                'canceled_at' => null,
+            ]);
+        }
+
+        $alphavet = Tenant::query()->where('slug', 'alphavet')->first();
+        if ($alphavet) {
+            app(TenantManager::class)->forgetCache($alphavet);
+        }
+
+        parent::tearDown();
     }
 
     public function test_multi_tenant_email_discovery_returns_all_associated_clinics(): void

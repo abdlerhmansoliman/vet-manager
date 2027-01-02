@@ -8,17 +8,41 @@ use App\DTOs\Cases\CreateClinicalProgressNoteDTO;
 use App\Models\ClinicalCase;
 use App\Models\ClinicalProgressNote;
 use App\Models\Image;
+use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Tenancy\TenantManager;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class CreateClinicalProgressNoteAction
 {
+    public function __construct(
+        private readonly TenantManager $tenantManager
+    ) {}
+
     /**
      * Record a new clinical progress note (timeline visit / re-examination) under a clinical case.
      */
     public function execute(ClinicalCase $case, CreateClinicalProgressNoteDTO $dto, User $actor): ClinicalProgressNote
     {
-        return DB::connection('tenant')->transaction(function () use ($case, $dto, $actor): ClinicalProgressNote {
+        $totalNewImageBytes = array_sum(array_map(
+            static fn (array $img): int => max(0, (int) ($img['file_size_bytes'] ?? 0)),
+            $dto->images
+        ));
+
+        $freshTenant = null;
+        if ($totalNewImageBytes > 0) {
+            $currentTenant = $this->tenantManager->current();
+            $freshTenant = $currentTenant ? Tenant::query()->find($currentTenant->id) : null;
+
+            if ($freshTenant !== null && ! $freshTenant->hasStorageAvailable($totalNewImageBytes)) {
+                throw ValidationException::withMessages([
+                    'images' => [__('Clinic storage quota exceeded. Please free up space or upgrade your plan.')],
+                ]);
+            }
+        }
+
+        $note = DB::connection('tenant')->transaction(function () use ($case, $dto, $actor): ClinicalProgressNote {
             $vetId = $dto->vetId ?? $actor->id;
 
             /** @var ClinicalProgressNote $note */
@@ -68,5 +92,12 @@ class CreateClinicalProgressNoteAction
 
             return $note->load(['veterinarian', 'images']);
         });
+
+        if ($totalNewImageBytes > 0 && $freshTenant !== null) {
+            $freshTenant->increment('storage_used_bytes', $totalNewImageBytes);
+            $this->tenantManager->forgetCache($freshTenant);
+        }
+
+        return $note;
     }
 }

@@ -1800,5 +1800,8 @@
     "e.g. mobile-pro": "e.g. mobile-pro",
     "e.g. nilevalley": "e.g. nilevalley",
     "mo": "mo",
-    "yr": "yr"
+    "yr": "yr",
+    "Clinic storage quota exceeded. Please free up space or upgrade your plan.": "Clinic storage quota exceeded. Please free up space or upgrade your plan.",
+    "Your current plan allows a maximum of :max active staff members. Please upgrade your plan to add more staff.": "Your current plan allows a maximum of :max active staff members. Please upgrade your plan to add more staff.",
+    "Your current plan allows a maximum of :max active staff members. Please upgrade your plan to activate more staff.": "Your current plan allows a maximum of :max active staff members. Please upgrade your plan to activate more staff."
 }

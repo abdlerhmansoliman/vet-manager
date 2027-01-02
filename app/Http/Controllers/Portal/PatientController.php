@@ -213,7 +213,8 @@ class PatientController extends Controller
             model: $patient,
             file: $request->file('image'),
             title: $validated['title'] ?? __('Horse Identification Form'),
-            category: 'identification_form'
+            category: 'identification_form',
+            errorKey: 'image'
         );
 
         return back()->with('success', __('Identification form uploaded successfully.'));

@@ -334,6 +334,7 @@ class VisitController extends Controller
             visit: $visit,
             file: $file,
             title: (string) $title,
+            errorKey: 'image',
         );
 
         return back()->with('success', __('Diagnostic radiograph attached to visit successfully.'));
