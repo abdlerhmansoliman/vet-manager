@@ -14,12 +14,52 @@ use App\Models\ClinicalCase;
 use App\Models\MedicationOrder;
 use App\Models\Patient;
 use App\Models\User;
+use App\Services\Medications\MedicationRecordQueryService;
 use App\Transformers\DoseAdministrationTransformer;
 use App\Transformers\MedicationOrderTransformer;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class MedicationOrderController extends Controller
 {
+    /**
+     * List clinic-wide medication orders with filtering, sorting, and pagination.
+     */
+    public function clinicIndex(Request $request, MedicationRecordQueryService $service): JsonResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        $perPage = max(1, min(100, (int) $request->query('per_page', 20)));
+
+        $result = $service->query(
+            user: $actor,
+            filters: $request->only([
+                'search',
+                'status',
+                'scope',
+                'due_filter',
+                'prescriber_id',
+                'sort_by',
+                'sort_dir',
+            ]),
+            perPage: $perPage,
+        );
+
+        $paginator = $result['paginator'];
+
+        return response()->json([
+            'data' => MedicationOrderTransformer::items(collect($paginator->items())),
+            'meta' => [
+                'current_page' => $paginator->currentPage(),
+                'last_page' => $paginator->lastPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+            ],
+            'stats' => $result['stats'],
+            'filters' => $result['filters'],
+        ]);
+    }
+
     /**
      * List medication orders for a clinical case, along with active medications across the patient's cases.
      */

@@ -33,7 +33,7 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 ## Frontend Bundling
 
-- If a frontend change doesn't show in the UI or you get a "Unable to locate file in Vite manifest" error, run `npm run build` or ask the user to run `npm run dev` or `composer run dev`.
+- Do **NOT** run `npm run build` automatically during or at the end of routine feature/fix tasks; rely on `npm run dev` locally. Only run `npm run build` when preparing to push/deploy or when explicitly requested by the user.
 
 ## Documentation Files
 
@@ -214,5 +214,16 @@ Agents MUST **NEVER** push directly to `main` on the Backend repository (`/home/
 - Right after finishing requirements discussion with the user and agreeing on the design (and **before** starting implementation), create a dedicated, standalone `.md` file for that feature under `docs/tasks/<feature-slug>.md` and register it in `docs/tasks/README.md`.
 - The file MUST capture the agreed scope, architectural decisions, DB schema, API & sync contracts, Web/Mobile UI changes, localization keys, and test scenarios.
 - Update the same file upon completion with final verification results and branch/PR metadata—never cram multiple features into a single monolithic task file.
+
+## 9. Mandatory End-of-Task Two-Axis Code Review (`code-review`)
+- At the end of **every** coding task (after tests pass and before reporting completion to the user), activate and run the Matt Pocock `code-review` skill (`~/.gemini/config/skills/code-review/SKILL.md` / `/home/abdelrhaman/.config/antigravity/skills/code-review/SKILL.md`).
+- Spawn two parallel `research` subagents with fresh context windows:
+  1. **Standards**: reviews the diff (including untracked new files) across modified repos against `AGENTS.md`, `RULES.md`, and the skill's Fowler code-smell baseline.
+  2. **Spec**: reviews the diff against the task's spec file (`docs/tasks/<feature-slug>.md`).
+- Present findings separately under `## Standards` and `## Spec` with a one-line summary per axis, and fix any confirmed hard violations before concluding.
+
+## 10. Frontend Build Policy (No Routine `npm run build`)
+- Never run `npm run build` automatically after routine edits or at the end of a task.
+- Run `npm run build` **ONLY** when preparing to push/deploy or when the user explicitly requests a build.
 
 

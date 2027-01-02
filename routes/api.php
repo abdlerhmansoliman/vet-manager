@@ -169,6 +169,7 @@ Route::middleware('tenant')->group(function (): void {
             Route::post('/cases/{case}/dose-administrations', [CaseDoseAdministrationController::class, 'store']);
 
             // Medication Courses & Scheduled Doses (MAR)
+            Route::get('/medication-orders', [MedicationOrderController::class, 'clinicIndex']);
             Route::get('/patients/{patient}/active-medications', [MedicationOrderController::class, 'activeForPatient']);
             Route::get('/cases/{case}/medication-orders', [MedicationOrderController::class, 'index']);
             Route::post('/cases/{case}/medication-orders', [MedicationOrderController::class, 'store']);

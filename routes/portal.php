@@ -82,6 +82,7 @@ Route::middleware(['auth:web', 'tenant'])->group(function (): void {
     Route::get('/cases/{case}/pdf', [PdfController::class, 'case'])->name('portal.cases.pdf');
 
     // Medication Courses & Scheduled Doses (MAR)
+    Route::get('/medication-record', [MedicationScheduleController::class, 'index'])->name('portal.medication-record.index');
     Route::post('/cases/{case}/medication-orders', [MedicationScheduleController::class, 'store'])->name('portal.cases.medication-orders.store');
     Route::post('/medication-orders/{medicationOrder}/discontinue', [MedicationScheduleController::class, 'discontinue'])->name('portal.medication-orders.discontinue');
     Route::post('/scheduled-doses/{scheduledDose}/administer', [MedicationScheduleController::class, 'administer'])->name('portal.scheduled-doses.administer');
