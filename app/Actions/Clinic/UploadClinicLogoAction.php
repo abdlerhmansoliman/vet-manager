@@ -17,13 +17,8 @@ class UploadClinicLogoAction
 {
     public function execute(Tenant $tenant, ClinicSettings $settings, UploadedFile $file): ClinicSettings
     {
+        $tenant = Tenant::query()->find($tenant->id) ?? $tenant;
         $incomingBytes = (int) ($file->getSize() ?: 0);
-
-        if (! $tenant->hasStorageAvailable($incomingBytes)) {
-            throw ValidationException::withMessages([
-                'logo' => [__('Clinic storage quota exceeded. Please free up space or upgrade your plan.')],
-            ]);
-        }
 
         $diskName = (string) config('filesystems.media_disk', 's3');
         $disk = Storage::disk($diskName);
@@ -35,6 +30,15 @@ class UploadClinicLogoAction
             } catch (Throwable) {
                 $oldBytes = 0;
             }
+        }
+
+        if (! $tenant->hasStorageAvailable(max(0, $incomingBytes - $oldBytes))) {
+            throw ValidationException::withMessages([
+                'logo' => [__('Clinic storage quota exceeded. Please free up space or upgrade your plan.')],
+            ]);
+        }
+
+        if ($settings->logo_path) {
             $disk->delete($settings->logo_path);
         }
 

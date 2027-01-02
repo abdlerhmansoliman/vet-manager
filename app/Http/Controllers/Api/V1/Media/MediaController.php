@@ -109,6 +109,7 @@ class MediaController extends Controller
             'content_type' => ['nullable', 'string', 'max:100', Rule::in(MediaService::ALLOWED_UPLOAD_MIME_TYPES)],
             'visit_id' => ['nullable', 'string', 'max:50', 'regex:/^[A-Za-z0-9_-]+$/'],
             'title' => ['nullable', 'string', 'max:255'],
+            'file_size_bytes' => ['nullable', 'integer', 'min:1'],
         ]);
 
         $payload = $this->mediaService->generatePresignedUploadUrl(
@@ -116,7 +117,8 @@ class MediaController extends Controller
             visitId: $request->input('visit_id'),
             filename: $request->input('filename'),
             contentType: $request->input('content_type', 'image/webp'),
-            title: $request->input('title')
+            title: $request->input('title'),
+            fileSizeBytes: $request->filled('file_size_bytes') ? (int) $request->input('file_size_bytes') : null
         );
 
         return response()->json([

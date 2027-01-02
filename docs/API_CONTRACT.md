@@ -866,6 +866,7 @@ Generates an AWS SigV4 presigned `PUT` URL bound to the signed `Content-Type` he
   * `filename`: `required|string|max:255` with extension in `jpg, jpeg, png, webp, pdf` (disallowed extensions like `.svg`, `.html` return `422`).
   * `content_type`: `nullable|string|max:100` in `image/jpeg, image/png, image/webp, application/pdf` (defaults to `image/webp`).
   * `visit_id`: `nullable|string|max:50` (offline-generated visit UUIDs are tolerated without 404).
+  * `file_size_bytes`: `nullable|integer|min:1`. Checked against `tenants.storage_limit_bytes - tenants.storage_used_bytes` before issuing the presigned URL (returns `422` on `file_size_bytes` if the clinic storage quota would be exceeded).
 - **Response `200 OK`**: Returns `upload_url`, `file_url` (resolved public/signed URL), `headers` (includes `Content-Type`), `key`, `filename`, `case_id`, `visit_id`.
 
 ### 6.2 Confirm Direct Upload (`POST /api/v1/cases/{case}/media/confirm`)
@@ -873,7 +874,10 @@ Verifies and persists metadata after direct binary `PUT` to MinIO / Cloudflare R
 - **Security & Quota Rules**:
   * Extracts the storage key via `Image::extractStorageKey($fileUrl)` and rejects path traversal (`..`) or keys outside `media/{tenant_id}/cases/{case_id}/` with `422` (`file_url`).
   * Verifies object existence (`exists($key)`) and reads the authoritative byte size from object storage (`size($key)`) rather than trusting client-supplied `file_size_bytes`.
-  * Persists the relative key in `images.url` and increments `tenants.storage_used_bytes` only when `wasRecentlyCreated` is true (idempotent on retries).
+  * Enforces `tenants.storage_used_bytes + actualSizeBytes <= tenants.storage_limit_bytes` for newly recorded objects; if exceeded, deletes the orphan object from storage and returns `422` (`file_url`).
+  * Persists the relative key in `images.url`, increments `tenants.storage_used_bytes` only when `wasRecentlyCreated` is true (idempotent on retries), and invalidates the cached tenant metadata.
+- **Direct Upload & Progress Note Endpoints**: `POST /api/v1/cases/{case}/images`, `POST /api/v1/visits/{visit}/images`, `POST /api/v1/reproductive-visits/{reproductiveVisit}/images`, and `POST /api/v1/cases/{case}/progress-notes` (with `images[].file_size_bytes`) also enforce `storage_limit_bytes` and return `422` if the clinic quota would be exceeded.
+- **Staff Plan Seat Limit**: `POST /api/v1/staff` and `PATCH /api/v1/staff/{user}/status` (re-activation) enforce the active subscription plan's `max_staff` limit on active staff (`is_active = true`) and return `422` (`staff` / `user`) when the seat limit is reached.
 
 ### 6.3 Legacy / Planned Quota-Guarded Media Spec (`POST /api/v1/media/presign`)
 Validates tenant storage quotas before issuing an Amazon S3 / Cloudflare R2 presigned PUT URL.

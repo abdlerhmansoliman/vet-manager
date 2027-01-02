@@ -106,6 +106,26 @@ class Tenant extends Model
         return $this->activeSubscription?->plan?->name ?? 'Standard';
     }
 
+    /**
+     * Resolve the active plan's maximum active staff limit (null = unlimited or no active plan).
+     */
+    public function maxStaffLimit(): ?int
+    {
+        $subscription = $this->activeSubscription()->with('plan')->first();
+
+        return $subscription?->plan?->max_staff;
+    }
+
+    /**
+     * Determine if the clinic can add or activate another staff member under its active plan.
+     */
+    public function canAddStaff(int $currentActiveStaffCount): bool
+    {
+        $limit = $this->maxStaffLimit();
+
+        return $limit === null || $currentActiveStaffCount < $limit;
+    }
+
     public function isActive(): bool
     {
         return $this->status === TenantStatus::Active;

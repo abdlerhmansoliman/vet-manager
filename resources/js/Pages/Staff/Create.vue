@@ -14,6 +14,13 @@
 
             <div class="bg-white p-6 sm:p-8 rounded-2xl border border-stone-200 shadow-2xs">
                 <form @submit.prevent="submit" class="space-y-6">
+                    <div
+                        v-if="form.errors.staff"
+                        class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs sm:text-sm font-medium text-rose-700"
+                    >
+                        {{ form.errors.staff }}
+                    </div>
+
                     <div>
                         <label for="name" class="block text-xs font-bold text-stone-700 uppercase tracking-wider">
                             Full Practitioner Name <span class="text-rose-500">*</span>
