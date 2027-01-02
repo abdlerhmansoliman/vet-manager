@@ -99,7 +99,10 @@ class DashboardController extends Controller
 
         return redirect()->route('landlord.dashboard')->with(
             'success',
-            "Clinic '{$tenant->name}' provisioned successfully! Database '{$tenant->database_name}' was created and migrated."
+            __("Clinic ':name' provisioned successfully! Database ':database' was created and migrated.", [
+                'name' => $tenant->name,
+                'database' => $tenant->database_name,
+            ])
         );
     }
 
@@ -224,7 +227,7 @@ class DashboardController extends Controller
 
         return redirect()->route('landlord.dashboard')->with(
             'success',
-            "Clinic '{$tenant->name}' configuration updated successfully."
+            __("Clinic ':name' configuration updated successfully.", ['name' => $tenant->name])
         );
     }
 
@@ -235,12 +238,11 @@ class DashboardController extends Controller
     {
         $action->execute($tenant);
 
-        $statusLabel = $tenant->isActive() ? 'activated' : 'suspended';
+        $message = $tenant->isActive()
+            ? __("Clinic ':name' has been activated.", ['name' => $tenant->name])
+            : __("Clinic ':name' has been suspended.", ['name' => $tenant->name]);
 
-        return redirect()->route('landlord.dashboard')->with(
-            'success',
-            "Clinic '{$tenant->name}' has been {$statusLabel}."
-        );
+        return redirect()->route('landlord.dashboard')->with('success', $message);
     }
 
     /**
@@ -252,7 +254,7 @@ class DashboardController extends Controller
 
         return redirect()->route('landlord.dashboard')->with(
             'success',
-            "Database migrations executed successfully for '{$tenant->name}'."
+            __("Database migrations executed successfully for ':name'.", ['name' => $tenant->name])
         );
     }
 
@@ -263,9 +265,14 @@ class DashboardController extends Controller
     {
         $result = $action->execute();
 
-        $msg = "Batch migrations executed: {$result['migrated']} of {$result['total']} active clinics migrated successfully.";
+        $msg = __('Batch migrations executed: :migrated of :total active clinics migrated successfully.', [
+            'migrated' => $result['migrated'],
+            'total' => $result['total'],
+        ]);
         if ($result['failed'] > 0) {
-            $msg .= " ({$result['failed']} clinics encountered errors; check system logs).";
+            $msg .= ' '.__('(:failed clinics encountered errors; check system logs).', [
+                'failed' => $result['failed'],
+            ]);
         }
 
         return redirect()->route('landlord.dashboard')->with('success', $msg);
@@ -282,7 +289,7 @@ class DashboardController extends Controller
 
         return redirect()->route('landlord.dashboard')->with(
             'success',
-            "Clinic '{$name}' and its isolated database have been completely purged."
+            __("Clinic ':name' and its isolated database have been completely purged.", ['name' => $name])
         );
     }
 }

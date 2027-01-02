@@ -63,7 +63,7 @@ class PlanController extends Controller
 
         return redirect()->route('landlord.plans.index')->with(
             'success',
-            "Plan '{$plan->name}' created successfully."
+            __("Plan ':name' created successfully.", ['name' => $plan->name])
         );
     }
 
@@ -102,7 +102,7 @@ class PlanController extends Controller
 
         return redirect()->route('landlord.plans.index')->with(
             'success',
-            "Plan '{$plan->name}' updated successfully."
+            __("Plan ':name' updated successfully.", ['name' => $plan->name])
         );
     }
 
@@ -112,8 +112,10 @@ class PlanController extends Controller
             'is_active' => ! $plan->is_active,
         ]);
 
-        $label = $plan->is_active ? 'activated' : 'deactivated';
+        $message = $plan->is_active
+            ? __("Plan ':name' activated.", ['name' => $plan->name])
+            : __("Plan ':name' deactivated.", ['name' => $plan->name]);
 
-        return back()->with('success', "Plan '{$plan->name}' {$label}.");
+        return back()->with('success', $message);
     }
 }

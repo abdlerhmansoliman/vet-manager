@@ -28,9 +28,9 @@ enum LandlordRole: string
     public function label(): string
     {
         return match ($this) {
-            self::SuperAdmin => 'Super Administrator',
-            self::BillingOps => 'Billing Operations',
-            self::SupportEngineer => 'Support Engineer',
+            self::SuperAdmin => __('Super Administrator'),
+            self::BillingOps => __('Billing Operations'),
+            self::SupportEngineer => __('Support Engineer'),
         };
     }
 }

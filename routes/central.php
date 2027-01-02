@@ -2,10 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Landlord\AdminUserController;
 use App\Http\Controllers\Landlord\AuthController;
 use App\Http\Controllers\Landlord\DashboardController;
 use App\Http\Controllers\Landlord\PlanController;
+use App\Http\Controllers\Landlord\ProfileController;
 use App\Http\Controllers\Landlord\SubscriptionController;
+use App\Http\Middleware\EnsureLandlordSuperAdmin;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -50,4 +53,20 @@ Route::middleware('auth:landlord')->group(function (): void {
 
     Route::post('/tenants/{tenant}/subscriptions', [SubscriptionController::class, 'store'])->name('landlord.tenants.subscriptions.store');
     Route::patch('/subscriptions/{subscription}/cancel', [SubscriptionController::class, 'cancel'])->name('landlord.subscriptions.cancel');
+
+    // Authenticated Landlord Profile & Security
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('landlord.profile.edit');
+    Route::put('/profile', [ProfileController::class, 'update'])->name('landlord.profile.update');
+    Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('landlord.profile.password.update');
+
+    // SuperAdmin-only Central Administrators Management
+    Route::middleware(EnsureLandlordSuperAdmin::class)->group(function (): void {
+        Route::get('/admins', [AdminUserController::class, 'index'])->name('landlord.admins.index');
+        Route::get('/admins/create', [AdminUserController::class, 'create'])->name('landlord.admins.create');
+        Route::post('/admins', [AdminUserController::class, 'store'])->name('landlord.admins.store');
+        Route::get('/admins/{admin}/edit', [AdminUserController::class, 'edit'])->name('landlord.admins.edit');
+        Route::put('/admins/{admin}', [AdminUserController::class, 'update'])->name('landlord.admins.update');
+        Route::patch('/admins/{admin}/toggle', [AdminUserController::class, 'toggle'])->name('landlord.admins.toggle');
+        Route::delete('/admins/{admin}', [AdminUserController::class, 'destroy'])->name('landlord.admins.destroy');
+    });
 });
