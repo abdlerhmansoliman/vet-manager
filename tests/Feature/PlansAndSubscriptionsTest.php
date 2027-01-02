@@ -63,6 +63,13 @@ class PlansAndSubscriptionsTest extends TestCase
         $clinicPlan = Plan::query()->where('slug', 'clinic')->firstOrFail();
         $hospitalPlan = Plan::query()->where('slug', 'hospital')->firstOrFail();
 
+        $tenant->subscriptions()
+            ->whereIn('status', SubscriptionStatus::usableValues())
+            ->update([
+                'status' => SubscriptionStatus::Canceled,
+                'canceled_at' => now(),
+            ]);
+
         Subscription::factory()->create([
             'tenant_id' => $tenant->id,
             'plan_id' => $clinicPlan->id,
