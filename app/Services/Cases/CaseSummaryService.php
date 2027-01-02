@@ -250,6 +250,7 @@ class CaseSummaryService
                 'chief_complaint' => $case->chief_complaint,
                 'provisional_diagnosis' => $case->provisional_diagnosis,
                 'final_diagnosis' => $case->final_diagnosis,
+                'notes' => $case->notes,
                 'admitted_at' => $case->admitted_at?->toIso8601String(),
                 'discharged_at' => $case->discharged_at?->toIso8601String(),
                 'primary_veterinarian' => $case->primaryVeterinarian?->name,

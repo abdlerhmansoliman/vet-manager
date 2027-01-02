@@ -36,6 +36,7 @@ class OpenCaseAction
             'priority' => $dto->priority,
             'chief_complaint' => $dto->chiefComplaint,
             'provisional_diagnosis' => $dto->provisionalDiagnosis,
+            'notes' => $dto->notes,
             'admitted_at' => now(),
         ]);
 

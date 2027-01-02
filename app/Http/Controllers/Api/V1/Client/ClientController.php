@@ -12,8 +12,12 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Client\CreateClientRequest;
 use App\Http\Requests\Client\ListClientsRequest;
 use App\Http\Requests\Client\UpdateClientRequest;
+use App\Http\Requests\Client\UploadClientAttachmentRequest;
 use App\Models\Client;
+use App\Models\Image;
+use App\Services\Media\MediaService;
 use App\Transformers\ClientTransformer;
+use App\Transformers\ImageTransformer;
 use Illuminate\Http\JsonResponse;
 
 class ClientController extends Controller
@@ -81,6 +85,52 @@ class ClientController extends Controller
 
         return response()->json([
             'message' => 'Client record archived successfully.',
+        ]);
+    }
+
+    /**
+     * List all attachments (images and PDFs) belonging to a client.
+     */
+    public function attachments(Client $client, MediaService $mediaService): JsonResponse
+    {
+        $images = $mediaService->getImagesForModel($client, 'clients');
+
+        return response()->json([
+            'data' => ImageTransformer::items($images),
+        ]);
+    }
+
+    /**
+     * Upload an image or PDF attachment to a client profile.
+     */
+    public function uploadAttachment(
+        Client $client,
+        UploadClientAttachmentRequest $request,
+        MediaService $mediaService
+    ): JsonResponse {
+        $image = $mediaService->uploadForClient(
+            client: $client,
+            file: $request->file('file'),
+            title: $request->input('title'),
+        );
+
+        return response()->json([
+            'message' => __('Client attachment uploaded successfully.'),
+            'data' => ImageTransformer::item($image),
+        ], 201);
+    }
+
+    /**
+     * Delete a client attachment from object storage and database.
+     */
+    public function deleteAttachment(Client $client, Image $image, MediaService $mediaService): JsonResponse
+    {
+        abort_unless($mediaService->belongsToClient($image, $client), 404);
+
+        $mediaService->deleteImage($image);
+
+        return response()->json([
+            'message' => __('Client attachment deleted successfully.'),
         ]);
     }
 }

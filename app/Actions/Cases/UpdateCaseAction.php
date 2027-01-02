@@ -42,6 +42,7 @@ class UpdateCaseAction
             'priority' => $dto->priority,
             'provisional_diagnosis' => $dto->provisionalDiagnosis,
             'final_diagnosis' => $dto->finalDiagnosis,
+            'notes' => $dto->notes,
         ];
 
         $isDischarging = $dto->status === CaseStatus::Discharged

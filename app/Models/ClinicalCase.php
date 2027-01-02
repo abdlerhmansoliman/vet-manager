@@ -37,6 +37,7 @@ class ClinicalCase extends Model
         'chief_complaint',
         'provisional_diagnosis',
         'final_diagnosis',
+        'notes',
         'admitted_at',
         'discharged_at',
     ];

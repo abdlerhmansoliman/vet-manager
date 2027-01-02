@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Media;
 
+use App\Models\Client;
 use App\Models\ClinicalCase;
 use App\Models\Image;
 use App\Models\ReproductiveVisit;
@@ -104,6 +105,7 @@ class MediaService
             ?? 'default';
 
         $folder = match (true) {
+            $model instanceof Client => 'clients',
             $model instanceof ClinicalCase => 'cases',
             $model instanceof Visit => 'visits',
             $model instanceof ReproductiveVisit => 'reproductive_visits',
@@ -183,6 +185,28 @@ class MediaService
     }
 
     /**
+     * Upload an image or PDF attachment belonging to a Client profile.
+     */
+    public function uploadForClient(
+        Client $client,
+        UploadedFile $file,
+        ?string $title = null,
+        ?string $tenantId = null,
+        string $errorKey = 'file'
+    ): Image {
+        return $this->uploadForModel($client, $file, $title, $tenantId, 'clients', 'client_attachment', $errorKey);
+    }
+
+    /**
+     * Verify whether an Image record belongs to the given Client.
+     */
+    public function belongsToClient(Image $image, Client $client): bool
+    {
+        return in_array($image->imageable_type, ['clients', Client::class], true)
+            && (string) $image->imageable_id === (string) $client->id;
+    }
+
+    /**
      * List all images attached to a model (matches both polymorphic alias and FQCN).
      *
      * @return Collection<int, Image>
@@ -190,6 +214,7 @@ class MediaService
     public function getImagesForModel(Model $model, ?string $typeAlias = null): Collection
     {
         $alias = $typeAlias ?? match (true) {
+            $model instanceof Client => 'clients',
             $model instanceof ClinicalCase => 'cases',
             $model instanceof Visit => 'visits',
             $model instanceof ReproductiveVisit => 'reproductive_visits',

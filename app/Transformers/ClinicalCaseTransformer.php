@@ -36,6 +36,7 @@ class ClinicalCaseTransformer extends Transformer
             'chief_complaint' => $item->chief_complaint,
             'provisional_diagnosis' => $item->provisional_diagnosis,
             'final_diagnosis' => $item->final_diagnosis,
+            'notes' => $item->notes,
             'diagnoses' => $item->relationLoaded('diagnoses') ? DiagnosisTransformer::items($item->diagnoses) : [],
             'progress_notes' => $item->relationLoaded('progressNotes') ? ClinicalProgressNoteTransformer::items($item->progressNotes) : [],
             'admitted_at' => $item->admitted_at?->toIso8601String(),

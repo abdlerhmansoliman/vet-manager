@@ -136,6 +136,8 @@ Route::middleware(['auth:web', 'tenant'])->group(function (): void {
     Route::post('/clients', [ClientController::class, 'store'])->name('portal.clients.store');
     Route::post('/clients/quick', [ClientController::class, 'quickStore'])->name('portal.clients.quick-store');
     Route::get('/clients/{client}', [ClientController::class, 'show'])->name('portal.clients.show');
+    Route::post('/clients/{client}/attachments', [ClientController::class, 'uploadAttachment'])->name('portal.clients.attachments.store');
+    Route::delete('/clients/{client}/attachments/{image}', [ClientController::class, 'deleteAttachment'])->name('portal.clients.attachments.destroy');
     Route::get('/clients/{client}/edit', [ClientController::class, 'edit'])->name('portal.clients.edit');
     Route::put('/clients/{client}', [ClientController::class, 'update'])->name('portal.clients.update');
 
